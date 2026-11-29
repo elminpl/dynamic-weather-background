@@ -1,9 +1,10 @@
-/* Dynamic Weather Background v1.3.4 | MIT | No runtime dependencies. */
-export const VERSION = "1.3.4";
+/* Dynamic Weather Background v1.4.0 | MIT | No runtime dependencies. */
+export const VERSION = "1.4.0";
 export const CONDITIONS = ["sunny", "clear-night", "partlycloudy", "cloudy", "rainy", "pouring", "snowy", "snowy-rainy", "fog", "lightning", "lightning-rainy", "windy", "windy-variant", "hail", "exceptional"];
 const TRANSLATIONS = {
   "en": {
     "label.view_transition_global": "Use this card as the dashboard-wide transition controller (only one card)",
+    "label.view_swipe": "Swipe between dashboard tabs on touchscreens",
     "label.view_fade_ms": "Fade duration (ms)",
     "label.view_transition": "Dashboard tab transition",
     "label.view_transition_ms": "Transition duration (ms)",
@@ -114,6 +115,7 @@ const TRANSLATIONS = {
   },
   "pl": {
     "label.view_transition_global": "Globalne ustawienia przejść (włącz tylko w jednej karcie)",
+    "label.view_swipe": "Przełączanie zakładek gestem na ekranie dotykowym",
     "label.view_fade_ms": "Czas przenikania (ms)",
     "label.view_transition": "Animacja zakładek całego dashboardu",
     "label.view_transition_ms": "Czas przejścia (ms)",
@@ -239,7 +241,7 @@ export function translate(language, key, values = {}) {
 
 export const DEFAULTS = Object.freeze({
   entity: "weather.forecast_dom", sun_entity: "sun.sun",
-  hide_card: true, view_transition_global: false, view_transition: "off", view_transition_ms: 800, view_fade_ms: 1300, cloud_speed: 42, cloud_speed_secondary: 68,
+  hide_card: true, view_transition_global: false, view_swipe: false, view_transition: "off", view_transition_ms: 800, view_fade_ms: 1300, cloud_speed: 42, cloud_speed_secondary: 68,
   cloud_opacity: 80, effects_opacity: 65, clouds: true, rain: true, snow: true,
   fog: true, hail: true, lightning: false, animation: "auto", performance: "balanced",
   precipitation_intensity: 100, precipitation_speed: 100,
@@ -258,7 +260,7 @@ export function normalizeConfig(input, language = "en") {
   for (const [key, [min, max]] of Object.entries(RANGES)) {
     if (typeof c[key] !== "number" || !Number.isFinite(c[key]) || c[key] < min || c[key] > max) throw new Error(translate(language, "invalidNumber", { key, min, max }));
   }
-  for (const key of ["clouds", "rain", "snow", "fog", "hail", "lightning", "hide_card", "fade_card_content", "card_border", "view_transition_global"]) if (typeof c[key] !== "boolean") throw new Error(translate(language, "invalidBoolean", { key }));
+  for (const key of ["clouds", "rain", "snow", "fog", "hail", "lightning", "hide_card", "fade_card_content", "card_border", "view_transition_global", "view_swipe"]) if (typeof c[key] !== "boolean") throw new Error(translate(language, "invalidBoolean", { key }));
   for (const [key, domain] of [["entity", "weather"], ["sun_entity", "sun"]]) {
     if (typeof c[key] !== "string" || !new RegExp(`^${domain}\\.[a-z0-9_]+$`).test(c[key])) throw new Error(translate(language, "invalidEntity", { key }));
   }
@@ -651,7 +653,7 @@ function globalTabConfig(view){
   walk(config);
   // One explicit global controller wins; older installations use the first weather card.
   const source=cards.find(c=>c.view_transition_global===true)||cards[0];
-  return source?{mode:source.view_transition||"off",slide:Number(source.view_transition_ms)||800,fade:Number(source.view_fade_ms)||1300,views:config.views}:null;
+  return source?{mode:source.view_transition||"off",slide:Number(source.view_transition_ms)||800,fade:Number(source.view_fade_ms)||1300,swipe:source.view_swipe===true,views:config.views}:null;
 }
 function rememberTabView(view){
   if(!view||view.lovelace?.editMode)return;
@@ -665,6 +667,7 @@ function noteTabNavigation(){
   const serial=++n.serial;
   for(const a of n.active)a.cancel();n.active=[];
   if(!from[1]||from[1]!==to[1]||from[2]===to[2]||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  if(outgoingTab?.path===oldPath)outgoingTab.layer.style.visibility="visible";
   const previous=n.configKey===to[1]?n.config:null;
   const oldLayout=n.layout;
   const started=performance.now();
@@ -685,7 +688,7 @@ function noteTabNavigation(){
     const a=idx(from[2]||String(0)),b=idx(to[2]||String(0)),direction=a>=0&&b>=0&&b<a?-1:1;
     const distance=Math.max(1,Math.round(view.getBoundingClientRect().width)),slide=Math.max(100,Math.min(2000,cfg.slide)),fade=Math.max(100,Math.min(2500,cfg.fade)),ease="cubic-bezier(.42,0,.58,1)";
     const old=outgoingTab?.path===oldPath?outgoingTab:null;
-    if(old){clearTimeout(old.timer);old.layer.style.visibility="visible";old.timer=setTimeout(()=>{if(outgoingTab===old)clearOutgoingTab();},Math.max(cfg.mode==="fade"?0:slide,cfg.mode==="slide"?0:fade)+80);
+    if(old){clearTimeout(old.timer);old.layer.style.visibility="visible";old.bridge?.remove();old.timer=setTimeout(()=>{if(outgoingTab===old)clearOutgoingTab();},Math.max(cfg.mode==="fade"?0:slide,cfg.mode==="slide"?0:fade)+80);
       if(cfg.mode!=="fade")n.active.push(old.sheet.animate([{translate:"0 0"},{translate:(-direction*distance)+"px 0"}],{duration:slide,easing:ease,fill:"forwards"}));
       if(cfg.mode!=="slide")n.active.push(old.sheet.animate([{opacity:1},{opacity:0}],{duration:fade,easing:"linear",fill:"forwards"}));
     }
@@ -708,12 +711,25 @@ function captureOutgoingTab(view){
   const layer=document.createElement("div"),sheet=document.createElement("div");
   layer.setAttribute("aria-hidden","true");layer.inert=true;
   Object.assign(layer.style,{position:"fixed",left:left+"px",top:top+"px",width:(right-left)+"px",height:(bottom-top)+"px",overflow:"hidden",zIndex:"40",pointerEvents:"none",visibility:"hidden"});
-  Object.assign(sheet.style,{position:"absolute",inset:"0",pointerEvents:"none"});
-  layer.append(sheet);
-  const props=["backgroundColor","backgroundImage","backgroundSize","backgroundPosition","backgroundRepeat","backgroundClip","borderTop","borderRight","borderBottom","borderLeft","borderRadius","boxShadow","color","fontFamily","fontSize","fontWeight","fontStyle","lineHeight","letterSpacing","textAlign","textDecoration","whiteSpace","wordBreak","overflowWrap","textTransform","opacity","objectFit","objectPosition","filter","backdropFilter","fill","stroke"];
+  Object.assign(sheet.style,{position:"absolute",inset:"0",pointerEvents:"none",textSizeAdjust:"none",webkitTextSizeAdjust:"none"});
+  const bridge=document.createElement("div");
+  Object.assign(bridge.style,{position:"absolute",inset:"0",overflow:"hidden",pointerEvents:"none",background:"var(--lovelace-background,var(--primary-background-color,transparent))"});
+  const weather=view.querySelector("[data-dynamic-weather-background]")?.shadowRoot?.querySelector("canvas");
+  if(weather?.width&&weather?.height){
+    try{
+      const frozen=document.createElement("canvas");frozen.width=weather.width;frozen.height=weather.height;
+      frozen.getContext("2d").drawImage(weather,0,0);
+      const wr=weather.getBoundingClientRect();
+      Object.assign(frozen.style,{position:"absolute",left:(wr.left-left)+"px",top:(wr.top-top)+"px",width:wr.width+"px",height:wr.height+"px"});
+      bridge.append(frozen);
+    }catch(_){}
+  }
+  layer.append(bridge,sheet);
+  const props=["backgroundColor","backgroundImage","backgroundSize","backgroundPosition","backgroundRepeat","backgroundClip","borderTop","borderRight","borderBottom","borderLeft","borderRadius","boxShadow","color","fontFamily","fontSize","fontWeight","fontStyle","fontStretch","fontVariant","fontKerning","fontFeatureSettings","fontVariationSettings","lineHeight","letterSpacing","wordSpacing","textAlign","textDecoration","whiteSpace","wordBreak","overflowWrap","textTransform","opacity","objectFit","objectPosition","filter","backdropFilter","fill","stroke"];
   let count=0;
+  const textMeasurements=[];
   const intersects=r=>r.width>0&&r.height>0&&r.right>left&&r.left<right&&r.bottom>top&&r.top<bottom;
-  const styleOf=(el,copy)=>{const cs=getComputedStyle(el);for(const p of props)try{copy.style[p]=cs[p];}catch(_){}return cs;};
+  const styleOf=(el,copy)=>{const cs=getComputedStyle(el);for(const p of props)try{copy.style[p]=cs[p];}catch(_){}copy.style.setProperty("-webkit-text-size-adjust","none");copy.style.setProperty("text-size-adjust","none");copy.style.setProperty("font-size",cs.fontSize,"important");return cs;};
   function render(node,parent,originX,originY){
     if(++count>3500)return;
     if(node.nodeType===3){
@@ -722,8 +738,8 @@ function captureOutgoingTab(view){
       if(!intersects(rect))return;
       const text=document.createElement("div");text.textContent=node.textContent;
       const source=node.parentElement||node.parentNode?.host;if(source)styleOf(source,text);
-      Object.assign(text.style,{position:"absolute",margin:"0",padding:"0",border:"0",background:"none",boxShadow:"none",opacity:"1",left:(rect.left-originX)+"px",top:(rect.top-originY)+"px",width:Math.ceil(rect.width+2)+"px",height:rect.height+"px",whiteSpace:"pre-wrap",overflow:"visible",lineHeight:"normal"});
-      parent.append(text);return;
+      Object.assign(text.style,{position:"absolute",margin:"0",padding:"0",border:"0",background:"none",boxShadow:"none",opacity:"1",left:(rect.left-originX)+"px",top:(rect.top-originY)+"px",width:Math.ceil(rect.width+2)+"px",height:rect.height+"px",whiteSpace:range.getClientRects().length<=1?"pre":"pre-wrap",overflow:"visible",lineHeight:source?getComputedStyle(source).lineHeight:"normal"});
+      parent.append(text);if(range.getClientRects().length===1)textMeasurements.push({element:text,rect});return;
     }
     if(node.nodeType!==1||["style","script","link","template","dynamic-weather-background"].includes(node.localName)||node.hasAttribute("data-dynamic-weather-background"))return;
     const cs=getComputedStyle(node);if(cs.display==="none"||cs.visibility==="hidden"||cs.opacity==="0")return;
@@ -747,7 +763,23 @@ function captureOutgoingTab(view){
     parent.append(copy);
     if(!["svg","canvas","img"].includes(node.localName))for(const child of children)render(child,copy,rect.left+node.clientLeft,rect.top+node.clientTop);
   }
-  try{render(layout,sheet,left,top);if(!sheet.childNodes.length)return;document.body.append(layer);outgoingTab={path:location.pathname.replace(/\/$/,""),layer,sheet,timer:setTimeout(clearOutgoingTab,1900)};}catch(_){layer.remove();}
+  try{render(layout,sheet,left,top);if(!sheet.childNodes.length)return;document.body.append(layer);
+    // Match actual rendered glyph bounds, including mobile text autosizing.
+    for(const entry of textMeasurements){
+      const {element,rect}=entry;
+      if(!element.isConnected)continue;
+      const range=document.createRange();range.selectNodeContents(element);
+      const measured=range.getBoundingClientRect();
+      if(measured.width<1||measured.height<1)continue;
+      const sx=rect.width/measured.width,sy=rect.height/measured.height;
+      if(sx<.5||sx>2.5||sy<.5||sy>2.5)continue;
+      const bounds=element.getBoundingClientRect();
+      const dx=rect.left-bounds.left-(measured.left-bounds.left)*sx;
+      const dy=rect.top-bounds.top-(measured.top-bounds.top)*sy;
+      element.style.transformOrigin="0 0";
+      element.style.transform="translate("+dx+"px,"+dy+"px) scale("+sx+","+sy+")";
+    }
+    outgoingTab={path:location.pathname.replace(/\/$/,""),layer,sheet,bridge,timer:setTimeout(clearOutgoingTab,1900)};}catch(_){layer.remove();}
 }
 window.addEventListener("click",event=>{
   if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
@@ -758,6 +790,61 @@ window.addEventListener("click",event=>{
   else if(!tab)return;
   captureOutgoingTab(view);
 },true);
+// Optional dashboard-wide touch navigation. Never block vertical scrolling.
+let tabSwipe=null;
+function swipeInteractive(path){
+  return path.some(el=>{
+    if(!el||el.nodeType!==1)return false;
+    if(el.matches?.("input,textarea,select,[contenteditable=true],[role=slider],[role=dialog],ha-dialog,mwc-dialog,ha-slider,ha-switch,ha-select,ha-control-slider,ha-control-select,ha-tab,ha-tab-group,ha-tabs"))return true;
+    if(el.localName==="ha-chart-base"||el.localName==="ha-history-graph")return true;
+    const cs=getComputedStyle(el);
+    return /auto|scroll/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+4;
+  });
+}
+window.addEventListener("touchstart",event=>{
+  tabSwipe=null;
+  if(event.touches.length!==1)return;
+  const t=event.touches[0],view=activeTabView(),cfg=globalTabConfig(view),path=event.composedPath();
+  if(!view||view.lovelace?.editMode||!cfg?.swipe||!path.includes(view)||swipeInteractive(path))return;
+  // Leave the screen edges to OS/browser back gestures and HA drawer.
+  if(t.clientX<16||t.clientX>innerWidth-16)return;
+  tabSwipe={id:t.identifier,x:t.clientX,y:t.clientY,time:performance.now(),route:location.pathname,axis:null};
+},{capture:true,passive:true});
+window.addEventListener("touchmove",event=>{
+  if(!tabSwipe)return;
+  if(event.touches.length!==1){tabSwipe=null;return;}
+  const t=event.touches[0],s=tabSwipe;
+  if(t.identifier!==s.id){tabSwipe=null;return;}
+  const dx=Math.abs(t.clientX-s.x),dy=Math.abs(t.clientY-s.y);
+  if(!s.axis&&Math.max(dx,dy)>18){
+    if(dy>dx*1.35&&dy>24){tabSwipe=null;return;}
+    if(dx>dy*1.15)s.axis="horizontal";
+  }
+  if(dy>Math.max(55,dx*.85))tabSwipe=null;
+},{capture:true,passive:true});
+window.addEventListener("touchcancel",()=>{tabSwipe=null;},{capture:true,passive:true});
+window.addEventListener("touchend",event=>{
+  const s=tabSwipe;tabSwipe=null;
+  if(!s||s.route!==location.pathname||event.touches.length)return;
+  const t=[...event.changedTouches].find(t=>t.identifier===s.id);if(!t)return;
+  const dx=t.clientX-s.x,dy=t.clientY-s.y,elapsed=performance.now()-s.time;
+  if(Math.abs(dx)<Math.max(40,Math.min(65,innerWidth*.11))||Math.abs(dx)<Math.abs(dy)*1.25||elapsed>1800)return;
+  const view=activeTabView(),cfg=globalTabConfig(view);
+  if(!view||view.lovelace?.editMode||!cfg?.swipe)return;
+  const user=view.hass?.user||document.querySelector("home-assistant")?.hass?.user;
+  const views=cfg.views.map((v,i)=>({v,i,path:String(v.path??i)})).filter(({v})=>!v.subview&&v.visible!==false&&(!Array.isArray(v.visible)||v.visible.some(e=>e.user===user?.id)));
+  const current=location.pathname.replace(/\/$/,"").split("/");
+  const index=views.findIndex(v=>v.path===(current[2]||"0")||v.i===Number(view.index));
+  if(index<0)return;
+  const next=views[index+(dx<0?1:-1)];if(!next)return;
+  if(cfg.mode!=="off"&&!matchMedia("(prefers-reduced-motion: reduce)").matches)captureOutgoingTab(view);
+  // Suppress only the synthetic click following a recognized swipe, not ordinary taps.
+  const suppress=e=>{if(e.detail!==0){e.preventDefault();e.stopImmediatePropagation();}window.removeEventListener("click",suppress,true);};
+  window.addEventListener("click",suppress,true);setTimeout(()=>window.removeEventListener("click",suppress,true),350);
+  history.pushState(null,"","/"+current[1]+"/"+next.path);
+  window.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:false}}));
+},{capture:true,passive:true});
+
 window.addEventListener("location-changed",noteTabNavigation);
 window.addEventListener("popstate",noteTabNavigation);
 function animateTabContent(view,config){
@@ -948,7 +1035,7 @@ export const SETTINGS_GROUPS = [
   {name:"clouds",keys:["clouds","cloud_opacity","cloud_speed","cloud_speed_secondary"]},
   {name:"precipitation",keys:["rain","snow","hail","fog","precipitation_intensity","precipitation_speed","effects_opacity"]},
   {name:"storm",keys:["lightning","lightning_strength","lightning_interval"]},
-  {name:"animation",keys:["animation","performance","view_transition_global","view_transition","view_transition_ms","view_fade_ms"]},
+  {name:"animation",keys:["animation","performance","view_transition_global","view_swipe","view_transition","view_transition_ms","view_fade_ms"]},
   {name:"preview",keys:["preview_weather","preview_time","preview_cloud_coverage"]}
 ];
 export class DynamicWeatherBackgroundEditor extends HTMLElement {

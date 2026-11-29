@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.4.0 (2026-11-29)
+
+- Added optional dashboard-wide touchscreen swipe navigation, respecting visible tabs and protecting vertical scrolling and sliders.
+- Improved gesture sensitivity and diagonal tolerance; ordinary taps remain available.
+- Retain the previous weather frame while the next view loads to reduce black flashes.
+- Match actual single-line text bounds in outgoing replicas to reduce mobile font-size changes.
+
 ## 1.3.4 (2026-11-29)
 
 - Added dashboard-wide directional full-width slide and fade transitions with independent durations and an optional global controller.
@@ -35,6 +42,13 @@ Earlier versions, including the internal 1.7.1, were development builds.
 # Historia zmian
 
 ## Niewydane
+
+## 1.4.0 (2026-11-29)
+
+- Dodano opcjonalną globalną obsługę gestów dotykowych z uwzględnieniem widocznych zakładek oraz ochroną przewijania pionowego i suwaków.
+- Zwiększono czułość gestów i tolerancję ruchu po skosie, zachowując zwykłe dotknięcia.
+- Zachowano ostatnią klatkę tła podczas ładowania następnego widoku, aby ograniczyć czarne mignięcia.
+- Dopasowano rzeczywiste wymiary tekstu jednowierszowego w kopii starej strony, ograniczając zmianę wielkości czcionek.
 
 ## 1.3.4 (2026-11-29)
 

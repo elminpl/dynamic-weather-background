@@ -1,6 +1,6 @@
 # Migrating from an inline resource
 
-**Documented version:** 1.3.4
+**Documented version:** 1.4.0
 
 The project originated from an inline Lovelace module.
 
@@ -19,7 +19,7 @@ Publishing files on GitHub leaves your existing Home Assistant installation unch
 
 # Migracja z modułu inline
 
-**Wersja opisana w dokumencie:** 1.3.4
+**Wersja opisana w dokumencie:** 1.4.0
 
 Projekt powstał na podstawie modułu inline w zasobach Lovelace.
 

@@ -1,6 +1,6 @@
 # Configuration — Dynamic Weather Background
 
-**Documented version:** 1.3.4
+**Documented version:** 1.4.0
 
 The tables list the defaults. You can also use the visual card editor in Home Assistant.
 
@@ -72,7 +72,7 @@ Configuration normalization removes the obsolete `target_path`, `target_paths`, 
 
 # Konfiguracja — Dynamic Weather Background
 
-**Wersja opisana w dokumencie:** 1.3.4
+**Wersja opisana w dokumencie:** 1.4.0
 
 Poniżej opisano wartości domyślne. Kartę można skonfigurować również wizualnie w interfejsie Home Assistant.
 
@@ -145,6 +145,7 @@ Podczas normalizacji konfiguracji wtyczka usuwa przestarzałe pola `target_path`
 | Parameter / Parametr | Default / Domyślnie | Values / Wartości |
 |---|---|---|
 | `view_transition_global` | `false` | `true/false` |
+| `view_swipe` | `false` | `true/false` |
 | `view_transition` | `off` | `off`, `slide`, `fade`, `fade_slide` |
 | `view_transition_ms` | `800` | 100–2000 ms |
 | `view_fade_ms` | `1300` | 100–2500 ms |
@@ -157,7 +158,14 @@ Włącz `view_transition_global: true` tylko na jednej karcie w dashboardzie. Us
 type: custom:dynamic-weather-background
 entity: weather.forecast_dom
 view_transition_global: true
+view_swipe: true
 view_transition: fade_slide
 view_transition_ms: 800
 view_fade_ms: 1300
 ```
+
+### Touch navigation / Gesty dotykowe
+
+Enable `view_swipe: true` on the global controller. Swipe left for the next visible tab or right for the previous one. There is no wraparound. Vertical scrolling, system edge gestures and sliders are protected; horizontal scrolling areas and interactive history charts are excluded. Reduced-motion preferences disable animations, not navigation. Gesture recognition can depend on the browser and the card's touch handling.
+
+Włącz `view_swipe: true` na globalnym kontrolerze. Przesunięcie w lewo otwiera następną widoczną zakładkę, a w prawo poprzednią. Bez zapętlania. Zachowano przewijanie pionowe, gesty systemowe przy krawędzi i obsługę suwaków; pomijane są obszary przewijane poziomo oraz interaktywne wykresy historii. Systemowe ograniczenie ruchu wyłącza animację, nie nawigację. Rozpoznawanie gestów zależy również od przeglądarki i obsługi dotyku przez karty.
