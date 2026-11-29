@@ -1,16 +1,24 @@
 name: Wydanie wtyczki
 on:
+  push:
+    branches: [main]
+    paths:
+      - dist/dynamic-weather-background.js
+      - CHANGELOG.md
+      - .github/workflows/release.yml
   workflow_dispatch:
     inputs:
       bump:
-        description: Typ zmiany wersji
+        description: Opcjonalne podbicie wersji (none = opublikuj aktualną)
         type: choice
-        options: [patch, minor, major]
+        options: [none, patch, minor, major]
+        default: none
         required: true
 permissions:
   contents: read
 concurrency:
   group: release-main
+  cancel-in-progress: false
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
@@ -19,24 +27,30 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      BUMP: ${{ inputs.bump }}
+      BUMP: ${{ inputs.bump || 'none' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
-      - name: Zaktualizuj wersję i opublikuj wydanie
+      - name: Validate and publish
         shell: bash
         run: |
-          test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)"
-          version="$(python3 scripts/prepare-release.py "$BUMP")"
+          set -euo pipefail
+          if [ "$(git rev-parse HEAD)" != "$(git ls-remote origin refs/heads/main | cut -f1)" ]; then
+            echo "Skipping outdated commit; newest main will be processed."
+            exit 0
+          fi
+          if [ "$BUMP" != none ]; then
+            python3 scripts/prepare-release.py "$BUMP"
+          fi
+          version="$(sed -nE 's/^export const VERSION = "([0-9]+\.[0-9]+\.[0-9]+)";$/\1/p' dist/dynamic-weather-background.js)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           tag="v$version"
           node --input-type=module --check < dist/dynamic-weather-background.js
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add dist/dynamic-weather-background.js README.md CHANGELOG.md docs/CONFIGURATION.md docs/MIGRATION.md
-          git commit -m "release: $tag"
-          git tag "$tag"
-          git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag already published; no changes."
+            exit 0
+          fi
           awk -v version="$version" '
             $1 == "##" && $2 == version {
               print ++sections == 1 ? "## English" : "## Polski"
@@ -46,5 +60,22 @@ jobs:
             /^## |^---$/ { notes = 0 }
             notes { print }
           ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
+          grep -q '^## English$' "$RUNNER_TEMP/release-notes.md"
+          grep -q '^## Polski$' "$RUNNER_TEMP/release-notes.md"
+          grep -q '^- ' "$RUNNER_TEMP/release-notes.md"
+          if [ "$BUMP" != none ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add dist/dynamic-weather-background.js README.md CHANGELOG.md docs/CONFIGURATION.md docs/MIGRATION.md
+            git commit -m "release: $tag"
+            git push origin HEAD:refs/heads/main
+          fi
+          if git ls-remote --exit-code origin "refs/tags/$tag" >/dev/null 2>&1; then
+            git fetch origin "refs/tags/$tag:refs/tags/$tag"
+            test "$(git rev-parse "$tag^{commit}")" = "$(git rev-parse HEAD)"
+          else
+            git tag "$tag"
+            git push origin "refs/tags/$tag"
+          fi
           gh release create "$tag" --verify-tag --title "$tag" \
             --notes-file "$RUNNER_TEMP/release-notes.md" dist/dynamic-weather-background.js
