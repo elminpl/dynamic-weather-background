@@ -1,8 +1,15 @@
-/* Dynamic Weather Background v1.1.0 | MIT | No runtime dependencies. */
-export const VERSION = "1.1.0";
+/* Dynamic Weather Background v1.3.4 | MIT | No runtime dependencies. */
+export const VERSION = "1.3.4";
 export const CONDITIONS = ["sunny", "clear-night", "partlycloudy", "cloudy", "rainy", "pouring", "snowy", "snowy-rainy", "fog", "lightning", "lightning-rainy", "windy", "windy-variant", "hail", "exceptional"];
 const TRANSLATIONS = {
   "en": {
+    "label.view_transition_global": "Use this card as the dashboard-wide transition controller (only one card)",
+    "label.view_fade_ms": "Fade duration (ms)",
+    "label.view_transition": "Dashboard tab transition",
+    "label.view_transition_ms": "Transition duration (ms)",
+    "option.fade_slide": "Fade + slide",
+    "option.fade": "Fade",
+    "option.slide": "Slide",
     "label.card_effect": "Card appearance",
     "label.glass_blur": "Glass blur (px)",
     "label.glass_shine": "Glass shine (%)",
@@ -106,6 +113,13 @@ const TRANSLATIONS = {
     "unavailable": "Unavailable"
   },
   "pl": {
+    "label.view_transition_global": "Globalne ustawienia przejść (włącz tylko w jednej karcie)",
+    "label.view_fade_ms": "Czas przenikania (ms)",
+    "label.view_transition": "Animacja zakładek całego dashboardu",
+    "label.view_transition_ms": "Czas przejścia (ms)",
+    "option.fade_slide": "Przenikanie + przesunięcie",
+    "option.fade": "Przenikanie",
+    "option.slide": "Przesunięcie",
     "label.card_effect": "Efekt wyglądu kart",
     "label.glass_blur": "Rozmycie szkła (px)",
     "label.glass_shine": "Połysk szkła (%)",
@@ -225,7 +239,7 @@ export function translate(language, key, values = {}) {
 
 export const DEFAULTS = Object.freeze({
   entity: "weather.forecast_dom", sun_entity: "sun.sun",
-  hide_card: true, cloud_speed: 42, cloud_speed_secondary: 68,
+  hide_card: true, view_transition_global: false, view_transition: "off", view_transition_ms: 800, view_fade_ms: 1300, cloud_speed: 42, cloud_speed_secondary: 68,
   cloud_opacity: 80, effects_opacity: 65, clouds: true, rain: true, snow: true,
   fog: true, hail: true, lightning: false, animation: "auto", performance: "balanced",
   precipitation_intensity: 100, precipitation_speed: 100,
@@ -234,9 +248,9 @@ export const DEFAULTS = Object.freeze({
   card_background_transparency: 0, fade_card_content: false, card_content_transparency: 0,
   card_effect: "none", glass_blur: 10, glass_shine: 35, card_border: true, card_shadow: 35,
 });
-const ENUMS = { card_effect: ["none", "glass", "frosted", "soft"], animation: ["auto", "reduced", "off"], performance: ["high", "balanced", "battery"],
+const ENUMS = { view_transition: ["off", "fade_slide", "fade", "slide"], card_effect: ["none", "glass", "frosted", "soft"], animation: ["auto", "reduced", "off"], performance: ["high", "balanced", "battery"],
   preview_weather: ["off", ...CONDITIONS], preview_time: ["auto", "day", "night", "dawn", "dusk"] };
-const RANGES = { cloud_speed: [10, 240], cloud_speed_secondary: [10, 240], cloud_opacity: [0, 100], effects_opacity: [0, 100], preview_cloud_coverage: [0, 100], card_background_transparency: [0, 100], card_content_transparency: [0, 100], precipitation_intensity: [0, 200], precipitation_speed: [10, 200], lightning_strength: [0, 100], lightning_interval: [6, 60], glass_blur: [0, 24], glass_shine: [0, 100], card_shadow: [0, 100] };
+const RANGES = { view_transition_ms: [100, 2000], view_fade_ms: [100, 2500], cloud_speed: [10, 240], cloud_speed_secondary: [10, 240], cloud_opacity: [0, 100], effects_opacity: [0, 100], preview_cloud_coverage: [0, 100], card_background_transparency: [0, 100], card_content_transparency: [0, 100], precipitation_intensity: [0, 200], precipitation_speed: [10, 200], lightning_strength: [0, 100], lightning_interval: [6, 60], glass_blur: [0, 24], glass_shine: [0, 100], card_shadow: [0, 100] };
 export function normalizeConfig(input, language = "en") {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error(translate(language, "invalidConfig"));
   const c = { ...DEFAULTS, ...input };
@@ -244,7 +258,7 @@ export function normalizeConfig(input, language = "en") {
   for (const [key, [min, max]] of Object.entries(RANGES)) {
     if (typeof c[key] !== "number" || !Number.isFinite(c[key]) || c[key] < min || c[key] > max) throw new Error(translate(language, "invalidNumber", { key, min, max }));
   }
-  for (const key of ["clouds", "rain", "snow", "fog", "hail", "lightning", "hide_card", "fade_card_content", "card_border"]) if (typeof c[key] !== "boolean") throw new Error(translate(language, "invalidBoolean", { key }));
+  for (const key of ["clouds", "rain", "snow", "fog", "hail", "lightning", "hide_card", "fade_card_content", "card_border", "view_transition_global"]) if (typeof c[key] !== "boolean") throw new Error(translate(language, "invalidBoolean", { key }));
   for (const [key, domain] of [["entity", "weather"], ["sun_entity", "sun"]]) {
     if (typeof c[key] !== "string" || !new RegExp(`^${domain}\\.[a-z0-9_]+$`).test(c[key])) throw new Error(translate(language, "invalidEntity", { key }));
   }
@@ -603,6 +617,154 @@ export function findView(node) {
   return null;
 }
 const owners = new WeakMap();
+// Shared navigation tracker: one entry animation per destination, even when cards remount.
+// Dashboard-wide transition settings, stored in the canonical weather card in the dashboard config.
+const tabNavigation = {path:location.pathname.replace(/\/$/,""),serial:0,active:[],view:null,layout:null,config:null,configKey:""};
+const tabTypes=["hui-sections-view","hui-masonry-view","hui-panel-view","hui-sidebar-view"];
+function tabLayouts(view){
+  const roots=[view.shadowRoot,view].filter(Boolean);
+  return [...new Set(roots.flatMap(root=>tabTypes.flatMap(tag=>[...root.querySelectorAll(tag)])))].filter(el=>el.getClientRects().length);
+}
+function activeTabView(){
+  const root=document.querySelector("home-assistant");
+  if(!root)return null;
+  const queue=[root],seen=new Set();
+  while(queue.length){
+    const node=queue.shift();if(!node||seen.has(node))continue;seen.add(node);
+    if(node.localName==="hui-view"&&node.getClientRects().length&&getComputedStyle(node).visibility!=="hidden")return node;
+    if(node.localName==="ha-card"||node.localName==="ha-dialog"||node.localName==="hui-card")continue;
+    if(node.shadowRoot)queue.push(...node.shadowRoot.children);
+    queue.push(...(node.children||[]));
+  }
+  return null;
+}
+function globalTabConfig(view){
+  const config=view?.lovelace?.config;
+  if(!config?.views)return null;
+  const cards=[];
+  const walk=node=>{
+    if(!node||typeof node!=="object")return;
+    if(node.type==="custom:dynamic-weather-background")cards.push(node);
+    if(Array.isArray(node))node.forEach(walk);
+    else for(const key of ["views","sections","cards","card"])if(node[key])walk(node[key]);
+  };
+  walk(config);
+  // One explicit global controller wins; older installations use the first weather card.
+  const source=cards.find(c=>c.view_transition_global===true)||cards[0];
+  return source?{mode:source.view_transition||"off",slide:Number(source.view_transition_ms)||800,fade:Number(source.view_fade_ms)||1300,views:config.views}:null;
+}
+function rememberTabView(view){
+  if(!view||view.lovelace?.editMode)return;
+  const n=tabNavigation;
+  n.view=view;n.layout=tabLayouts(view)[0]||null;n.config=globalTabConfig(view);n.configKey=location.pathname.split("/")[1];
+}
+function noteTabNavigation(){
+  const n=tabNavigation,path=location.pathname.replace(/\/$/,"");
+  if(path===n.path)return;
+  const oldPath=n.path;const from=oldPath.split("/"),to=path.split("/");if(!outgoingTab&&n.view?.isConnected&&n.layout?.isConnected&&n.config?.mode!=="off"&&from[1]===to[1]&&from[2]!==to[2]&&!matchMedia("(prefers-reduced-motion: reduce)").matches){try{captureOutgoingTab(n.view);if(outgoingTab)outgoingTab.path=oldPath;}catch(_){}}n.path=path;
+  const serial=++n.serial;
+  for(const a of n.active)a.cancel();n.active=[];
+  if(!from[1]||from[1]!==to[1]||from[2]===to[2]||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const previous=n.configKey===to[1]?n.config:null;
+  const oldLayout=n.layout;
+  const started=performance.now();
+  function findDestination(){
+    if(serial!==n.serial||performance.now()-started>1800)return;
+    const view=activeTabView();
+    if(!view||view.lovelace?.editMode){requestAnimationFrame(findDestination);return;}
+    const views=view.lovelace?.config?.views||[];
+    const index=views.findIndex((v,i)=>String(v.path??i)===(to[2]||String(0)));
+    if(index>=0&&view.index!==undefined&&Number(view.index)!==index){requestAnimationFrame(findDestination);return;}
+    const targets=tabLayouts(view);
+    if(!targets.length){requestAnimationFrame(findDestination);return;}
+    if(targets[0]===oldLayout&&performance.now()-started<85){requestAnimationFrame(findDestination);return;}
+    const cfg=globalTabConfig(view)||previous;
+    rememberTabView(view);
+    if(!cfg||cfg.mode==="off")return;
+    const order=cfg.views||views,idx=p=>order.findIndex((v,i)=>String(v.path??i)===p);
+    const a=idx(from[2]||String(0)),b=idx(to[2]||String(0)),direction=a>=0&&b>=0&&b<a?-1:1;
+    const distance=Math.max(1,Math.round(view.getBoundingClientRect().width)),slide=Math.max(100,Math.min(2000,cfg.slide)),fade=Math.max(100,Math.min(2500,cfg.fade)),ease="cubic-bezier(.42,0,.58,1)";
+    const old=outgoingTab?.path===oldPath?outgoingTab:null;
+    if(old){clearTimeout(old.timer);old.layer.style.visibility="visible";old.timer=setTimeout(()=>{if(outgoingTab===old)clearOutgoingTab();},Math.max(cfg.mode==="fade"?0:slide,cfg.mode==="slide"?0:fade)+80);
+      if(cfg.mode!=="fade")n.active.push(old.sheet.animate([{translate:"0 0"},{translate:(-direction*distance)+"px 0"}],{duration:slide,easing:ease,fill:"forwards"}));
+      if(cfg.mode!=="slide")n.active.push(old.sheet.animate([{opacity:1},{opacity:0}],{duration:fade,easing:"linear",fill:"forwards"}));
+    }
+    for(const el of targets){
+      if(cfg.mode!=="fade")n.active.push(el.animate([{translate:(direction*distance)+"px 0"},{translate:"0 0"}],{duration:slide,easing:ease,fill:"none"}));
+      if(cfg.mode!=="slide")n.active.push(el.animate([{opacity:0},{opacity:1}],{duration:fade,easing:"linear",fill:"none"}));
+    }
+  }
+  requestAnimationFrame(()=>requestAnimationFrame(findDestination));
+}
+// Static, inert outgoing-page replica. Never cancel, delay or replay navigation.
+let outgoingTab=null;
+function clearOutgoingTab(){if(outgoingTab){clearTimeout(outgoingTab.timer);outgoingTab.layer.remove();outgoingTab=null;}}
+function captureOutgoingTab(view){
+  const layout=tabLayouts(view)[0];if(!layout)return;
+  const vr=view.getBoundingClientRect(),lr=layout.getBoundingClientRect();
+  const left=Math.max(0,vr.left),top=Math.max(0,vr.top,lr.top),right=Math.min(innerWidth,vr.right),bottom=Math.min(innerHeight,vr.bottom);
+  if(right-left<20||bottom-top<20)return;
+  clearOutgoingTab();
+  const layer=document.createElement("div"),sheet=document.createElement("div");
+  layer.setAttribute("aria-hidden","true");layer.inert=true;
+  Object.assign(layer.style,{position:"fixed",left:left+"px",top:top+"px",width:(right-left)+"px",height:(bottom-top)+"px",overflow:"hidden",zIndex:"40",pointerEvents:"none",visibility:"hidden"});
+  Object.assign(sheet.style,{position:"absolute",inset:"0",pointerEvents:"none"});
+  layer.append(sheet);
+  const props=["backgroundColor","backgroundImage","backgroundSize","backgroundPosition","backgroundRepeat","backgroundClip","borderTop","borderRight","borderBottom","borderLeft","borderRadius","boxShadow","color","fontFamily","fontSize","fontWeight","fontStyle","lineHeight","letterSpacing","textAlign","textDecoration","whiteSpace","wordBreak","overflowWrap","textTransform","opacity","objectFit","objectPosition","filter","backdropFilter","fill","stroke"];
+  let count=0;
+  const intersects=r=>r.width>0&&r.height>0&&r.right>left&&r.left<right&&r.bottom>top&&r.top<bottom;
+  const styleOf=(el,copy)=>{const cs=getComputedStyle(el);for(const p of props)try{copy.style[p]=cs[p];}catch(_){}return cs;};
+  function render(node,parent,originX,originY){
+    if(++count>3500)return;
+    if(node.nodeType===3){
+      if(!node.textContent.trim())return;
+      const range=document.createRange();range.selectNodeContents(node);const rect=range.getBoundingClientRect();
+      if(!intersects(rect))return;
+      const text=document.createElement("div");text.textContent=node.textContent;
+      const source=node.parentElement||node.parentNode?.host;if(source)styleOf(source,text);
+      Object.assign(text.style,{position:"absolute",margin:"0",padding:"0",border:"0",background:"none",boxShadow:"none",opacity:"1",left:(rect.left-originX)+"px",top:(rect.top-originY)+"px",width:Math.ceil(rect.width+2)+"px",height:rect.height+"px",whiteSpace:"pre-wrap",overflow:"visible",lineHeight:"normal"});
+      parent.append(text);return;
+    }
+    if(node.nodeType!==1||["style","script","link","template","dynamic-weather-background"].includes(node.localName)||node.hasAttribute("data-dynamic-weather-background"))return;
+    const cs=getComputedStyle(node);if(cs.display==="none"||cs.visibility==="hidden"||cs.opacity==="0")return;
+    if(node.localName==="slot"){for(const child of node.assignedNodes({flatten:true}).length?node.assignedNodes({flatten:true}):node.childNodes)render(child,parent,originX,originY);return;}
+    const rect=node.getBoundingClientRect();
+    const children=node.shadowRoot?[...node.shadowRoot.childNodes]:[...node.childNodes];
+    if(!rect.width||!rect.height||cs.display==="contents"){for(const child of children)render(child,parent,originX,originY);return;}
+    if(!intersects(rect))return;
+    let copy;
+    if(node.localName==="svg"){
+      copy=node.cloneNode(true);
+      const originals=[node,...node.querySelectorAll("*")],clones=[copy,...copy.querySelectorAll("*")];
+      originals.forEach((source,i)=>{const s=getComputedStyle(source);for(const p of ["fill","stroke","strokeWidth","opacity","color","fontSize","fontFamily","fontWeight","textAnchor"])if(clones[i])clones[i].style[p]=s[p];});
+    }else if(node.localName==="canvas"){
+      copy=document.createElement("canvas");copy.width=node.width;copy.height=node.height;try{copy.getContext("2d").drawImage(node,0,0);}catch(_){}
+    }else if(node.localName==="img"){
+      copy=document.createElement("img");copy.src=node.currentSrc||node.src;
+    }else copy=document.createElement("div");
+    styleOf(node,copy);
+    Object.assign(copy.style,{position:"absolute",boxSizing:"border-box",margin:"0",padding:"0",left:(rect.left-originX)+"px",top:(rect.top-originY)+"px",width:rect.width+"px",height:rect.height+"px",overflow:cs.overflow==="visible"?"visible":"hidden",pointerEvents:"none",display:"block"});
+    parent.append(copy);
+    if(!["svg","canvas","img"].includes(node.localName))for(const child of children)render(child,copy,rect.left+node.clientLeft,rect.top+node.clientTop);
+  }
+  try{render(layout,sheet,left,top);if(!sheet.childNodes.length)return;document.body.append(layer);outgoingTab={path:location.pathname.replace(/\/$/,""),layer,sheet,timer:setTimeout(clearOutgoingTab,1900)};}catch(_){layer.remove();}
+}
+window.addEventListener("click",event=>{
+  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const view=activeTabView(),cfg=globalTabConfig(view);
+  if(!view||view.lovelace?.editMode||!cfg||cfg.mode==="off")return;
+  const path=event.composedPath(),link=path.find(e=>e instanceof HTMLAnchorElement&&e.href),tab=path.find(e=>["ha-tab","ha-tab-item","paper-tab","mwc-tab","sl-tab","ha-tab-group","ha-tabs"].includes(e?.localName)||e?.getAttribute?.("role")==="tab");
+  if(link){const url=new URL(link.href,location.href);if(url.origin!==location.origin||url.pathname.split("/")[1]!==location.pathname.split("/")[1]||url.pathname===location.pathname)return;}
+  else if(!tab)return;
+  captureOutgoingTab(view);
+},true);
+window.addEventListener("location-changed",noteTabNavigation);
+window.addEventListener("popstate",noteTabNavigation);
+function animateTabContent(view,config){
+  // The card only seeds global settings; the module-level listener animates every tab.
+  if(location.pathname.replace(/\/$/,"")!==tabNavigation.path)noteTabNavigation();
+  if(tabNavigation.configKey!==location.pathname.split("/")[1]||!tabNavigation.config)rememberTabView(view);
+}
 export class DynamicWeatherBackground extends HTMLElement {
   static getConfigElement() { return document.createElement("dynamic-weather-background-editor"); }
   static getStubConfig() { return { ...DEFAULTS }; }
@@ -703,6 +865,7 @@ export class DynamicWeatherBackground extends HTMLElement {
       view.prepend(this._portal);
     }
     if (full && !this._cardStyles) this._cardStyles = new ViewCardStyles(view);
+    if (full) animateTabContent(view, c);
     const canvas = full ? this._portal.shadowRoot.querySelector("canvas") : this.shadowRoot.querySelector("canvas");
     const card = this.shadowRoot.querySelector("ha-card");
     // The controller is visible in edit mode; its own wrapper is removed from normal layout.
@@ -785,7 +948,7 @@ export const SETTINGS_GROUPS = [
   {name:"clouds",keys:["clouds","cloud_opacity","cloud_speed","cloud_speed_secondary"]},
   {name:"precipitation",keys:["rain","snow","hail","fog","precipitation_intensity","precipitation_speed","effects_opacity"]},
   {name:"storm",keys:["lightning","lightning_strength","lightning_interval"]},
-  {name:"animation",keys:["animation","performance"]},
+  {name:"animation",keys:["animation","performance","view_transition_global","view_transition","view_transition_ms","view_fade_ms"]},
   {name:"preview",keys:["preview_weather","preview_time","preview_cloud_coverage"]}
 ];
 export class DynamicWeatherBackgroundEditor extends HTMLElement {

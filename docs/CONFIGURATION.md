@@ -1,6 +1,6 @@
 # Configuration — Dynamic Weather Background
 
-**Documented version:** 1.1.0
+**Documented version:** 1.3.4
 
 The tables list the defaults. You can also use the visual card editor in Home Assistant.
 
@@ -72,7 +72,7 @@ Configuration normalization removes the obsolete `target_path`, `target_paths`, 
 
 # Konfiguracja — Dynamic Weather Background
 
-**Wersja opisana w dokumencie:** 1.1.0
+**Wersja opisana w dokumencie:** 1.3.4
 
 Poniżej opisano wartości domyślne. Kartę można skonfigurować również wizualnie w interfejsie Home Assistant.
 
@@ -139,3 +139,25 @@ Do zwykłej pracy użyj `preview_weather: off` i `preview_time: auto`. Edytor ud
 W edytorze karty rozwiń **Diagnostyka na żywo**. Wyświetlane są m.in. źródło danych, pogoda, scena, pora dnia, zachmurzenie i położenie Słońca.
 
 Podczas normalizacji konfiguracji wtyczka usuwa przestarzałe pola `target_path`, `target_paths` i `glass_tint`. Karta działa w widoku, w którym ją umieszczono.
+
+## Dashboard-wide tab transitions / Globalne przejścia zakładek
+
+| Parameter / Parametr | Default / Domyślnie | Values / Wartości |
+|---|---|---|
+| `view_transition_global` | `false` | `true/false` |
+| `view_transition` | `off` | `off`, `slide`, `fade`, `fade_slide` |
+| `view_transition_ms` | `800` | 100–2000 ms |
+| `view_fade_ms` | `1300` | 100–2500 ms |
+
+Enable `view_transition_global: true` on only one weather card per dashboard. The selected card controls all tabs, including those without a weather card. Without an explicit controller, the first weather card supplies settings. Transitions respect the system reduced-motion preference. The outgoing view is an inert visual replica, not an interactive copy; appearance may vary for complex cards.
+
+Włącz `view_transition_global: true` tylko na jednej karcie w dashboardzie. Ustawienia obowiązują również na zakładkach bez karty pogodowej. Bez jawnego kontrolera używana jest pierwsza karta pogodowa. Animacja respektuje systemowe ograniczenie ruchu. Stary widok to nieinteraktywna kopia wizualna, która może różnić się przy złożonych kartach.
+
+```yaml
+type: custom:dynamic-weather-background
+entity: weather.forecast_dom
+view_transition_global: true
+view_transition: fade_slide
+view_transition_ms: 800
+view_fade_ms: 1300
+```

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.3.4 (2026-11-29)
+
+- Added dashboard-wide directional full-width slide and fade transitions with independent durations and an optional global controller.
+- Preserve normal Home Assistant navigation and respect reduced motion. Outgoing views use an inert visual replica; custom card rendering may vary.
+
 - Added release and license badges and localized screenshots of the demo dashboard and settings editor.
 - Updated manual installation, migration, and configuration documentation.
 
@@ -30,6 +35,11 @@ Earlier versions, including the internal 1.7.1, were development builds.
 # Historia zmian
 
 ## Niewydane
+
+## 1.3.4 (2026-11-29)
+
+- Dodano globalne animacje zakładek: pełne przesuwanie kierunkowe i przenikanie z niezależnym czasem.
+- Zachowano standardową nawigację HA i systemowe ograniczenie ruchu. Tymczasowa kopia starej strony może różnić się dla niektórych kart.
 
 - Dodano odznaki wydania i licencji oraz zrzuty przykładowego pulpitu i edytora w obu językach.
 - Zaktualizowano instrukcje ręcznej instalacji, migracji i konfiguracji.

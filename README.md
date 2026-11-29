@@ -5,7 +5,7 @@ Animated backgrounds for **Home Assistant Lovelace** views based on the current 
 [![Latest release](https://img.shields.io/github/v/release/elminpl/dynamic-weather-background?label=latest%20release)](https://github.com/elminpl/dynamic-weather-background/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**Source version:** 1.1.0 · **Interface languages:** English and Polish · **License:** MIT · **Dependencies:** none.
+**Source version:** 1.3.4 · **Interface languages:** English and Polish · **License:** MIT · **Dependencies:** none.
 
 [Przejdź do wersji polskiej](#dynamic-weather-background-1)
 
@@ -21,6 +21,10 @@ Animated backgrounds for **Home Assistant Lovelace** views based on the current 
 - Performance modes (**high / balanced / battery**) and animation modes (**auto / reduced / off**).
 - Visual editor, temporary weather preview, and live diagnostics.
 - The controller card is hidden outside edit mode by default (`hide_card: true`).
+
+## Dashboard transitions
+
+Optional full-width directional slide and fade between tabs, including tabs without a weather card. Enable the global controller on one card per dashboard. See [configuration](docs/CONFIGURATION.md). The outgoing page is a temporary inert visual replica; some custom cards may not render identically during the transition. Normal HA navigation is not cancelled.
 
 ## Screenshots
 
@@ -92,7 +96,7 @@ MIT. See [LICENSE](LICENSE).
 
 Dynamiczne, animowane tło widoku **Home Assistant Lovelace**, reagujące na aktualną pogodę, zachmurzenie i położenie Słońca.
 
-**Wersja źródłowa:** 1.1.0 · **Języki interfejsu:** angielski i polski · **Licencja:** MIT · **Zależności:** brak.
+**Wersja źródłowa:** 1.3.4 · **Języki interfejsu:** angielski i polski · **Licencja:** MIT · **Zależności:** brak.
 
 > Wersja 1.0.0 to punkt wyjścia projektu, odtworzony z działającego zasobu Lovelace Home Assistant.
 
@@ -170,3 +174,7 @@ Zmiany dopisujemy po angielsku w sekcji **Unreleased** i po polsku w sekcji **Ni
 ## Licencja
 
 MIT — zobacz [LICENSE](LICENSE).
+
+## Globalne animacje zakładek
+
+Włącz globalny kontroler przejść na jednej karcie w dashboardzie. Efekty działają także na zakładkach bez karty pogodowej. Dostępne są przesuwanie, przenikanie i oba efekty jednocześnie, z niezależnym czasem. Kopia wizualna starej strony może różnić się od oryginału dla niektórych kart. Szczegóły: [konfiguracja](docs/CONFIGURATION.md).
