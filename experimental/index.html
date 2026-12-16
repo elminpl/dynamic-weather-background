@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DWB – eksperyment Cielo</title>
+<style>body{margin:0;background:#17283d;color:white;font:16px system-ui}canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1}header,article{background:#142236b8;border:1px solid #ffffff30;border-radius:16px;padding:18px;backdrop-filter:blur(8px)}header{margin:16px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}select,input{font:inherit;max-width:100%}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:16px}article strong{font-size:30px}label{display:flex;gap:6px;align-items:center}#status{font-size:13px}</style>
+<canvas id="classic"></canvas><canvas id="cielo"></canvas>
+<header><strong>DWB · Laboratorium</strong><label>Silnik <select id="engine"><option value="cielo">Cielo WebGL</option><option value="classic">Klasyczny</option></select></label><label>Pogoda <select id="weather"><option value="partlycloudy">Chmury</option><option value="sunny">Słońce</option><option value="clear-night">Pogodna noc</option><option value="cloudy">Pochmurno</option><option value="rainy">Deszcz</option><option value="pouring">Ulewa</option><option value="snowy">Śnieg</option><option value="hail">Grad</option><option value="fog">Mgła</option><option value="lightning-rainy">Burza</option></select></label><label>Godzina <input id="hour" type="range" min="0" max="23" value="15"><output id="clock"></output></label><label>Jakość <select id="quality"><option>low</option><option selected>medium</option><option>high</option><option>cinema</option></select></label><label><input id="cards" type="checkbox" checked>Karty</label><label><input id="motion" type="checkbox" checked>Animacja</label><span id="status" role="status"></span></header>
+<main id="dashboard"><article>Salon<br><strong>22,4 °C</strong><p>Temperatura · dane przykładowe</p></article><article>Wilgotność<br><strong>48%</strong></article><article>Oświetlenie<br><strong>Włączone</strong></article></main>
+<script type="module">
+import {SkyRenderer as Classic,deriveScene,normalizeConfig,quality as classicQuality,stormFlash} from '../dist/dynamic-weather-background.js';
+import {SkyRenderer as Cielo,buildSkyTarget,QUALITY} from './cielo-engine.js';
+const $=id=>document.getElementById(id);
+let classic=new Classic($('classic')), cielo=null, last=0, elapsed=0, wind=[0,0], frames=0, mark=0, fps=0, dirty=true, target, key='', actual='classic', size='';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function reset(){dirty=true;key='';size='';}
+for(const id of ['engine','weather','hour','quality','motion']) $(id).addEventListener('input',reset);
+$('cards').addEventListener('change',()=>{$('dashboard').hidden=!$('cards').checked;$('dashboard').style.display=$('cards').checked?'grid':'none';});
+addEventListener('resize',reset);document.addEventListener('visibilitychange',()=>{last=0;reset()});reduced.addEventListener?.('change',reset);
+function frame(now){
+ requestAnimationFrame(frame); if(document.hidden)return;
+ const cond=$('weather').value,hour=Number($('hour').value),tier=$('quality').value,w=innerWidth,h=innerHeight,moving=$('motion').checked&&!reduced.matches;
+ $('clock').value=String(hour).padStart(2,'0')+':00';
+ const limit=moving?(QUALITY[tier]?.fps||24):0;
+ if(!dirty&&(!limit||now-last<1000/limit))return;
+ const dt=last?Math.min((now-last)/1000,.1):0;last=now;if(moving)elapsed+=dt;
+ const time=hour<6||hour>=21?'night':hour<8?'dawn':hour>=18?'dusk':'day';
+ const cover=({sunny:5,'clear-night':5,partlycloudy:47,cloudy:95})[cond]??95;
+ const cfg=normalizeConfig({preview_weather:cond,preview_time:time,preview_cloud_coverage:cover,lightning:false,performance:tier==='low'?'battery':tier==='medium'?'balanced':'high',animation:moving?'auto':'off'});
+ const scene=deriveScene(cfg,{}),q=classicQuality(cfg,reduced.matches,false);
+ const want=$('engine').value;let fallback='';
+ if(want==='cielo'){
+  try{
+   if(!cielo)cielo=new Cielo($('cielo'),{webgl2:true,onLost:reset,onRestored:reset});
+   cielo.setQuality(tier);if(cielo.failed||cielo.lost)throw Error('WebGL niedostępny');
+   if(cielo.software&&moving)throw Error('Renderowanie programowe');
+   const nextSize=w+','+h+','+cielo.quality;
+   if(size!==nextSize){cielo.resize(w,h);size=nextSize}
+   const hfov=Math.max(1.1,Math.min(2.9,1.1*w/h));
+   const nextKey=[cond,hour,hfov].join(',');
+   if(key!==nextKey){const date=new Date(Date.UTC(2026,5,21,hour-2));target=buildSkyTarget({t:+date,lat:52.23,lon:21.01,hfov,cond,cloud:cover,windMs:4,bearing:270,tempC:cond==='snowy'?-3:15});key=nextKey}
+   if(moving){wind=wind.map((v,i)=>(v+target.windDir[i]*target.windSpeed*dt)%4096)}
+   const flash=0; // No flashing effects in the initial comparison.
+   cielo.draw(target,{time:elapsed,wind,flash,flashAz:0,bolt:0,boltSeed:0,hfov,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery:0,snap:!moving});
+   if(cielo.failed)throw Error('Błąd renderera');
+   actual='cielo';
+  }catch(e){fallback=e.message;actual='classic'}
+ }else actual='classic';
+ if(actual==='classic'){const k='classic:'+w+','+h+','+q.dpr;if(size!==k){classic.resize(w,h,q.dpr);size=k}classic.draw(scene,cfg,q,elapsed)}
+ $('classic').style.visibility=actual==='classic'?'visible':'hidden';$('cielo').style.visibility=actual==='cielo'?'visible':'hidden';
+ frames++;if(!mark)mark=now;if(now-mark>=1000){fps=Math.round(frames*1000/(now-mark));frames=0;mark=now}
+ $('status').textContent=(actual==='cielo'?'WebGL '+(cielo.gl2?'2':'1')+' / '+cielo.quality:'Canvas 2D')+' · '+(moving?fps+' FPS (wywołania)':'statycznie')+(fallback?' · '+fallback:'');dirty=false;
+}
+requestAnimationFrame(frame);
+</script></html>
