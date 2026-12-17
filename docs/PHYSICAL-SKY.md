@@ -1,2 +1,8 @@
 # Założenia Physical Sky
 Obliczenia lokalne, bez obowiązkowych API. Oddziel dokładność efemeryd od kosztu grafiki. Dane HA: weather, sun, latitude/longitude/elevation/time_zone, dostępne atrybuty meteorologiczne wraz z jednostkami i walidacją. Brak danych oznacza jawny domyślny parametr, nie pomiar. Nie podwajaj korekty ciśnienia i wysokości. Model atmosfery powinien mieć spójne jednostki, dodatnią energię, rozdzielone rozpraszanie/absorpcję i ciągłość świtu/nocy. Porównaj analityczny model z referencyjnym całkowaniem optycznej głębokości; LUT dopiero po pomiarach. Chmury muszą korzystać z tego samego oświetlenia co niebo. Ciała niebieskie mają poprawną projekcję i proporcje, fazę, orientację względem obserwatora; ewentualne powiększenie tarcz jawnie konfigurowalne. Zanieczyszczenie światłem i aerozole konfigurowalne, bez udawania rzeczywistych lokalnych pomiarów. Gwiazdy i tekstura Księżyca lokalne, źródło i licencja w repo. Tryb Eco/Balanced/High/Cinema/Auto: budżety jakości niezależne od astronomii. Symulacja przybliżona, nie prognoza dokładnego wyglądu chmur.
+
+## Masa optyczna nad obserwatorem
+
+Dla promienia skierowanego nad horyzont przyjmujemy sferyczną atmosferę o gęstości względnej exp(−z/H). Funkcja atmosphereMass zwraca stosunek kolumny wzdłuż promienia do kolumny pionowej. Przy horyzoncie z ≈ s²/(2r), więc całka podzielona przez H dąży w przybliżeniu do √(πr/(2H)). Stąd współczynnik 8/π pod pierwiastkiem w mianowniku. Dla dużego sinusa elewacji współczynnik 4 przybliża pierwszą poprawkę od krzywizny. Przejście między nimi jest empiryczne. H i promień r podajemy w kilometrach.
+
+Weryfikacja obejmuje geometrię kolumny dla H = 8 i 1,2 km. Nie ocenia profilu ozonu, jasności nieba, rozpraszania wielokrotnego ani promieni poniżej horyzontu.

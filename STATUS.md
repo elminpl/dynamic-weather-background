@@ -10,3 +10,9 @@ Physical Sky alpha: analityczne pojedyncze rozpraszanie Rayleigh/Mie, przybliżo
 Build z experimental/src odtworzył prototyp adca8df bajt w bajt. Po korekcie Rayleigha i zmierzchu SHA-256 experimental/ha-cielo-lab.js wynosi 0b812fd3126bf8a2ce7dbc8a2d39af6214d095f54d66310320cbcd6dc63fcd55. Składnia modułu i Classic poprawna, dist bez zmian. Instrukcje i wycofanie w docs/TESTING.md.
 
 Chromium ze SwiftShaderem przeszedł test 15 stanów pogody dla obu silników, bez błędów konsoli i żądań HTTP. Obrazy częściowego zachmurzenia obu silników różniły się w każdym profilu (WebGL1 lite–high, WebGL2 Cinema). Wszystkie 10 skrótów dla tej sceny na poziomie morza pozostało zgodnych z bazą. Dodatkowo wyrenderowano bezchmurną noc w medium. Do sprawdzenia pozostają wysokości górskie, referencyjna głębokość optyczna, efemerydy, pełne testy wizualne Classic i sprzętowe FPS. Panel i adapter nadal współdzielą jeden fragment. Bez wdrożenia.
+
+## Panel i masa optyczna
+
+Panel wydzielono do panel.inc. Testy wyboru własnej godziny i resetu oraz ponowny test WebGL1/2 ze SwiftShaderem przeszły. Po zmianie atmosfery zachowano skróty wszystkich sześciu obrazów Cielo i bezchmurnej nocy Physical Sky. Pięć dziennych obrazów Physical Sky zmieniło się. W 72 próbkach maksymalny błąd względny masy optycznej względem całkowania spadł z 14,289% do 0,646%. To nie jest walidacja całej symulacji. Następne prace obejmują wspólny model stanu, testy czasu i efemeryd oraz pomiary sprzętowe.
+
+SHA-256 modułu po zmianach wynosi 65c573502b40873badea17e83d9f2396cbba0c4ff5a4a0402faa8a9a4dbfaf72. Aby wrócić do wersji sprzed wydzielenia panelu, pobierz moduł z commitu 85a9014. Bez wdrożenia do HA.

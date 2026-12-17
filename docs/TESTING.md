@@ -18,3 +18,7 @@ python3 scripts/test-sky.py
 ```
 
 Test wypisuje skróty buforów RGBA do porównania w tym samym środowisku. SwiftShader najpierw sprawdza przejście Cinema do High, potem test wymusza Cinema na WebGL2 z EXT_color_buffer_float. Nie zmienia to ustawień adaptera. Aby wycofać poprawkę atmosfery, wykonaj `git revert f928c35`. Zasób inline w HA pozostaje bez zmian.
+
+## Porównanie atmosfery
+
+Uruchom `python3 scripts/test-atmosphere.py` po buildzie. WebGL2 zwraca wyniki funkcji GLSL przez transform feedback. Test porównuje je z całką metodą punktu środkowego (8192 przedziały do 30 wysokości skali). Próg błędu względnego wynosi 1% w każdej z 72 próbek dla elewacji 0–90°, wysokości obserwatora 0, 2 i 4 km oraz dwóch skal gęstości. Poprzedni wzór obliczany w Pythonie służy wyłącznie do porównania.
