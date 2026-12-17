@@ -648,7 +648,8 @@ function buildSkyTarget(o) {
     ridge: ridge,
     sunset: P.sunsetK * (1 - 0.7 * overcast),
     sunVis: smooth(-2, 0.5, altDeg),
-    moonVis: smooth(-1, 3, moonAltDeg) * (0.3 + 0.7 * nightF),
+    moonVis: smooth(-1, 3, moonAltDeg),
+    moonDaylight: smooth(-12, 12, altDeg),
     moonPhase: phaseAngle,
     moonLightAngle: moonLightAngle,
     moonFrac: ill.fraction,
@@ -671,7 +672,7 @@ function buildSkyTarget(o) {
 
 // Target keys interpolated per frame by the card renderer.
 var SKY_VEC3 = ["sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
-var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonFrac", "night", "cover", "dark", "rain", "snow", "hail", "fog", "haze", "exposure"];
+var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonFrac", "moonDaylight", "night", "cover", "dark", "rain", "snow", "hail", "fog", "haze", "exposure"];
 
 // Single-pass procedural sky fragment shader (WebGL 1 / GLSL ES 1.00).
 // Renders the atmospheric gradient, celestial bodies, raymarched volumetric clouds,
@@ -715,6 +716,7 @@ uniform float uMoonVis;
 uniform float uMoonPhase;
 uniform float uMoonLightAngle;
 uniform float uMoonFrac;
+uniform float uMoonDaylight;
 uniform float uNight;
 uniform float uCover;
 uniform float uDark;
@@ -830,7 +832,7 @@ vec3 skyColor(vec3 rd, float sharp) {
   }
   if (uMoonVis > 0.001 && uMoonFrac > 0.001) {
     float mm = clamp(dot(rd, uMoonDir), 0.0, 1.0);
-    if (mm > 0.0001) c += vec3(0.5, 0.58, 0.75) * uMoonVis * uMoonFrac * (0.02 * pow(mm, 8.0) + 0.07 * pow(mm, 220.0));
+    if (mm > 0.0001) c += vec3(0.5, 0.58, 0.75) * uMoonVis * uMoonFrac * (1.0-uMoonDaylight) * (0.02 * pow(mm, 8.0) + 0.07 * pow(mm, 220.0));
   }
   if (rd.y < 0.0) c = mix(uHorizon, uHorizon * 0.55, clamp(-rd.y * 5.0, 0.0, 1.0));
   return c;
@@ -891,8 +893,10 @@ vec4 moonDisc(vec2 uv) {
   float albedo=mix(0.38,0.83,smoothstep(0.32,0.66,maria))*(0.88+0.12*fine);
   float relief=0.66+0.34*sqrt(max(incidence,0.0));
   float edge=1.0-smoothstep(1.0-aa,1.0+aa,d);
-  float opacity=edge;
-  return vec4(vec3(0.94,0.92,0.87)*albedo*relief*lit+vec3(0.0025),opacity);
+  // Only the lit limb adds reflected sunlight. Atmospheric scattering remains visible
+  // across the unlit hemisphere, especially during daytime and twilight.
+  float earthshine = 0.012 * (1.0-uMoonDaylight) * (1.0-uMoonFrac);
+  return vec4(vec3(0.94,0.92,0.87)*albedo*(relief*lit+earthshine),edge);
 }
 
 #ifndef CLOUD_TEX
@@ -1089,7 +1093,17 @@ void main() {
     float above = smoothstep(-0.02, 0.12, hh);
     col += (starField(az, hh) + milkyWay(az, hh)) * uNight * above;
   }
-  if (uMoonVis > 0.001) { vec4 moon = moonDisc(uv); col = mix(col, moon.rgb, moon.a * uMoonVis); }
+  if (uMoonVis > 0.001) {
+    vec4 moon = moonDisc(uv);
+    float airmass = 1.0 / max(uMoonDir.y, 0.12);
+    float transmission = exp(-0.09 * airmass);
+    float contrast = mix(0.90, 0.48, uMoonDaylight);
+    vec3 tint = mix(vec3(1.0,0.72,0.48),vec3(0.96,0.98,1.0),smoothstep(0.0,0.55,uMoonDir.y));
+    // At night a faint occultation hides stars behind the disc; in daylight the
+    // atmospheric foreground dominates and the unlit limb blends into the sky.
+    col *= 1.0 - moon.a * uMoonVis * 0.55 * (1.0-uMoonDaylight);
+    col += moon.rgb * tint * moon.a * uMoonVis * transmission * contrast;
+  }
   if (uSunVis > 0.001) {
     float mu = dot(rd, uSunDir);
     // Attenuate the solar disc under overcast skies while leaving a muted glow in fog.
