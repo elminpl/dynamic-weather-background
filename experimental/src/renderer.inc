@@ -51,6 +51,21 @@ function halton(i, base) {
   return r;
 }
 
+// NASA/GSFC LROC i LOLA. Dekodowanie raz przed rejestracją karty HA.
+// Testy efemeryd w Node nie tworzą kontekstu graficznego.
+async function decodeLunarAtlas() {
+  const bytes = Uint8Array.from(atob("@MOON@"), c => c.charCodeAt(0));
+  const bitmap = await createImageBitmap(new Blob([bytes], {type: "image/webp"}));
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return ctx.getImageData(0, 0, 256, 384).data;
+}
+const lunarAtlas = typeof document === "undefined" ? null : await decodeLunarAtlas();
+
 class SkyRenderer {
   // Request WebGL 2 via options.webgl2 for cinema mode. Because a canvas locks in its
   // first context type permanently, the card selects this option before construction.
@@ -142,9 +157,6 @@ class SkyRenderer {
     const rnd = mulberry32(20261215);
     const r = new Uint8Array(size * size);
     for (let i = 0; i < r.length; i++) r[i] = (rnd() * 256) | 0;
-    // NASA/GSFC Scientific Visualization Studio, CGI Moon Kit, LROC.
-    // Kanał B atlasu mieści mapę 256×128. Dwa piksele na bajt źródła.
-    const moon = atob("@LROC@");
     const data = new Uint8Array(size * size * 4);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
@@ -152,9 +164,8 @@ class SkyRenderer {
         const j = ((y - 17) & 255) * size + ((x - 37) & 255);
         data[i * 4] = r[i];
         data[i * 4 + 1] = r[j];
-        const pair = moon.charCodeAt((i % 32768) >> 1);
-        data[i * 4 + 2] = 48 + 12 * (i % 2 ? pair & 15 : pair >> 4);
-        data[i * 4 + 3] = 255;
+        data[i * 4 + 2] = lunarAtlas[(i % 32768) * 4];
+        data[i * 4 + 3] = lunarAtlas[(32768 + i) * 4];
       }
     }
     const tex = gl.createTexture();

@@ -85,6 +85,33 @@ float discRadius(float angularRadius) {
   return mix(0.024, uDiscScale*tan(angularRadius)/(uHMax-uHMin), uPhysical);
 }
 
+// LOLA: długość ±112,5°, północ w pierwszym wierszu, jednostka 48 m.
+float lunarHeight(vec2 uv) {
+  return texture2D(uNoise, clamp(uv, 0.001954, 0.998046)).a * 12.24;
+}
+
+// Przekrój w stronę Słońca. Odległości i różnice wysokości w km.
+vec2 lunarTerrain(vec2 uv, vec2 tangent, float mu, float cosLat) {
+  float base = lunarHeight(uv);
+  float horizontal = length(tangent);
+  vec2 stepUV = tangent / max(horizontal, 0.0001)
+      * vec2(1.0/(3.926991*max(cosLat,0.12)), -1.0/3.141593) * (22.0/1737.4);
+  float nearH = lunarHeight(uv+stepUV);
+  float slope = (nearH-lunarHeight(uv-stepUV))/44.0;
+  float local = (mu-horizontal*slope)*inversesqrt(1.0+slope*slope);
+  float horizon = 0.0;
+  if (mu > -0.15 && mu < 0.32) {
+    horizon = (nearH-base)/22.0 - 11.0/1737.4;
+    for (int j=2; j<=8; ++j) {
+      float dist = 22.0*float(j);
+      float dh = lunarHeight(uv+float(j)*stepUV)-base;
+      horizon = max(horizon, dh/dist-dist/(2.0*1737.4));
+    }
+  }
+  float visible = smoothstep(-0.006,0.006,mu-horizontal*horizon);
+  return vec2(local, visible);
+}
+
 vec4 moonDisc(vec2 uv) {
   vec3 m = normalize(uMoonDir);
   if(m.z < 0.0) return vec4(0.0);
@@ -116,6 +143,19 @@ vec4 moonDisc(vec2 uv) {
     float lat = asin(clamp(z*sin(uMoonLat) + up*cos(uMoonLat), -1.0, 1.0));
     float lon = uMoonLon + atan(east, forward + 0.000001);
     vec2 mapUV = vec2(0.5 + lon/6.2831853, clamp(0.5-lat/3.14159265, 0.00390625, 0.99609375)*0.5);
+    // Ten sam obrót i libracja dla kierunku światła oraz punktu na mapie.
+    float le = dot(L.xy, vec2(north.y,-north.x));
+    float lu = dot(L.xy, north);
+    float lf = L.z*cos(uMoonLat)-lu*sin(uMoonLat);
+    float lz = L.z*sin(uMoonLat)+lu*cos(uMoonLat);
+    float dl = lon-uMoonLon;
+    vec2 tangent = vec2(le*cos(dl)-lf*sin(dl),
+      lz*cos(lat)-(le*sin(dl)+lf*cos(dl))*sin(lat));
+    vec2 terrain = lunarTerrain(vec2(0.5+lon/3.926991,0.5-lat/3.141593),
+                                tangent, incidence, cos(lat));
+    float direct = terrain.y * smoothstep(-0.005,0.012,terrain.x);
+    lit = mix(lit, direct, uPhysical);
+    incidence = mix(incidence, terrain.x, uPhysical);
     float value = texture2D(uNoise, mapUV).b;
     albedo = mix(albedo, clamp(1.65*value*value,0.07,0.96), uPhysical);
   }

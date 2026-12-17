@@ -22,10 +22,10 @@ for name in parts.split():
     if not data.startswith(header):
         raise SystemExit(f"Niezgodna licencja w {name}")
     if name == "renderer":
-        pixels = (base / "assets/lroc-256x128.bin").read_bytes()
-        if len(pixels) != 256 * 128 // 2 or data.count(b"@LROC@") != 1:
+        pixels = (base / "assets/moon.webp").read_bytes()
+        if pixels[8:12] != b"WEBP" or data.count(b"@MOON@") != 1:
             raise SystemExit("Błędna mapa Księżyca")
-        data = data.replace(b"@LROC@", base64.b64encode(pixels))
+        data = data.replace(b"@MOON@", base64.b64encode(pixels))
     bundle.extend(data[len(header):])
 if args.check:
     if bundle != target.read_bytes():

@@ -33,15 +33,41 @@ with sync_playwright() as pw:
         return data.filter((v,i)=>i%4===0);
       }
       const a = draw(0);
-      const preview = canvas.toDataURL();
+      const full = canvas.toDataURL();
       const b = draw(Math.PI);
       const error = a.reduce((sum,v,i)=>sum+Math.abs(v-b[b.length-1-i]),0)/a.length;
       // Mare Crisium na północnym wschodzie i jasne wyżyny południowe.
       if(error>1 || a[158*256+213]+20>=a[70*256+150]) throw Error('Orientacja '+error);
+      s.moonFrac = .5;
+      s.moonLightAngle = 0;
+      draw(0);
+      const quarter = canvas.toDataURL();
+      // Przekrój okolic Tycho. Czerwony: niskie Słońce na wschodzie,
+      // zielony: wyższe, niebieski: niskie po przeciwnej stronie.
+      const probe = source.replace("gl_FragColor = vec4(disc.rgb*disc.a,1.0);", `
+        vec2 point = vec2(uv.x,189.5/256.0);
+        gl_FragColor = vec4(lunarTerrain(point,vec2(1.,0.),.05,.73).y,
+          lunarTerrain(point,vec2(.975,0.),.22,.73).y,
+          lunarTerrain(point,vec2(-1.,0.),.05,.73).y,1.);`);
+      const mod = await import(URL.createObjectURL(new Blob([probe],{type:'text/javascript'})));
+      const check = new mod.SkyRenderer(document.createElement('canvas'));
+      check.setQuality('medium');
+      check.resize(512,512);
+      check.draw(s,{time:0,wind:[0,0],flash:0,flashAz:0,bolt:0,boltSeed:0,
+          hfov:2,hMin:0,hMax:1,front:-.1,par:[0,0],scenery:0,snap:true});
+      const row = new Uint8Array(256*4);
+      const gl2 = check.gl;
+      gl2.readPixels(0,128,256,1,gl2.RGBA,gl2.UNSIGNED_BYTE,row);
+      const profile = Array.from({length:7},(_,i)=>Array.from(row.slice((112+i)*4,(112+i)*4+3)));
+      if(gl2.getError() || profile[3][0]>20 || profile[3][1]<235 ||
+         !profile.some(([east,high,west])=>Math.abs(east-west)>200))
+        throw Error('Cień Tycho '+JSON.stringify(profile));
+      check.dispose();
       r.dispose();
-      return preview;
+      return [full,quarter];
     }""",source)
     if len(sys.argv)>1:
-        Path(sys.argv[1]).write_bytes(base64.b64decode(png.split(',')[1]))
+        for path, data in zip(sys.argv[1:], png):
+            Path(path).write_bytes(base64.b64decode(data.split(',')[1]))
     browser.close()
     print('Obrót i kontrast mapy OK')
