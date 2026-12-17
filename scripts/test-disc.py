@@ -30,7 +30,7 @@ with sync_playwright() as pw:
       for(const [w,h] of [[960,540],[540,960],[640,640]]) {
         r.resize(w,h);
         const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
-        for(const discScale of [1,3,6]) {
+        for(const discScale of [1,3,6,12]) {
           const t = Date.UTC(2026,0,discScale);
           const s = buildSkyTarget({t,lat:0,lon:0,hfov:2,physical:true,discScale,cond:'clear-night'});
           const m = physicalMoon(t,0,0);

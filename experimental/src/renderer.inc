@@ -62,7 +62,7 @@ async function decodeLunarAtlas() {
   const ctx = canvas.getContext("2d");
   ctx.drawImage(bitmap, 0, 0);
   bitmap.close();
-  return ctx.getImageData(0, 0, 256, 384).data;
+  return ctx.getImageData(0, 0, 256, 464).data;
 }
 const lunarAtlas = typeof document === "undefined" ? null : await decodeLunarAtlas();
 
@@ -165,8 +165,8 @@ class SkyRenderer {
         const j = ((y - 17) & 255) * size + ((x - 37) & 255);
         data[i * 4] = r[i];
         data[i * 4 + 1] = r[j];
-        data[i * 4 + 2] = lunarAtlas[(i % 32768) * 4];
-        data[i * 4 + 3] = lunarAtlas[(32768 + i) * 4];
+        data[i * 4 + 2] = lunarAtlas[(i % 53248) * 4];
+        data[i * 4 + 3] = lunarAtlas[(53248 + i) * 4];
       }
     }
     const tex = gl.createTexture();
@@ -392,6 +392,8 @@ class SkyRenderer {
     for (const k of SKY_FLOAT) f1(`u${k[0].toUpperCase()}${k.slice(1)}`, s[k]);
     f1("uMoonPhase", s.moonPhase);
     f1("uMoonLightAngle", s.moonLightAngle);
+    const yaw=s.physical*s.framing[0];
+    f2("uTurn",Math.cos(yaw),Math.sin(yaw));
     f2("uWind", v.wind[0], v.wind[1]);
     f1("uSlant", s.slant);
     f1("uFlash", v.flash);

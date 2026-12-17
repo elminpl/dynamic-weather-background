@@ -157,7 +157,7 @@ function buildSkyTarget(o) {
   const moonApparentDeg = moonAltDeg + (lunar
     ? lunarRefractionDeg(moonAltDeg, o.pressureRatio, o.refractionTempC) : 0);
   const moonRadius = Math.asin(1737.4 / (lunar ? lunar.range : 384400));
-  const discScale = Number.isFinite(o.discScale) ? clamp(o.discScale, 1, 8) : 6;
+  const discScale = Number.isFinite(o.discScale) ? clamp(o.discScale, 1, 12) : 6;
   var P = paletteAt(altDeg);
   var c = conditionLook(o.cond);
 

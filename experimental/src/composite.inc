@@ -55,7 +55,7 @@ const SKY_FRAG =
   SKY_COMMON +
   `
 uniform sampler2D uStars;
-uniform vec3 uEast, uNorth, uUp, uFraming;
+uniform vec3 uEast, uNorth, uUp;
 
 vec3 catalogSky(float az, float hh) {
   float rel=az/uFraming.y;
@@ -134,6 +134,10 @@ vec2 lunarTerrain(vec2 uv, vec2 tangent, float mu, float cosLat) {
       * vec2(1.0/(3.926991*max(cosLat,0.12)), -1.0/3.141593) * (22.0/1737.4);
   float nearH = lunarHeight(uv+stepUV);
   float slope = (nearH-lunarHeight(uv-stepUV))/44.0;
+  if(uDiscScale>6.0){
+    float fineSlope=(lunarHeight(uv+0.5*stepUV)-lunarHeight(uv-0.5*stepUV))/22.0;
+    slope=mix(slope,fineSlope,smoothstep(6.0,12.0,uDiscScale));
+  }
   float local = (mu-horizontal*slope)*inversesqrt(1.0+slope*slope);
   float horizon = 0.0;
   if (mu > -0.15 && mu < 0.32) {
@@ -178,7 +182,7 @@ vec4 moonDisc(vec2 uv) {
     float forward = z*cos(uMoonLat) - up*sin(uMoonLat);
     float lat = asin(clamp(z*sin(uMoonLat) + up*cos(uMoonLat), -1.0, 1.0));
     float lon = uMoonLon + atan(east, forward + 0.000001);
-    vec2 mapUV = vec2(0.5 + lon/6.2831853, clamp(0.5-lat/3.14159265, 0.00390625, 0.99609375)*0.5);
+    vec2 mapUV = clamp(vec2(0.5+lon/3.926991,0.5-lat/3.14159265),0.0025,0.9975)*vec2(1.0,0.8125);
     // Ten sam obrót i libracja dla kierunku światła oraz punktu na mapie.
     float le = dot(L.xy, vec2(north.y,-north.x));
     float lu = dot(L.xy, north);
@@ -214,8 +218,12 @@ float density(vec3 p, float detail) {
   float h = (p.y - CB) / (CT - CB);
   if (h <= 0.0 || h >= 1.0) return 0.0;
   vec3 q = p * 0.45;
-  q.xz += uWind;
+  q.xz = worldXZ(q.xz) + uWind;
   q.y -= uTime * 0.01;
+  if(uPhysical>0.0){
+    // Ścinanie z wysokością i drobne zaburzenia brzegu cumulusów.
+    q.xz+=uPhysical*(h*h*vec2(0.31,-0.16)+0.13*(noise3(q*3.1)-0.5));
+  }
   float n = cloudField(q);
   float thr = mix(0.8, 0.27, uCover);
   float top = mix(0.6, 1.0, uCover * uCover);
@@ -224,6 +232,10 @@ float density(vec3 p, float detail) {
   if (d <= 0.0) return 0.0;
   if (detail > 0.5) {
     float e = noise3(q * 6.1 + vec3(0.0, uTime * 0.05, 0.0)) * 0.62 + noise3(q * 13.7) * 0.38;
+    if(uPhysical>0.0){
+      float wisps=noise3(q*26.0+vec3(3.0,0.06*uTime,0.0));
+      d-=uPhysical*(0.14*(e-0.5)+0.055*(wisps-0.5))*(1.0-h*0.4);
+    }
     d -= e * 0.085 * (1.0 + h);
     if (d <= 0.0) return 0.0;
   }
@@ -268,7 +280,7 @@ vec4 clouds(vec3 rd, float jit, float az, out float dist) {
       float beer = exp(-od) * 0.8 + exp(-od * 0.22) * 0.25;
       float powder = 1.0 - 0.5 * exp(-d * 7.0);
       vec3 amb = mix(uAmbBot, uAmbTop, h * h);
-      vec3 L = uLightCol * beer * (0.3 + 0.7 * ph) * powder + amb;
+      vec3 L = cloudLight(uLightCol * beer * (0.3 + 0.7 * ph) * powder,amb,h,od);
       L += vec3(0.8, 0.85, 1.0) * flash * (1.4 - h) * 0.9;
       float a = 1.0 - exp(-d * sigmaK * dt);
       acc += T * a * L;
@@ -464,13 +476,15 @@ void main() {
 
   float cf = uFront;
   if (uScenery > 0.5) {
-    float c0 = crest0(azB + uPar.x * 0.025);
+    float angle = azB + uFraming.x;
+    float land = 1.65*sin(angle)+0.4*sin(3.0*angle+0.5);
+    float c0 = crest0(land + uPar.x * 0.025);
     col = mix(col, ridgeColor(c0, hh, 0.6, hz, rd, pxh), 1.0 - smoothstep(c0 - pxh, c0 + pxh, hh));
-    float c1 = crest1(azB + uPar.x * 0.04);
+    float c1 = crest1(1.7*sin(angle+0.9) + uPar.x * 0.04);
     col = mix(col, ridgeColor(c1, hh, 0.4, hz, rd, pxh), 1.0 - smoothstep(c1 - pxh, c1 + pxh, hh));
-    float c2 = crest2(azB + uPar.x * 0.06);
+    float c2 = crest2(1.8*sin(angle-0.8) + uPar.x * 0.06);
     col = mix(col, ridgeColor(c2, hh, 0.2, hz, rd, pxh), 1.0 - smoothstep(c2 - pxh, c2 + pxh, hh));
-    cf = crestFront(azB + uPar.x * 0.09);
+    cf = crestFront(1.6*sin(angle+1.6) + uPar.x * 0.09);
   }
   if (uScenery > 0.5) {
     // Foreground meadow silhouette with directional solar rim lighting along the crest.

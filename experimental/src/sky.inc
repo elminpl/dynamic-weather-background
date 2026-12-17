@@ -72,6 +72,25 @@ uniform float uMoonLightAngle;
 uniform float uMoonFrac;
 uniform float uMoonDaylight;
 uniform float uPhysical;
+uniform vec3 uFraming;
+uniform vec2 uTurn;
+
+vec2 worldXZ(vec2 v) {
+  return mat2(uTurn.x,-uTurn.y,uTurn.y,uTurn.x)*v;
+}
+
+// Rozproszone światło nieba w cieniu i cieplejsze krawędzie na szczycie chmur.
+vec3 cloudLight(vec3 direct,vec3 ambient,float h,float depth) {
+  float openSky=exp(-0.45*depth);
+  float top=smoothstep(0.08,0.82,h);
+  float lowSun=1.0-smoothstep(0.02,0.32,uSunDir.y);
+  vec3 fill=mix(ambient, uZenith*0.68+ambient*0.32, lowSun*(1.0-top)*0.45);
+  float shadow=lowSun*(1.0-top)*(1.0-0.6*openSky);
+  fill=mix(fill,vec3(0.78,0.87,1.0)*dot(fill,vec3(0.30,0.59,0.11)),shadow*0.75);
+  vec3 lit=direct*mix(0.27,1.12,top+0.30*openSky)*(1.0-0.58*shadow)
+          +fill*(0.62+0.24*openSky+0.25*top);
+  return mix(direct+ambient,lit,uPhysical);
+}
 uniform float uPressureRatio;
 uniform float uAerosol;
 uniform float uObserverKm;

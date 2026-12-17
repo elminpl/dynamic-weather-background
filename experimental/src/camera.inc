@@ -41,10 +41,7 @@ function setupCamera(card) {
     <label>Kierunek <select id="dir"><option value="auto">Auto</option>
     ${compass8.map((d,i)=>`<option value="${45*i}">${d}</option>`).join('')}
     <option value="custom" disabled>Własny</option></select></label>
-    ${[['az','Azymut',0,360,180],['el','Wysokość',10,80,40],['fov','FOV poziomy',20,160,100]].map(
-      ([id,title,min,max,val])=>`<label>${title}<input type="range" id="${id}" min="${min}" max="${max}" value="${val}"><output>${val}°</output></label>`
-    ).join(' ')}
-    <label><input id="grid" type="checkbox">Siatka</label>
+    <label>Azymut <input id="az" type="range" min="0" max="360" value="180"><output>180°</output></label>
     <label><input id="names" type="checkbox">Nazwy gwiazd</label>`;
   card.shadowRoot.querySelector('.controls').append(panel);
   const overlay=card.overlay=document.createElement('canvas');
@@ -54,11 +51,12 @@ function setupCamera(card) {
     panel.hidden=$('engine').value!=='physical';
     const id=event.target.id;
     if(id==='dir' && $('dir').value!=='custom' && $('dir').value!=='auto') $('az').value=$('dir').value;
-    if(id==='az'||id==='el'||id==='fov'||$('dir').value==='custom'){
+    if(id==='az'){
       const az=+$('az').value%360;
       $('dir').value=az%45?'custom':String(az);
     }
-    for(const key of ['az','el','fov']) $(key).nextElementSibling.value=$(key).value+'°';
+    $('az').nextElementSibling.value=$('az').value+'°';
+    if(id==='az'||id==='dir') card.dragAz=id==='az';
     card.dirty=true;
   }
   panel.addEventListener('input',update);
@@ -67,21 +65,54 @@ function setupCamera(card) {
 
 function labCamera(card,rect) {
   const $=card.$, aspect=rect.width/rect.height;
-  if($('engine').value!=='physical'||$('dir').value==='auto')
-    return {hfov:clamp(1.1*aspect,1.1,2.9),hMin:.015,hMax:1.115};
-  const yaw=+$('az').value%360*RAD, hfov=+$('fov').value*RAD;
-  const mid=Math.tan(+$('el').value*RAD/2);
-  // Utrzymuj środek kadru i nie wychodź poza półsferę nieba.
-  const half=Math.min(mid,1-mid,hfov*(1+mid*mid)/(4*aspect));
-  return {yaw,hfov,hMin:mid-half,hMax:mid+half};
+  if($('engine').value!=='physical')
+    return {hfov:clamp(1.1*aspect,1.1,2.9),hMin:.015,hMax:1.115,scenery:0};
+  if($('dir').value==='auto'){
+    $('az').value=card._hass.config.latitude<0?0:180;
+    $('az').nextElementSibling.value=$('az').value+'°';
+  }
+  return {yaw:+$('az').value%360*RAD,hfov:clamp(1.12*aspect,1.15,2.25),
+    hMin:-.145,hMax:.94,scenery:1};
+}
+
+// Krótkie przejścia sterowania są niezależne od ciągłego ruchu pogody.
+function cameraState(card,s,view,now){
+  if(view.yaw===undefined){
+    card.camera=null;
+    card.travel=false;
+    return s;
+  }
+  const yaw=view.yaw, scale=card.target.discScale;
+  let c=card.camera;
+  if(!c||card.media.matches){
+    c=card.camera={yaw,scale,to:yaw,end:scale,start:now-2000};
+  }
+  if(c.to!==yaw||c.end!==scale){
+    c=card.camera={yaw:c.yaw,scale:c.scale,from:c.yaw,initial:c.scale,
+      to:yaw,end:scale,start:now};
+  }
+  const angle=wrapPi(yaw-(c.from??yaw));
+  const k=smooth(0,800+250*Math.abs(angle),now-c.start);
+  if(card.dragAz){
+    const delta=wrapPi(yaw-c.yaw);
+    const dt=clamp(now-(card.cameraTime??now),0,65);
+    c.yaw=Math.abs(delta)<.0008?yaw:c.yaw+delta*(1-Math.exp(-dt/105));
+  } else c.yaw=k===1?yaw:c.from+angle*k;
+  card.cameraTime=now;
+  card.travel=c.yaw!==yaw || (k<1&&c.initial!==scale);
+  c.scale=k===1?scale:lerp(c.initial,scale,k);
+  const a=Math.cos(c.yaw), b=Math.sin(c.yaw);
+  const rotate=([x,y,z])=>[a*x-b*z,y,b*x+a*z];
+  return {...s,framing:[c.yaw,1,.5],discScale:c.scale,
+    sunDir:rotate(s.sunDir),moonDir:rotate(s.moonDir),lightDir:rotate(s.lightDir)};
 }
 
 function drawGuide(card,s,v,w,h) {
-  const canvas=card.overlay, grid=card.$('grid').checked, names=card.$('names').checked;
-  canvas.hidden=!card.target.physical||!(grid||names);
+  const canvas=card.overlay, names=card.$('names').checked;
+  canvas.hidden=!card.target.physical||!names;
   canvas.style.display=canvas.hidden?"none":"block";
   if(canvas.hidden) return;
-  const key=[grid,names,w,h,v.hfov,v.hMin,v.hMax,...s.framing,...s.east,...s.up,s.night].map(n=>Number(n).toFixed(5)).join();
+  const key=[names,w,h,v.hfov,v.hMin,v.hMax,...s.framing,...s.east,...s.up,s.night].map(n=>Number(n).toFixed(5)).join();
   if(key===card.guideKey) return;
   card.guideKey=key;
   canvas.width=w; canvas.height=h;
@@ -93,21 +124,6 @@ function drawGuide(card,s,v,w,h) {
   ctx.fillStyle='#edfbff';
   ctx.shadowColor='#081222';
   ctx.shadowBlur=3;
-  if(grid){
-    ctx.strokeStyle='rgba(190,230,255,.32)';
-    ctx.beginPath();
-    for(let i=0;i<360;i+=15){
-      const x=X(i*RAD);
-      ctx.moveTo(x,0);ctx.lineTo(x,h);
-      if(i%45===0||v.hfov<1.6) ctx.fillText((compass8[i/45]||'')+' '+i+'°',x+3,17);
-    }
-    for(let i=0;i<90;i+=15){
-      const y=Y(i*RAD);
-      ctx.moveTo(0,y);ctx.lineTo(w,y);
-      ctx.fillText(i+'°',5,y-3);
-    }
-    ctx.stroke();
-  }
   if(!names||s.night<.05) return;
   const used=[];
   for(const [id,name] of Object.entries(guideStars)){

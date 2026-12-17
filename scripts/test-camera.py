@@ -29,24 +29,47 @@ with sync_playwright() as pw:
         if(el.type==='checkbox') el.checked=value; else el.value=value;
         for(const type of ['input','change']) el.dispatchEvent(new Event(type,{bubbles:true}));
       }
-      function draw(){
+      let now=1000;
+      function draw(ms=50){
+        now+=ms;
         cancelAnimationFrame(card.raf);
-        card.tick(performance.now());
+        card.tick(now);
         if(card.canvas.style.visibility!=='visible') throw Error($('status').textContent);
+        return card.camera;
       }
-      set('grid',true);set('names',true);set('el',50);set('fov',90);
+      if($('grid')||$('fov')||$('el')) throw Error('Stary panel');
+      set('names',true);
+      draw();
+      const renderer=card.renderer;
+      const render=renderer.draw.bind(renderer);
+      let frame,view;
+      renderer.draw=(s,v)=>{frame=s;view=v};
+      set('scale',1); draw();draw(400);
+      if(Math.abs(frame.discScale-3.5)>.01||!card.travel) throw Error('Skok skali');
+      draw(500);
+      if(frame.discScale!==1) throw Error('1×');
+      set('scale',12);draw();draw(900);
+      if(frame.discScale!==12||view.scenery!==1||view.hMin>=0) throw Error('12× lub krajobraz');
       for(let deg=0;deg<360;deg+=45){
-        set('dir',deg);draw();
-        if(+$('az').value!==deg || Math.abs(card.target.framing[0]-deg*Math.PI/180)>1e-6)
+        set('dir',deg);draw();draw(500);
+        if(!card.travel || frame.framing[0]===deg*Math.PI/180) throw Error('Skok kierunku');
+        draw(1800);
+        if(+$('az').value!==deg || Math.abs(frame.framing[0]-deg*Math.PI/180)>1e-6)
           throw Error('Kierunek '+deg);
       }
-      set('az',359);draw();
+      set('az',359);
+      for(let i=0;i<20;i++) draw(60);
       if($('dir').value!=='custom') throw Error('Własny azymut');
-      set('az',360);texts.length=0;draw();
-      if($('dir').value!=='0'||!texts.some(t=>t[0]==='N 0°'&&t[1]===483))
-        throw Error('Północ');
+      set('az',1);draw();
+      if(frame.framing[0]<6.26||frame.framing[0]>6.31) throw Error('Przejście przez północ');
+      set('az',360);
+      for(let i=0;i<20;i++) draw(60);
+      renderer.draw=render;
+      card.guideKey=null;
+      texts.length=0;card.dirty=true;draw();
+      if($('dir').value!=='0'||card.travel) throw Error('Północ');
       const polar=texts.find(t=>t[0]==='Polarna');
-      if(!polar||Math.abs(polar[1]-486)>15||Math.abs(polar[2]-324)>15) throw Error('Polarna '+polar);
+      if(!polar||Math.abs(polar[1]-486)>15||Math.abs(polar[2]-284)>15) throw Error('Polarna '+polar);
       const gl=card.renderer.gl;
       const x=Math.round((polar[1]-6)*gl.drawingBufferWidth/960);
       const y=Math.round((644-polar[2])*gl.drawingBufferHeight/640);
@@ -55,15 +78,14 @@ with sync_playwright() as pw:
       const red=pixels.filter((_,i)=>i%4===0);
       if(Math.max(...red)-Math.min(...red)<30) throw Error('Brak gwiazdy pod etykietą');
       set('names',false);texts.length=0;draw();
-      if(texts.some(t=>t[0]==='Polarna')||card.overlay.hidden) throw Error('Siatka');
-      set('grid',false);draw();
       if(getComputedStyle(card.overlay).display!=='none') throw Error('Ukrycie');
-      set('grid',true);set('el',80);set('fov',20);draw();
-      if(!texts.some(t=>t[0]==='75°')) throw Error('Wysokość');
+      card.media={matches:true};
+      set('dir',90);draw();
+      if(card.travel||card.camera.yaw!==Math.PI/2) throw Error('Ograniczenie ruchu');
       set('engine','cielo');draw();
       if(!card.overlay.hidden||!$('dir').closest('details').hidden) throw Error('Cielo');
       set('engine','physical');set('dir','auto');draw();
-      if(card.target.framing[0]!==Math.PI) throw Error('Auto');
+      if(card.camera.yaw!==Math.PI) throw Error('Auto');
       card.remove();
       if(card.overlay.parentNode.localName!=='ha-card') throw Error('Demontaż');
       return polar;

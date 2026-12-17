@@ -71,7 +71,7 @@ float remap(float v, float a, float b, float c, float d) {
 // Mesoscale coverage map forming distinct cloud banks and clear-sky corridors.
 // Frequencies align with the 4096-unit wind wrap (1024 and 2048 atlas texels).
 float weather(vec3 p) {
-  vec2 w = p.xz * 0.45 + uWind;
+  vec2 w = worldXZ(p.xz) * 0.45 + uWind;
   return noise3(vec3(w * 0.25, 1.7)) * 0.65 + noise3(vec3(w * 0.5 + 7.0, 4.2)) * 0.35;
 }
 
@@ -92,7 +92,8 @@ float shape(vec3 p, float cov, out float h, out vec3 q) {
   h = (p.y - CB) / (CT - CB);
   q = vec3(0.0);
   if (h <= 0.0 || h >= 1.0 || cov <= 0.01) return 0.0;
-  vec2 xz = p.xz + uWind * WIND_K;
+  vec2 xz = worldXZ(p.xz) + uWind * WIND_K;
+  xz += uPhysical*h*h*vec2(0.69,-0.36);
   q = vec3(xz.x, p.y * 1.45 - uTime * 0.003, xz.y) * SHAPE;
   vec4 n = textureLod(uShape, q, 0.0);
   float low = dot(n.gba, vec3(0.625, 0.25, 0.125));
@@ -197,7 +198,7 @@ void main() {
         // Vertical and optical ambient occlusion keeps overcast and storm bases sculpted.
         float ao = mix(0.42, 1.0, smoothstep(0.0, 0.85, h)) * (0.55 + 0.45 * exp(-od * 0.25));
         vec3 amb = mix(uAmbBot * (0.45 + 0.4 * ao), uAmbTop * (0.75 + 0.25 * ao), smoothstep(0.0, 0.9, h));
-        vec3 S = uLightCol * (ms * powder * GAIN + pd / (1.0 + 0.11 * od)) + amb;
+        vec3 S = cloudLight(uLightCol * (ms * powder * GAIN + pd / (1.0 + 0.11 * od)),amb,h,od);
         // Per-sample exponential aerial perspective matching the standard tiers.
         S = mix(S, hz, (1.0 - exp(-t * 0.035)) * 0.85);
         float a = T * (1.0 - exp(-sig * dt));
@@ -214,7 +215,7 @@ void main() {
 
   // Reproject from the unjittered pixel ray so temporal history never wobbles with uJitter.
   vec3 P = rd0 * depth;
-  P.xz += uWindDelta * WIND_K;
+  P.xz += mat2(uTurn.x,uTurn.y,-uTurn.y,uTurn.x)*uWindDelta*WIND_K;
   float azP = atan(P.x, P.z);
   float hhP = P.y / max(length(P.xz), 0.0001);
   vec2 prev = vec2((azP - uPrevPar.x * 0.015) / uHfov + 0.5, (hhP - uPrevPar.y * 0.012 - uHMin) / (uHMax - uHMin));
