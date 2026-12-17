@@ -16,6 +16,11 @@ with sync_playwright() as pw:
       const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
       const {SkyRenderer, buildSkyTarget} = await import(url);
       const card = document.createElement('dwb-cielo-lab');
+      card.$("hour").dispatchEvent(new Event("change"));
+      if (card.$("period").value !== "custom") throw Error("Czas własny");
+      card.$("cond").value = "fog";
+      card.$("reset").click();
+      if (card.$("period").value !== "auto" || card.$("cond").value !== "live") throw Error("Reset panelu");
       const conditions = Array.from(card.$('cond').options, o => o.value).slice(1);
       if (conditions.length !== 15) throw Error('Lista pogody');
       const hashes = {};

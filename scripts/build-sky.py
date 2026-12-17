@@ -8,7 +8,7 @@ parser.add_argument("--check", action="store_true", help="sprawdź bez zapisu")
 args = parser.parse_args()
 base = Path(__file__).resolve().parents[1] / "experimental"
 target = base / "ha-cielo-lab.js"
-parts = "utils astronomy weather sky atmosphere composite cinema renderer adapter"
+parts = "utils astronomy weather sky atmosphere composite cinema renderer panel adapter"
 bundle = bytearray()
 for name in parts.split():
     data = (base / "src" / f"{name}.inc").read_bytes()
