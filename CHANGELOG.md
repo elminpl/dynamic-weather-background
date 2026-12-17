@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+Weather Lab udostępnia ręczną kamerę Physical Sky, siatkę azymutu i wysokości oraz nazwy wybranych gwiazd.
 Physical Sky wyświetla 1637 gwiazd z HYG 4.1 i model Drogi Mlecznej zależny od miejsca i czasu obserwacji.
 Physical Sky wykorzystuje wysokości LOLA do cieniowania zboczy i wyznaczania cieni dużych kraterów.
 Physical Sky korzysta z lokalnej mapy LROC i uwzględnia librację optyczną oraz obrót tarczy względem obserwatora.

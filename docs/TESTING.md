@@ -48,3 +48,7 @@ Test `python3 scripts/test-lroc.py pelnia.png kwadra.png` zapisuje dwa powiększ
 ## Nocne niebo
 
 Uruchom `python3 scripts/test-stars.py zima.png lato.png` z PyEphem 4.2.1 i Playwright. Argumenty obrazów są opcjonalne. Test porównuje dziewięć gwiazd w czterech terminach dla trzech szerokości geograficznych z progiem 0,05° bez refrakcji. Sprawdza współrzędne przed rasteryzacją oraz różnicę obrazów. W Weather Lab wybierz Physical Sky, pogodną noc i skalę 1×. Porównaj lokalną północ 15 stycznia i 15 lipca, a potem zmień godzinę o dwie godziny.
+
+## Kamera
+
+Uruchom `python3 scripts/test-camera.py` w środowisku testów WebGL. Test montuje kartę w lokalnym odpowiedniku hui-view, sprawdza osiem kierunków, przejście 359° → 360°, zgodność pikseli z etykietą Polarnej, sterowanie oznaczeniami, zmianę silnika, Auto i demontaż. W Weather Lab wybierz pogodną noc, N i wysokość równą szerokości geograficznej na półkuli północnej. Przy FOV 90° Polarna powinna znajdować się blisko środka. Po zmianie rozmiaru sprawdź pozycję etykiety ponownie.

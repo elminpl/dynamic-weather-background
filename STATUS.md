@@ -42,3 +42,9 @@ Wdrożono moduł 122 566 B i potwierdzono odczytem HA SHA-256 f868285c3d41b7024b
 ## Gwiazdy HYG i Droga Mleczna
 
 Wdrożono 123 668 B i potwierdzono odczytem HA SHA-256 58381c8645620f6fa19654bb3b3be701235f9737831ee08fb90a01bda5f8d371. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z cb06631. Build pomija osobne linie komentarzy // po nagłówku, zachowuje MIT i atrybucję HYG. Maksymalne odchylenie w 108 porównaniach pozycji z PyEphem wyniosło 0,01271°. Obejrzano obrazy stycznia i lipca po korekcie kształtu gwiazd. Przeszły testy Księżyca, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Skróty Cielo bez zmian. Do sprawdzenia na urządzeniu pozostają czytelność słabych gwiazd i koszt GPU.
+
+## Kamera i oznaczenia
+
+Wdrożono 126 447 B do Weather Lab i potwierdzono odczytem HA SHA-256 d8c192b9e5bea2f4e41d835b1371c7e96a8855c5063bb58ed712fabc9a235c72. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z 5323a9f. Po odrzuceniu pierwszego pliku (128 464 B) build usuwa część wcięć i pilnuje limitu 128 000 B.
+
+Przeszły testy kamery i Polarnej w Chromium, 108 porównań gwiazd, 366 efemeryd Księżyca, 122 libracji, maski i cieni tarczy, 72 próbek atmosfery oraz panelu i WebGL1/2 na SwiftShaderze. Skróty obrazów Auto i Cielo bez zmian. Do oceny na urządzeniu pozostają wygoda panelu i płynność suwaków.

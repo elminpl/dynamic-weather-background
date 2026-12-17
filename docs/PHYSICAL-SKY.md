@@ -30,3 +30,9 @@ Kanał alfa atlasu szumu zawiera wysokości LOLA. Shader obraca kierunek świat�
 Physical Sky przelicza lokalny czas gwiazdowy i osie obserwatora do J2000 z precesją IAU 1976. Pomijamy m.in. ruchy własne, aberrację i refrakcję gwiazd. Tabela 1024×512 RGBA przechowuje przesunięcie do pobliskiej gwiazdy, jasność i barwę. Rozmiar punktu liczymy w pikselach po projekcji. Bardzo bliskie pary mogą zlać się w jeden punkt. Minimalna skala wysokości kadru zapobiega powtarzaniu nieba za zenitem. Zmienia też wysokość tarcz w kadrze przy wysokim położeniu Słońca. Cielo zachowuje dotychczasową kamerę.
 
 Orientacja pasa i kierunek centrum wynikają z osi galaktycznych ICRS. Rozkład światła, pyłu i tłumienie przez blask Księżyca są umowne. Księżyc zasłania tło gwiezdne. Jasność i barwy nie są kalibrowaną fotometrią. [Pochodzenie i licencja danych](../experimental/assets/README.md).
+
+## Kamera i oznaczenia Weather Lab
+
+Auto zachowuje kadr skierowany ku równikowi. Wybór N, NE, E, SE, S, SW, W, NW lub ruch suwaka włącza tryb ręczny. Azymut środka liczymy zgodnie z ruchem wskazówek zegara od północy (0° i 360°). FOV to poziomy zakres azymutów 20–160°. Wysokość środka 10–80° liczymy od horyzontu. Projekcja jest walcowa z pionową współrzędną tan(wysokość/2). Pionowy zakres zależy od proporcji ekranu i jest ograniczany symetrycznie, żeby uniknąć wyjścia poza horyzont lub zenit. To przybliżony widok nieba, bez kalibracji optyki konkretnego okna.
+
+Siatka co 15° i nazwy 25 wybranych gwiazd są niezależnymi opcjami, domyślnie wyłączonymi. Podpisy wykorzystują współrzędne HYG i tę samą projekcję co gwiazdy. W dzień znikają, w nocy mogą wskazywać również obiekty przesłonięte przez chmury. Przy kolizjach część nazw jest pomijana. Cielo wyłącza ręczną kamerę i nakładkę.
