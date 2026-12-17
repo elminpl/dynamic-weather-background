@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+Moduł Weather Lab zajmuje o 20 107 B mniej dzięki bezstratnej kompresji shaderów Physical Sky. Wymaga obsługi DecompressionStream w przeglądarce.
 Physical Sky renderuje ławice altocumulus i smugi cirrus nad niskimi chmurami. Każde piętro porusza się inaczej.
 Physical Sky płynnie zmienia kierunek i skalę tarcz do 12×. Przywrócono krajobraz, poprawiono oświetlenie chmur i uproszczono panel kamery.
 Weather Lab udostępnia ręczną kamerę Physical Sky, siatkę azymutu i wysokości oraz nazwy wybranych gwiazd.

@@ -58,3 +58,11 @@ Weather Lab potwierdził odczytem moduł 125 308 B, SHA-256 84585407b45e710219e0
 Weather Lab potwierdził odczytem moduł 127 111 B, SHA-256 7e4e7187f64d6ddffa6f8b88ff7301dabd384d83a931802bb95f6a69815ea4c9. Do limitu inline pozostaje 889 B. Przywrócenie poprzedniego widoku wymaga przywrócenia zasobu inline z experimental/ha-cielo-lab.js z cb6f1e6.
 
 Obejrzano lokalne obrazy świtu i południa przed i po zmianie. Test masek wykazał średnie różnice po pełnym okresie wiatru 0,013 i 0,004 w skali 0–255. Przeszły testy kamery, gwiazd, Księżyca, atmosfery, panelu i WebGL1/2 (SwiftShader, Cinema wymuszone testowo). Zachowano skróty Cielo i bezchmurnej nocy Physical Sky. Brak sprzętowego pomiaru FPS i oceny na urządzeniu HA.
+
+## Zapas miejsca w module Weather Lab
+
+Bezstratna kompresja GLSL zmniejszyła moduł ze 127 111 do 107 004 B. Pozostało 20 996 B z limitu 128 000 B. Rozpakowany moduł jest identyczny bajt w bajt z wersją be6fcd9. Przeglądarka musi obsługiwać DecompressionStream dla deflate.
+
+W Chromium ze SwiftShaderem wszystkie 12 porównań RGBA dało identyczny obraz, także przy testowo wymuszonym Cinema. Po przywróceniu kontekstu WebGL1 i WebGL2 obraz również pozostał identyczny. Przeszły testy kamery, chmur, atmosfery, gwiazd, efemeryd, libracji, tekstury LROC i tarczy. Nie mierzono wydajności na sprzętowym GPU ani czasu startu na urządzeniu HA.
+
+Po wdrożeniu odczyt zasobu Weather Lab potwierdził SHA-256 c20e84d24108eb756bd3104930b4c9cdf448705c3a008f126ba7692aadf9d905. Aby wycofać zmianę, przywróć w tym zasobie zawartość experimental/ha-cielo-lab.js z be6fcd9.

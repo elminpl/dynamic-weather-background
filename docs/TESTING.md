@@ -58,3 +58,9 @@ Uruchom `python3 scripts/test-camera.py`. Test karty w Chromium sprawdza pośred
 Uruchom `python3 scripts/test-clouds.py`. Test WebGL1 w profilu medium odczytuje osobno maski wysokiej i średniej warstwy. Weryfikuje ich nieobecność w Cielo, słoneczny dzień i pogodną noc, różnicę masek, reakcję na przesunięcie wiatru oraz ciągłość po okresie 4096 jednostek. Dopuszczalna średnia różnica po okresie to 0,5 poziomu w skali 0–255. Test końcowej kompozycji w pięciu profilach uruchamia `python3 scripts/test-sky.py`.
 
 W Weather Lab wybierz częściowe zachmurzenie i porównaj świt z południem w tym samym kierunku. Włącz animację i obserwuj ruch włókien nad niższymi chmurami. Przy bezchmurnej nocy obie dodatkowe warstwy powinny zniknąć.
+
+## Bezstratna kompresja shaderów Physical Sky
+
+Build pakuje osiem statycznych fragmentów GLSL do jednego strumienia deflate i sprawdza odwracalność operacji. Przeglądarka musi obsługiwać `DecompressionStream("deflate")`. Moduł rozpakowuje kod raz przy ładowaniu, bez pobierania dodatkowych plików i bez eval. Testy diagnostyczne rozwijają shadery z wygenerowanego modułu przed dodaniem kodu pomiarowego.
+
+Przed zmianą buildu zapisz wzorzec poleceniem `python3 scripts/test-sky.py --save /tmp/sky-ref`. Po zmianie w tym samym środowisku i na tym samym sterowniku uruchom `python3 scripts/build-sky.py --check` oraz `python3 scripts/test-sky.py --compare /tmp/sky-ref`. Porównanie obejmuje surowe bajty RGBA. Polecenie `python3 scripts/test-context.py` ładuje moduł z lokalnego adresu data URL i sprawdza obraz po utracie oraz przywróceniu kontekstu WebGL1 i WebGL2 w profilu medium.
