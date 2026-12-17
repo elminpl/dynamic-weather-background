@@ -650,6 +650,10 @@ function buildSkyTarget(o) {
     sunVis: smooth(-2, 0.5, altDeg),
     moonVis: smooth(-1, 3, moonAltDeg),
     moonDaylight: smooth(-12, 12, altDeg),
+    physical: o.physical ? 1 : 0,
+    pressureRatio: clamp(o.pressureRatio ?? 1,0.65,1.15),
+    aerosol: clamp(o.aerosol ?? 1.2,0.3,5),
+    observerKm: clamp(o.observerKm ?? 0,0,4),
     moonPhase: phaseAngle,
     moonLightAngle: moonLightAngle,
     moonFrac: ill.fraction,
@@ -672,7 +676,7 @@ function buildSkyTarget(o) {
 
 // Target keys interpolated per frame by the card renderer.
 var SKY_VEC3 = ["sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
-var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonFrac", "moonDaylight", "night", "cover", "dark", "rain", "snow", "hail", "fog", "haze", "exposure"];
+var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "haze", "exposure"];
 
 // Single-pass procedural sky fragment shader (WebGL 1 / GLSL ES 1.00).
 // Renders the atmospheric gradient, celestial bodies, raymarched volumetric clouds,
@@ -717,6 +721,10 @@ uniform float uMoonPhase;
 uniform float uMoonLightAngle;
 uniform float uMoonFrac;
 uniform float uMoonDaylight;
+uniform float uPhysical;
+uniform float uPressureRatio;
+uniform float uAerosol;
+uniform float uObserverKm;
 uniform float uNight;
 uniform float uCover;
 uniform float uDark;
@@ -813,6 +821,39 @@ vec3 softClip(vec3 c) {
 
 // Evaluates background sky radiance. Setting sharp = 0 omits the tight solar corona
 // so horizon samples reused for haze and fog do not stretch into a vertical glare band.
+// Single-scattering approximation: exponential atmosphere, Rayleigh and
+// Henyey-Greenstein Mie phase functions, ozone extinction. Distances in km.
+// A bounded analytic optical depth is used instead of nested ray marching.
+float atmosphereMass(float y, float H) {
+  float r = 6360.0 + uObserverKm;
+  float t = max(y,0.0);
+  return 2.0/(sqrt(t*t+2.0*H/r)+t);
+}
+vec3 physicalAtmosphere(vec3 rd) {
+  float y=max(rd.y,0.0);
+  float sy=uSunDir.y;
+  float mu=clamp(dot(rd,uSunDir),-1.0,1.0);
+  vec3 betaR=vec3(0.0058,0.0135,0.0331)*8.0*uPressureRatio;
+  vec3 betaM=vec3(0.0040,0.0040,0.0040)*1.2*uAerosol;
+  vec3 betaO=vec3(0.00065,0.00188,0.000085)*15.0;
+  float ar=atmosphereMass(y,8.0)*exp(-uObserverKm/8.0);
+  float am=atmosphereMass(y,1.2)*exp(-uObserverKm/1.2);
+  float sr=atmosphereMass(max(sy,0.0),8.0);
+  float sm=atmosphereMass(max(sy,0.0),1.2);
+  vec3 tau=betaR*ar+betaM*am+betaO*ar;
+  vec3 sunT=exp(-betaR*sr*0.55-betaM*sm*0.45-betaO*sr*0.65);
+  float pr=0.0596831*(1.0+mu*mu);
+  float g=0.76;
+  float pm=0.0795775*(1.0-g*g)/pow(max(0.01,1.0+g*g-2.0*g*mu),1.5);
+  vec3 scatter=(betaR*ar*pr+betaM*am*pm)/max(tau,vec3(0.00001));
+  vec3 light=14.0*sunT*(1.0-exp(-tau))*scatter;
+  // Approximate Earth shadow / twilight; retain existing night palette.
+  float day=smoothstep(-0.19,0.04,sy);
+  float twilight=exp(-pow((sy+0.07)/0.12,2.0));
+  light+=vec3(0.12,0.035,0.015)*twilight*exp(-y*5.0)*pow(max(0.0,mu*0.5+0.5),2.0);
+  vec3 nightSky=mix(uHorizon,uZenith,smoothstep(0.0,0.65,y));
+  return mix(nightSky,light,day);
+}
 vec3 skyColor(vec3 rd, float sharp) {
   float y = clamp(rd.y, 0.0, 1.0);
   float hy = 1.0 - y;
@@ -834,6 +875,7 @@ vec3 skyColor(vec3 rd, float sharp) {
     float mm = clamp(dot(rd, uMoonDir), 0.0, 1.0);
     if (mm > 0.0001) c += vec3(0.5, 0.58, 0.75) * uMoonVis * uMoonFrac * (1.0-uMoonDaylight) * (0.02 * pow(mm, 8.0) + 0.07 * pow(mm, 220.0));
   }
+  if(uPhysical>0.001){vec3 physical=physicalAtmosphere(rd); float weatherBlend=clamp(uCover*uCover*0.75+uFog*0.65+uDark*0.25,0.0,0.95); c=mix(c,mix(physical,c,weatherBlend),uPhysical);}
   if (rd.y < 0.0) c = mix(uHorizon, uHorizon * 0.55, clamp(-rd.y * 5.0, 0.0, 1.0));
   return c;
 }
@@ -2021,7 +2063,7 @@ export { SkyRenderer, buildSkyTarget, QUALITY };
 
 
 class DwbCieloLab extends HTMLElement {
- constructor(){super();this.attachShadow({mode:'open'});this.shadowRoot.innerHTML=`<style>:host{display:block}ha-card{position:relative;min-height:75vh;overflow:hidden;background:linear-gradient(#24466c,#94b4cc);color:white}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.controls{position:relative;padding:12px;background:#102238bb;display:flex;flex-wrap:wrap;gap:12px;align-items:center}select,input,button{font:inherit;max-width:100%}label{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}p{position:relative;margin:8px;padding:12px;background:#102238aa;border-radius:12px;width:fit-content}</style><ha-card><canvas></canvas><div class="controls"><b>DWB · WebGL Lab</b><label>Pogoda <select id="cond"><option value="live">Na żywo</option><option value="sunny">Słonecznie</option><option value="partlycloudy">Częściowe zachmurzenie</option><option value="cloudy">Pochmurno</option><option value="rainy">Deszcz</option><option value="pouring">Ulewa</option><option value="snowy">Śnieg</option><option value="snowy-rainy">Deszcz ze śniegiem</option><option value="hail">Grad</option><option value="fog">Mgła</option><option value="lightning">Burza</option><option value="lightning-rainy">Burza z deszczem</option><option value="clear-night">Pogodna noc</option><option value="windy">Wietrznie</option><option value="windy-variant">Wietrznie i pochmurno</option><option value="exceptional">Nietypowa pogoda</option></select></label><label>Jakość <select id="quality"><option>low</option><option selected>medium</option><option>high</option><option>cinema</option></select></label><label>Pora <select id="period"><option value="auto">Automatyczna</option><option value="live">Aktualna</option><option value="dawn">Świt</option><option value="day">Dzień</option><option value="dusk">Zmierzch</option><option value="night">Noc</option><option value="custom">Własna data i godzina</option></select></label><label>Data <input id="date" type="date"></label><label>Godzina <input id="hour" type="time" value="12:00"></label><label><input id="motion" type="checkbox" checked> Animacja</label><button id="reset" type="button">Na żywo</button></div><p id="status">Inicjalizacja</p></ha-card>`;this.$=id=>this.shadowRoot.getElementById(id);this.canvas=this.shadowRoot.querySelector('canvas');this.tick=this.tick.bind(this);this.wind=[0,0];this.t=0;this.last=0;this.dirty=true;this.media=matchMedia('(prefers-reduced-motion: reduce)');for(const id of ['cond','quality','motion','period','date','hour'])this.$(id).addEventListener('change',()=>{if(id==='date'||id==='hour')this.$('period').value='custom';this.dirty=true});this.$('reset').addEventListener('click',()=>{this.$('cond').value='live';this.$('period').value='auto';this.dirty=true});}
+ constructor(){super();this.attachShadow({mode:'open'});this.shadowRoot.innerHTML=`<style>:host{display:block}ha-card{position:relative;min-height:75vh;overflow:hidden;background:linear-gradient(#24466c,#94b4cc);color:white}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.controls{position:relative;padding:12px;background:#102238bb;display:flex;flex-wrap:wrap;gap:12px;align-items:center}select,input,button{font:inherit;max-width:100%}label{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}p{position:relative;margin:8px;padding:12px;background:#102238aa;border-radius:12px;width:fit-content}</style><ha-card><canvas></canvas><div class="controls"><b>DWB · WebGL Lab</b><label>Silnik <select id="engine"><option value="physical" selected>Physical Sky α</option><option value="cielo">Cielo</option></select></label><label>Pogoda <select id="cond"><option value="live">Na żywo</option><option value="sunny">Słonecznie</option><option value="partlycloudy">Częściowe zachmurzenie</option><option value="cloudy">Pochmurno</option><option value="rainy">Deszcz</option><option value="pouring">Ulewa</option><option value="snowy">Śnieg</option><option value="snowy-rainy">Deszcz ze śniegiem</option><option value="hail">Grad</option><option value="fog">Mgła</option><option value="lightning">Burza</option><option value="lightning-rainy">Burza z deszczem</option><option value="clear-night">Pogodna noc</option><option value="windy">Wietrznie</option><option value="windy-variant">Wietrznie i pochmurno</option><option value="exceptional">Nietypowa pogoda</option></select></label><label>Jakość <select id="quality"><option>low</option><option selected>medium</option><option>high</option><option>cinema</option></select></label><label>Pora <select id="period"><option value="auto">Automatyczna</option><option value="live">Aktualna</option><option value="dawn">Świt</option><option value="day">Dzień</option><option value="dusk">Zmierzch</option><option value="night">Noc</option><option value="custom">Własna data i godzina</option></select></label><label>Data <input id="date" type="date"></label><label>Godzina <input id="hour" type="time" value="12:00"></label><label><input id="motion" type="checkbox" checked> Animacja</label><button id="reset" type="button">Na żywo</button></div><p id="status">Inicjalizacja</p></ha-card>`;this.$=id=>this.shadowRoot.getElementById(id);this.canvas=this.shadowRoot.querySelector('canvas');this.tick=this.tick.bind(this);this.wind=[0,0];this.t=0;this.last=0;this.dirty=true;this.media=matchMedia('(prefers-reduced-motion: reduce)');for(const id of ['engine','cond','quality','motion','period','date','hour'])this.$(id).addEventListener('change',()=>{if(id==='date'||id==='hour')this.$('period').value='custom';this.dirty=true});this.$('reset').addEventListener('click',()=>{this.$('cond').value='live';this.$('period').value='auto';this.dirty=true});}
  setConfig(c){this.config=c;this.dirty=true}
  set hass(h){this._hass=h;const e=h.states[this.config?.entity];const k=JSON.stringify([e?.state,e?.attributes?.cloud_coverage,e?.attributes?.wind_speed,e?.attributes?.wind_bearing,e?.attributes?.temperature]);if(k!==this.key){this.key=k;this.dirty=true}}
  getCardSize(){return 3}
@@ -2045,6 +2087,6 @@ class DwbCieloLab extends HTMLElement {
  unmountBackground(){if(!this.portal)return;this.shadowRoot.querySelector('ha-card').prepend(this.canvas);this.portal.remove();if(this.oldIsolation[0])this.view.style.setProperty('isolation',...this.oldIsolation);else this.view.style.removeProperty('isolation');this.portal=null;this.view=null}
  connectedCallback(){this.last=0;this.dirty=true;this.raf=requestAnimationFrame(this.tick)}
  disconnectedCallback(){cancelAnimationFrame(this.raf);this.unmountBackground();this.renderer?.dispose();this.renderer=null;this.current=null;const c=this.canvas.cloneNode();this.canvas.replaceWith(c);this.canvas=c}
- tick(now){this.raf=requestAnimationFrame(this.tick);if(document.hidden||!this._hass||!this.config){this.last=0;return}try{this.mountBackground()}catch(e){this.$('status').textContent='Błąd montowania: '+e.message;return}const tier=this.$('quality').value;const moving=this.$('motion').checked&&!this.media.matches;const rect=this.portal?{width:innerWidth,height:innerHeight}:this.canvas.getBoundingClientRect();if(!rect.width||!rect.height){this.$('status').textContent='Oczekiwanie na rozmiar tła';return;}const size=rect.width+','+rect.height+','+tier;if(size!==this.size){this.size=size;this.dirty=true}if(!this.dirty&&now-(this.targetAt||0)<60000&&(!moving||now-this.last<1000/(QUALITY[tier]?.fps||15)))return;const dt=this.last?Math.min(.1,(now-this.last)/1000):0;this.last=now;try{if(!this.renderer)this.renderer=new SkyRenderer(this.canvas,{webgl2:true,onLost:()=>{this.dirty=true},onRestored:()=>{this.dirty=true}});const r=this.renderer;r.setQuality(tier);if(r.failed||r.lost)throw Error('WebGL niedostępny');if(r.software&&moving)throw Error('GPU programowe – wyłącz animację');const e=this._hass.states[this.config.entity],a=e?.attributes||{},loc=this._hass.config;const selected=this.$('cond').value;const cond=selected==='live'?(e?.state||'partlycloudy'):selected;const sceneTime=(this.dirty||!this.target||now-(this.targetAt||0)>60000)?this.previewTime(loc,selected):this.sceneTime;this.sceneTime=sceneTime;const hfov=Math.max(1.1,Math.min(2.9,1.1*rect.width/rect.height));if(this.dirty||!this.target||now-(this.targetAt||0)>60000){this.target=buildSkyTarget({t:sceneTime,lat:Number(loc.latitude),lon:Number(loc.longitude),hfov,cond,cloud:selected==='live'?(num(a.cloud_coverage)??undefined):undefined,windMs:windToMs(num(a.wind_speed),a.wind_speed_unit)||0,bearing:bearingDeg(a.wind_bearing)??270});this.targetAt=now;r.resize(rect.width,rect.height)}if(!this.current||!moving){this.current=structuredClone(this.target)}else{const duration=Math.max(1000,Math.min(30000,Number(this.config.weather_transition_duration)||8000));const k=1-Math.exp(-dt*1000*4/duration);for(const [key,value] of Object.entries(this.target)){if(typeof value==='number'){let old=this.current[key];if(key==='moonPhase'||key==='moonLightAngle'){const delta=Math.atan2(Math.sin(value-old),Math.cos(value-old));this.current[key]=old+delta*k}else this.current[key]=lerp(old,value,k)}else if(Array.isArray(value)){this.current[key]=value.map((n,i)=>lerp(this.current[key][i],n,k));if(['sunDir','moonDir','lightDir'].includes(key))this.current[key]=v3norm(this.current[key]);}}}if(moving){this.t+=dt;this.wind=this.wind.map((v,i)=>(v+this.current.windDir[i]*this.current.windSpeed*dt)%4096)}r.draw(this.current,{time:this.t,wind:this.wind,flash:0,flashAz:0,bolt:0,boltSeed:0,hfov,hMin:0.015,hMax:1.115,front:-.1,par:[0,0],scenery:0,snap:!moving});if(r.failed)throw Error('Błąd renderera');this.canvas.style.visibility='visible';this.$('status').textContent=cond+' · WebGL '+(r.gl2?'2':'1')+' · '+r.quality+(moving?' · animacja':' · statycznie')+' · Księżyc '+(this.target.moonFrac*100).toFixed(1)+'% · kąt '+Math.round(this.target.moonLightAngle/RAD)+'° · '+new Intl.DateTimeFormat('pl-PL',{timeZone:loc.time_zone||undefined,dateStyle:'short',timeStyle:'short'}).format(sceneTime);}catch(e){this.canvas.style.visibility='hidden';this.$('status').textContent='Tryb awaryjny CSS: '+e.message;}this.dirty=false}
+ tick(now){this.raf=requestAnimationFrame(this.tick);if(document.hidden||!this._hass||!this.config){this.last=0;return}try{this.mountBackground()}catch(e){this.$('status').textContent='Błąd montowania: '+e.message;return}const tier=this.$('quality').value;const moving=this.$('motion').checked&&!this.media.matches;const rect=this.portal?{width:innerWidth,height:innerHeight}:this.canvas.getBoundingClientRect();if(!rect.width||!rect.height){this.$('status').textContent='Oczekiwanie na rozmiar tła';return;}const size=rect.width+','+rect.height+','+tier;if(size!==this.size){this.size=size;this.dirty=true}if(!this.dirty&&now-(this.targetAt||0)<60000&&(!moving||now-this.last<1000/(QUALITY[tier]?.fps||15)))return;const dt=this.last?Math.min(.1,(now-this.last)/1000):0;this.last=now;try{if(!this.renderer)this.renderer=new SkyRenderer(this.canvas,{webgl2:true,onLost:()=>{this.dirty=true},onRestored:()=>{this.dirty=true}});const r=this.renderer;r.setQuality(tier);if(r.failed||r.lost)throw Error('WebGL niedostępny');if(r.software&&moving)throw Error('GPU programowe – wyłącz animację');const e=this._hass.states[this.config.entity],a=e?.attributes||{},loc=this._hass.config;const selected=this.$('cond').value;const cond=selected==='live'?(e?.state||'partlycloudy'):selected;const sceneTime=(this.dirty||!this.target||now-(this.targetAt||0)>60000)?this.previewTime(loc,selected):this.sceneTime;this.sceneTime=sceneTime;const hfov=Math.max(1.1,Math.min(2.9,1.1*rect.width/rect.height));if(this.dirty||!this.target||now-(this.targetAt||0)>60000){this.target=buildSkyTarget({t:sceneTime,physical:this.$('engine').value==='physical',pressureRatio:Math.exp(-Math.max(0,Number(loc.elevation)||0)/8400),observerKm:(Number(loc.elevation)||0)/1000,aerosol:selected==='live'?1+Math.max(0,(num(a.humidity)??50)-50)/45:1.2,lat:Number(loc.latitude),lon:Number(loc.longitude),hfov,cond,cloud:selected==='live'?(num(a.cloud_coverage)??undefined):undefined,windMs:windToMs(num(a.wind_speed),a.wind_speed_unit)||0,bearing:bearingDeg(a.wind_bearing)??270});this.targetAt=now;r.resize(rect.width,rect.height)}if(!this.current||!moving){this.current=structuredClone(this.target)}else{const duration=Math.max(1000,Math.min(30000,Number(this.config.weather_transition_duration)||8000));const k=1-Math.exp(-dt*1000*4/duration);for(const [key,value] of Object.entries(this.target)){if(typeof value==='number'){let old=this.current[key];if(key==='moonPhase'||key==='moonLightAngle'){const delta=Math.atan2(Math.sin(value-old),Math.cos(value-old));this.current[key]=old+delta*k}else this.current[key]=lerp(old,value,k)}else if(Array.isArray(value)){this.current[key]=value.map((n,i)=>lerp(this.current[key][i],n,k));if(['sunDir','moonDir','lightDir'].includes(key))this.current[key]=v3norm(this.current[key]);}}}if(moving){this.t+=dt;this.wind=this.wind.map((v,i)=>(v+this.current.windDir[i]*this.current.windSpeed*dt)%4096)}r.draw(this.current,{time:this.t,wind:this.wind,flash:0,flashAz:0,bolt:0,boltSeed:0,hfov,hMin:0.015,hMax:1.115,front:-.1,par:[0,0],scenery:0,snap:!moving});if(r.failed)throw Error('Błąd renderera');this.canvas.style.visibility='visible';this.$('status').textContent=cond+' · WebGL '+(r.gl2?'2':'1')+' · '+r.quality+(moving?' · animacja':' · statycznie')+' · Księżyc '+(this.target.moonFrac*100).toFixed(1)+'% · kąt '+Math.round(this.target.moonLightAngle/RAD)+'° · '+new Intl.DateTimeFormat('pl-PL',{timeZone:loc.time_zone||undefined,dateStyle:'short',timeStyle:'short'}).format(sceneTime);}catch(e){this.canvas.style.visibility='hidden';this.$('status').textContent='Tryb awaryjny CSS: '+e.message;}this.dirty=false}
 }
 if(!customElements.get('dwb-cielo-lab'))customElements.define('dwb-cielo-lab',DwbCieloLab);
