@@ -392,6 +392,59 @@ float flakeLayer(vec2 p, float scale, float speed, float amount, float px, float
   return 1.0 - smoothstep(size * 0.35, size, d);
 }
 
+// Dwa cienkie piętra nad warstwą wolumetryczną. Odległość do powłoki
+// o promieniu R+h, w umownych kilometrach. Przy horyzoncie zanika kontrast.
+float cloudRange(float y,float h){
+  return 2.0*h/(sqrt(y*y+2.0*h/6371.0)+y);
+}
+
+float bank(vec2 p){
+  return noise3(vec3(p,12.7))*0.52+noise3(vec3(p*2.0,5.3))*0.31
+        +noise3(vec3(p*4.0,17.1))*0.17;
+}
+
+vec3 upperSky(vec3 sky,vec3 rd,vec3 hz){
+  if(uPhysical<=0.0||rd.y<=0.025||uCover<=0.0)return sky;
+  vec2 dir=worldXZ(rd.xz);
+  float path=uPhysical*smoothstep(0.025,0.19,rd.y)*smoothstep(0.0,0.32,uCover);
+  float mu=max(0.0,dot(rd,uLightDir));
+  vec3 beam=uLightCol*(0.24+0.36*pow(mu,8.0));
+
+  // Cirrus: szeroka wstęga, deformacja poprzeczna i dwa pasma włókien.
+  // Okres przesunięć jest zgodny z zawijaniem wiatru co 4096 jednostek.
+  vec2 crossWind=vec2(-uWind.y,uWind.x);
+  vec2 p=dir*cloudRange(rd.y,9.0)*0.18+uWind*0.75+crossWind*0.25;
+  float veil=noise3(vec3(p,31.0));
+  vec2 q=vec2(p.x+0.5*p.y,4.0*p.y-2.0*p.x+3.0*veil);
+  float ice=0.60*veil+0.28*noise3(vec3(q,9.4))+0.12*noise3(vec3(q*3.0,8.3));
+#if STEPS >= 26
+  ice+=0.12*(noise3(vec3(q*7.0,2.1))-0.5)*smoothstep(0.18,0.5,rd.y);
+#endif
+  float highTau=0.37*smoothstep(0.62-0.21*uCover,0.81,ice);
+  // Wysokie chmury dłużej pozostają w słońcu po zachodzie.
+  float twilight=1.0-smoothstep(0.0,0.09,abs(uSunDir.y));
+  vec3 highLight=uAmbTop*0.76+beam+uGlow*twilight*(0.15+0.28*mu);
+  sky=mix(sky,highLight,1.0-exp(-path*highTau/(0.45+rd.y)));
+
+  // Altocumulus: ławice z chłodniejszą podstawą i cieniem od strony Słońca.
+  vec2 m=dir*cloudRange(rd.y,4.6)*0.55+uWind*1.5-crossWind*0.25;
+  float field=noise3(vec3(m*0.25,44.0));
+  vec2 cell=m*1.5+vec2(field,-field)*1.6;
+  float n=bank(cell);
+#if STEPS >= 26
+  n+=0.15*(noise3(vec3(cell*8.0,21.5))-0.5)*smoothstep(0.16,0.42,rd.y);
+#endif
+  float midTau=smoothstep(0.77-0.34*uCover,0.88,0.64*n+0.36*field);
+  vec2 sun=worldXZ(uLightDir.xz);
+  float shade=0.55;
+#if STEPS >= 26
+  shade=clamp(0.55+3.0*(n-bank(cell+sun*0.32)),0.0,1.0);
+#endif
+  vec3 midLight=mix(uAmbBot,uAmbTop,0.25+0.65*shade)+beam*shade*exp(-highTau);
+  midLight=mix(midLight,hz,0.5*exp(-4.0*rd.y));
+  return mix(sky,midLight,1.0-exp(-path*midTau*1.3/(0.35+rd.y)));
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   float azB = (uv.x - 0.5) * uHfov;
@@ -450,6 +503,7 @@ void main() {
     col += uSunCol * transmittance * disc * limb * 9.0 * uSunVis * veil;
   }
 
+  col = upperSky(col,rd,hz);
 #ifdef CLOUD_TEX
   // Cinema: clouds arrive shaded and hazed from the cloud pass. Lightning lights them
   // here, so the accumulated layer stays steady while the flash stays instant.
