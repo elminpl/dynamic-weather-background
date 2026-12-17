@@ -29,11 +29,18 @@ function setupLabPanel(card) {
   card.canvas = card.shadowRoot.querySelector('canvas');
   for (const id of ['engine', 'cond', 'quality', 'motion', 'period', 'date', 'hour']) {
     card.$(id).addEventListener('change', () => {
-      if (id === 'date' || id === 'hour') card.$('period').value = 'custom';
+      if (id === 'period' && card.$('period').value === 'live') card.fixedDate = false;
+      if (id === 'date') card.fixedDate = Boolean(card.$('date').value);
+      if (id === 'hour' || (id === 'date' && ['auto', 'live'].includes(card.$('period').value))) {
+        card.$('period').value = 'custom';
+      }
+      if (card.$('period').value === 'custom') card.fixedDate = Boolean(card.$('date').value);
       card.dirty = true;
     });
   }
   card.$('reset').addEventListener('click', () => {
+    card.fixedDate = false;
+    card.$('date').value = '';
     card.$('cond').value = 'live';
     card.$('period').value = 'auto';
     card.dirty = true;

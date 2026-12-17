@@ -167,3 +167,33 @@ function nightIntervals(fromMs, toMs, lat, lon) {
   return out;
 }
 
+// Doba obserwatora może mieć inną długość niż 24 godziny.
+function skyClock(timeZone) {
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timeZone || undefined, hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit'
+  });
+  const parts = t => Object.fromEntries(fmt.formatToParts(t).map(p => [p.type, p.value]));
+  function wall(t) {
+    const p = parts(t);
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  }
+  return {
+    date(t) {
+      const p = parts(t);
+      return p.year + '-' + p.month + '-' + p.day;
+    },
+    local(date, hour) {
+      const wanted = Date.parse(date + 'T' + hour + ':00Z');
+      if (!Number.isFinite(wanted)) throw new RangeError('Nieprawidłowa data lub godzina');
+      // Oba przesunięcia strefy po stronach zmiany czasu.
+      const candidates = [-86400000, 0, 86400000].map(delta => {
+        const sample = wanted + delta;
+        return wanted - (wall(sample) - sample);
+      }).sort((a, b) => a - b);
+      // Jesienią wcześniejsze wystąpienie, wiosną przesunięcie o długość luki.
+      return candidates.find(t => wall(t) === wanted) ?? candidates.at(-1);
+    }
+  };
+}

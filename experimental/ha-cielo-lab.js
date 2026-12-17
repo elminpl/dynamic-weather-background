@@ -424,6 +424,36 @@ function nightIntervals(fromMs, toMs, lat, lon) {
   return out;
 }
 
+// Doba obserwatora może mieć inną długość niż 24 godziny.
+function skyClock(timeZone) {
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timeZone || undefined, hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit'
+  });
+  const parts = t => Object.fromEntries(fmt.formatToParts(t).map(p => [p.type, p.value]));
+  function wall(t) {
+    const p = parts(t);
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  }
+  return {
+    date(t) {
+      const p = parts(t);
+      return p.year + '-' + p.month + '-' + p.day;
+    },
+    local(date, hour) {
+      const wanted = Date.parse(date + 'T' + hour + ':00Z');
+      if (!Number.isFinite(wanted)) throw new RangeError('Nieprawidłowa data lub godzina');
+      // Oba przesunięcia strefy po stronach zmiany czasu.
+      const candidates = [-86400000, 0, 86400000].map(delta => {
+        const sample = wanted + delta;
+        return wanted - (wall(sample) - sample);
+      }).sort((a, b) => a - b);
+      // Jesienią wcześniejsze wystąpienie, wiosną przesunięcie o długość luki.
+      return candidates.find(t => wall(t) === wanted) ?? candidates.at(-1);
+    }
+  };
+}
 // Maps timestamp, coordinates, and weather state into linear-space uniform targets
 // consumed by the WebGL sky shader.
 
@@ -2076,11 +2106,18 @@ function setupLabPanel(card) {
   card.canvas = card.shadowRoot.querySelector('canvas');
   for (const id of ['engine', 'cond', 'quality', 'motion', 'period', 'date', 'hour']) {
     card.$(id).addEventListener('change', () => {
-      if (id === 'date' || id === 'hour') card.$('period').value = 'custom';
+      if (id === 'period' && card.$('period').value === 'live') card.fixedDate = false;
+      if (id === 'date') card.fixedDate = Boolean(card.$('date').value);
+      if (id === 'hour' || (id === 'date' && ['auto', 'live'].includes(card.$('period').value))) {
+        card.$('period').value = 'custom';
+      }
+      if (card.$('period').value === 'custom') card.fixedDate = Boolean(card.$('date').value);
       card.dirty = true;
     });
   }
   card.$('reset').addEventListener('click', () => {
+    card.fixedDate = false;
+    card.$('date').value = '';
     card.$('cond').value = 'live';
     card.$('period').value = 'auto';
     card.dirty = true;
@@ -2090,9 +2127,30 @@ function setupLabPanel(card) {
 class DwbCieloLab extends HTMLElement {
  constructor(){super();this.attachShadow({mode:'open'});setupLabPanel(this);this.tick=this.tick.bind(this);this.wind=[0,0];this.t=0;this.last=0;this.dirty=true;this.media=matchMedia('(prefers-reduced-motion: reduce)');}
  setConfig(c){this.config=c;this.dirty=true}
- set hass(h){this._hass=h;const e=h.states[this.config?.entity];const k=JSON.stringify([e?.state,e?.attributes?.cloud_coverage,e?.attributes?.wind_speed,e?.attributes?.wind_bearing,e?.attributes?.temperature]);if(k!==this.key){this.key=k;this.dirty=true}}
+ set hass(h){this._hass=h;const e=h.states[this.config?.entity];const k=JSON.stringify([h.config?.time_zone,h.config?.latitude,h.config?.longitude,h.config?.elevation,e?.attributes?.humidity,e?.attributes?.wind_speed_unit,e?.state,e?.attributes?.cloud_coverage,e?.attributes?.wind_speed,e?.attributes?.wind_bearing,e?.attributes?.temperature]);if(k!==this.key){this.key=k;this.dirty=true}}
  getCardSize(){return 3}
- previewTime(loc,cond){const now=Date.now(),mode=this.$('period').value,tz=loc.time_zone||Intl.DateTimeFormat().resolvedOptions().timeZone;const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});const parts=t=>Object.fromEntries(fmt.formatToParts(t).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));const p=parts(now);const date=p.year+'-'+p.month+'-'+p.day;if(!this.$('date').value)this.$('date').value=date;const local=(d,h)=>{const wanted=Date.parse(d+'T'+h+':00Z');if(!Number.isFinite(wanted))return now;let t=wanted;for(let i=0;i<3;i++){const p=parts(t);const observed=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);t+=wanted-observed;}return t;};if(mode==='custom')return local(this.$('date').value,this.$('hour').value||'12:00');if(mode==='live'||(mode==='auto'&&cond==='live'))return now;const lat=Number(loc.latitude),lon=Number(loc.longitude);const noon=local(date,'12:00');const events=sunEvents(noon-86400000/2,noon+86400000/2,lat,lon);const rise=events.find(e=>e.type==='rise')?.t,set=events.find(e=>e.type==='set')?.t;let m=mode==='auto'?(cond==='clear-night'?'night':'day'):mode;if(m==='day')return rise&&set?(rise+set)/2:noon;if(m==='dawn')return rise||local(date,'06:00');if(m==='dusk')return set||local(date,'18:00');return local(date,'00:00');}
+ previewTime(loc, cond) {
+   const now = Date.now();
+   const clock = skyClock(loc.time_zone);
+   const mode = this.$('period').value;
+   const date = this.$('date');
+   if (!this.fixedDate || !date.value) date.value = clock.date(now);
+   if (mode === 'live' || (mode === 'auto' && cond === 'live')) return now;
+   const day = date.value;
+   if (mode === 'custom') return clock.local(day, this.$('hour').value || '12:00');
+   const period = mode === 'auto' ? (cond === 'clear-night' ? 'night' : 'day') : mode;
+   if (period === 'night') return clock.local(day, '00:00');
+
+   const tomorrow = new Date(Date.parse(day + 'T00:00Z') + 86400000).toISOString().slice(0, 10);
+   const start = clock.local(day, '00:00');
+   const end = clock.local(tomorrow, '00:00');
+   const events = sunEvents(start, end - 1, Number(loc.latitude), Number(loc.longitude));
+   const rise = events.find(e => e.type === 'rise')?.t;
+   const set = events.find(e => e.type === 'set')?.t;
+   if (period === 'dawn') return rise ?? clock.local(day, '06:00');
+   if (period === 'dusk') return set ?? clock.local(day, '18:00');
+   return rise < set ? (rise + set) / 2 : clock.local(day, '12:00');
+ }
  mountBackground(){
  if(!this.config?.background||this.portal)return;
  let v=this;while(v&&v.localName!=='hui-view')v=v.parentElement||v.getRootNode()?.host;

@@ -21,6 +21,34 @@ with sync_playwright() as pw:
       card.$("cond").value = "fog";
       card.$("reset").click();
       if (card.$("period").value !== "auto" || card.$("cond").value !== "live") throw Error("Reset panelu");
+      const select = (id, value) => {
+        card.$(id).value = value;
+        card.$(id).dispatchEvent(new Event('change'));
+      };
+      const loc = {time_zone:'Europe/Warsaw', latitude:0, longitude:0};
+      for (const [zone, day, hour, utc] of [
+        ['Europe/Warsaw','2026-12-17','17:52','16:52'],
+        ['Europe/Warsaw','2026-03-29','02:30','01:30'],
+        ['Europe/Warsaw','2026-10-25','02:30','00:30'],
+        ['Asia/Kathmandu','2024-02-29','12:00','06:15'],
+        ['Australia/Lord_Howe','2026-10-04','02:15','15:45']
+      ]) {
+        select('date', day);
+        select('hour', hour);
+        const t = card.previewTime({...loc, time_zone:zone}, 'sunny');
+        const dateUTC = zone === 'Australia/Lord_Howe' ? '2026-10-03' : day;
+        if (t !== Date.parse(dateUTC+'T'+utc+'Z')) throw Error(zone+' '+day);
+      }
+      select('date','2026-03-29');
+      for (const [mode, lo, hi] of [['dawn',5,7],['day',11,13],['dusk',17,19],['night',-1,0]]) {
+        select('period',mode);
+        const hours = (card.previewTime(loc,'sunny') - Date.parse('2026-03-29T00:00Z'))/3600000;
+        if (!(hours >= lo && hours < hi)) throw Error(mode+' '+hours);
+      }
+      select('date','2026-10-25');
+      if (card.previewTime(loc,'sunny') !== Date.parse('2026-10-24T22:00Z')) throw Error('Noc DST');
+      card.$('reset').click();
+      if (card.fixedDate || Math.abs(card.previewTime(loc,'live')-Date.now())>1000) throw Error('Reset daty');
       const conditions = Array.from(card.$('cond').options, o => o.value).slice(1);
       if (conditions.length !== 15) throw Error('Lista pogody');
       const hashes = {};
