@@ -4,3 +4,17 @@
 - Wizualnie: słoneczny letni dzień, świt/zmierzch 17.12.2026, noc bez chmur (bez plam), zachmurzenie, mgła, deszcz, śnieg, grad, burza; test wszystkich 15 opcji pogody i trybów czasu. Tarcze okrągłe w różnych proporcjach, brak sztucznej ziemi, ciemna część Księżyca zlewa się z jasnym niebem. Użytkownik chce panel na dole, bez kart zasłaniających niebo w laboratorium.
 - Testy przeglądarkowe: zrzuty, konsola, context loss, zmiana rozmiaru, widoczność, reduced motion, przejścia około 8 s, brak restartu przy zmianie pogody. Rejestrować realne FPS i czas klatki, nie tylko liczbę wywołań. P30/telefon/PC: cele orientacyjne 15/30/60 FPS, bez przycinania UI; nie deklarować osiągnięcia bez pomiaru. Sprawdzić brak komunikacji zewnętrznej.
 - Wdrożenie tylko do Weather Lab po uzgodnieniu; produkcyjny DOM i main bez zmian. Udokumentować rollback i hash artefaktu.
+
+## Lokalna kontrola prototypu HA
+
+Edytuj fragmenty w `experimental/src`. Skrypt łączy je w ustalonej kolejności, zachowując jeden wspólny nagłówek MIT i identyfikatory źródeł Cielo. Fragmenty współdzielą zakres modułu, a część zawiera wnętrze literału GLSL. Wymagane są Python 3, pakiet playwright, Chromium w /usr/bin/chromium oraz Node 24.
+
+```sh
+python3 scripts/build-sky.py
+python3 scripts/build-sky.py --check
+node --check experimental/ha-cielo-lab.js
+node --check dist/dynamic-weather-background.js
+python3 scripts/test-sky.py
+```
+
+Test wypisuje skróty buforów RGBA do porównania w tym samym środowisku. SwiftShader najpierw sprawdza przejście Cinema do High, potem test wymusza Cinema na WebGL2 z EXT_color_buffer_float. Nie zmienia to ustawień adaptera. Aby wycofać poprawkę atmosfery, wykonaj `git revert f928c35`. Zasób inline w HA pozostaje bez zmian.
