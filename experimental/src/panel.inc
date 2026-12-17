@@ -39,4 +39,3 @@ function setupLabPanel(card) {
     card.dirty = true;
   });
 }
-
