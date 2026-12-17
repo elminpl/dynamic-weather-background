@@ -34,3 +34,7 @@ Wdrożono i odczytano SHA-256 ff4f1fcfb1966eec13eef70abd4e57ba91bf5dad1e72b4cac3
 ## Mapa LROC w Weather Lab
 
 Wdrożono i odczytano SHA-256 aa1cc63830eac9b5af94c9b55e81a49bbaf37c283487870a0e1f44c32d005154. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z 1c6709e. Dla 122 dat maksymalne różnice libracji względem PyEphem wyniosły 0,0483° w długości i 0,0645° w szerokości. Przeszły testy obrotu mapy, maski tarczy, efemeryd, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Zachowano skróty obrazów Cielo. Pozostaje niezależna weryfikacja kąta bieguna i ocena na urządzeniu.
+
+## Rzeźba terenu w Weather Lab
+
+Wdrożono moduł 122 566 B i potwierdzono odczytem HA SHA-256 f868285c3d41b7024b142d953520ee0d63e14225c759a4a35d8cde19db979fc8. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z abc01bc. Przeszły testy kierunku cienia w okolicy Tycho, obrotu mapy, maski tarczy, efemeryd, libracji, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Zachowano skróty Cielo. Pozostaje ocena na sprzęcie i weryfikacja wyglądu w HA. Dekodowanie atlasu wymaga obsługi WebP i createImageBitmap.

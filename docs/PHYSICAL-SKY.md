@@ -19,4 +19,8 @@ Promień Księżyca w radianach wynosi asin(1737,4 km / odległość od obserwat
 
 ## Orientacja powierzchni
 
-Physical Sky oblicza optyczną librację z topocentrycznego kierunku Księżyca według rozdziału 53 Meeusa. Od kąta pozycyjnego bieguna odejmujemy kąt paralaktyczny. Obrót powierzchni jest niezależny od oświetlenia. Pominięto fizyczne drgania osi i cienie rzeźby terenu. Mapa 256×128 korzysta z kanału B atlasu szumu. Cielo zachowuje proceduralny wygląd. Źródło i warunki użycia opisuje [dokumentacja mapy](../experimental/assets/README.md).
+Physical Sky oblicza optyczną librację z topocentrycznego kierunku Księżyca według rozdziału 53 Meeusa. Od kąta pozycyjnego bieguna odejmujemy kąt paralaktyczny. Obrót powierzchni jest niezależny od oświetlenia. Pominięto fizyczne drgania osi. Mapa 256×128 korzysta z kanału B atlasu szumu. Cielo zachowuje proceduralny wygląd. Źródło i warunki użycia opisuje [dokumentacja mapy](../experimental/assets/README.md).
+
+## Cienie terenu Księżyca
+
+Kanał alfa atlasu szumu zawiera wysokości LOLA. Shader obraca kierunek światła razem z mapą i mierzy nachylenie w przekroju skierowanym ku Słońcu. Przy granicy dnia i nocy sprawdza profil horyzontu w ośmiu krokach po 22 km z poprawką na krzywiznę Księżyca. Wygładzenie progu ogranicza ostre przejście cienia. To lokalne przybliżenie, szczególnie przy biegunach. Siatka ma około 27 × 21 km na równiku, więc małe kratery, szczegóły koron i dokładne długości cieni nie są rozdzielone. Kontur tarczy pozostaje kulisty.

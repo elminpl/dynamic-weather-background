@@ -42,3 +42,5 @@ Uruchom `python3 scripts/test-disc.py`. Test zastępuje wyjście koloru maską K
 ## Mapa Księżyca
 
 Uruchom `python3 scripts/test-moon.py` z ephem 4.2.1 oraz `python3 scripts/test-lroc.py`. Pierwszy test porównuje również 122 pary kątów libracji geocentrycznej. Drugi renderuje powiększoną pełnię przy zerowej libracji, sprawdza kontrast Mare Crisium względem wyżyn i obrót o 180°. Opcjonalny argument to ścieżka do kontrolnego PNG. Test obrotu sprawdza shader, nie weryfikuje absolutnego kąta osi na niebie.
+
+Test `python3 scripts/test-lroc.py pelnia.png kwadra.png` zapisuje dwa powiększone obrazy kontrolne i sprawdza widoczność Słońca w przekroju okolic Tycho przy niskim, wyższym i przeciwnym oświetleniu. Jest to test kierunku i zaniku cienia, bez porównania z obserwacją teleskopową.

@@ -5,3 +5,9 @@
 Wykorzystano [kopię JPEG 512×256](https://raw.githubusercontent.com/pnedyalkov91/advanced-weather-widget/066a7816418ea5509ac66157cdcac523f17e67a0/contents/ui/components/vendor/moon.jpg) o SHA-256 a9cd31c39c08a0d57009c260c607a7ed1c657d1b423f7641df2f4c18d661873c. Serwer NASA zwrócił 403, więc identyfikacja i status prawny opierają się na opisie dystrybutora. Nie porównano kopii z oryginalnym TIFF.
 
 Plik lroc-256x128.bin powstał przez konwersję ImageMagick `convert moon.jpg -colorspace Gray -resize 256x128! -depth 8 gray:lroc.raw`. Każdy bajt x przeliczono w Pythonie na min(15, max(0, round((x-48)/12))). Pierwszy piksel pary zajmuje starsze cztery bity. Północ u góry, południk zerowy w środku. Build osadza dane lokalnie w JS. Mapa służy do wizualizacji kontrastu, nie jest kalibrowanym pomiarem albedo.
+
+## Wysokości i atlas WebP
+
+Źródło danych wysokościowych to NASA/GSFC LRO LOLA (dane naukowe NASA, domena publiczna w USA, [zasady NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/)). Wykorzystano [kopię height_4k.png](https://raw.githubusercontent.com/rohan-dg/spaceapps/0326530e19fc244d197e2fb972e90b45346878ab/public/moon/height_4k.png) i [metadane](https://github.com/rohan-dg/spaceapps/blob/0326530e19fc244d197e2fb972e90b45346878ab/public/moon/textures.json) z projektu rohan-dg/spaceapps. Pochodzenie według opisu dystrybutora. Nie porównano z oryginalnym pomiarem NASA.
+
+Opcjonalne odtworzenie atlasu wymaga NumPy i Pillow oraz polecenia `python3 scripts/prepare-moon.py ścieżka/do/height_4k.png`. Skrypt weryfikuje sumę wejścia. Wysokość w metrach wynosi 4 × (256R + G) − 8982. Wycinamy długości ±112,5° i zapisujemy po redukcji do 256×256 z krokiem 48 m i ograniczeniem zakresu. Pierwsze 128 wierszy to LROC, kolejne 256 to LOLA. WebP jest stratny, wynik kodowania może zależeć od wersji biblioteki. Deterministyczny build bierze gotowy moon.webp z repozytorium i nie wymaga sieci.
