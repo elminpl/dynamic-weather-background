@@ -1,7 +1,14 @@
 """Test lokalnego modułu HA w Chromium z programowym WebGL."""
+import argparse
+import base64
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+parser = argparse.ArgumentParser(description=__doc__)
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument('--save', type=Path, help='zapisz referencyjne bufory RGBA')
+mode.add_argument('--compare', type=Path, help='porównaj każdy bajt z referencją')
+args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 source = (root / "experimental/ha-cielo-lab.js").read_text()
 errors = []
@@ -12,7 +19,7 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
-    print(page.evaluate("""async source => {
+    hashes, frames = page.evaluate("""async ([source, capture]) => {
       const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
       const {SkyRenderer, buildSkyTarget} = await import(url);
       const card = document.createElement('dwb-cielo-lab');
@@ -51,7 +58,7 @@ with sync_playwright() as pw:
       if (card.fixedDate || Math.abs(card.previewTime(loc,'live')-Date.now())>1000) throw Error('Reset daty');
       const conditions = Array.from(card.$('cond').options, o => o.value).slice(1);
       if (conditions.length !== 15) throw Error('Lista pogody');
-      const hashes = {};
+      const hashes = {}, frames = {};
       for (const webgl2 of [false,true]) {
         const canvas = document.createElement('canvas');
         const r = new SkyRenderer(canvas,{webgl2});
@@ -77,6 +84,11 @@ with sync_playwright() as pw:
               gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
               if (r.failed || !!r.gl2!==webgl2 || r.quality!==tier || gl.getError()
                   || new Set(pixels).size<10) throw Error(tier+' '+r.quality);
+              if (capture) {
+                let bytes = '';
+                for (const byte of pixels) bytes += String.fromCharCode(byte);
+                frames[tier+physical+cond] = btoa(bytes);
+              }
               hashes[tier+physical+cond] = pixels.reduce((h,x)=>Math.imul(h^x,16777619),2166136261);
             }
           }
@@ -84,8 +96,23 @@ with sync_playwright() as pw:
         }
         r.dispose();
       }
-      return hashes;
-    }""", source))
+      return [hashes, frames];
+    }""", [source, bool(args.save or args.compare)])
+    print(hashes)
     browser.close()
 if errors:
     raise RuntimeError(errors)
+
+if args.save:
+    args.save.mkdir(parents=True, exist_ok=True)
+if args.save or args.compare:
+    if len(frames) != 12:
+        raise RuntimeError('Niekompletny zestaw obrazów')
+    for key, encoded in frames.items():
+        path = (args.save or args.compare) / (key + '.rgba')
+        pixels = base64.b64decode(encoded)
+        if args.save:
+            path.write_bytes(pixels)
+        elif pixels != path.read_bytes():
+            raise RuntimeError(f'Różnica w buforze {key}')
+    print('Zapisano' if args.save else 'Zgodne bajt w bajt:', len(frames), 'buforów RGBA')
