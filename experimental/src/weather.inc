@@ -152,6 +152,10 @@ function buildSkyTarget(o) {
   var ill = lunar || moonIllumination(o.t);
   var altDeg = sun.alt / RAD;
   var moonAltDeg = moon.alt / RAD;
+  const moonApparentDeg = moonAltDeg + (lunar
+    ? lunarRefractionDeg(moonAltDeg, o.pressureRatio, o.refractionTempC) : 0);
+  const moonRadius = Math.asin(1737.4 / (lunar ? lunar.range : 384400));
+  const discScale = Number.isFinite(o.discScale) ? clamp(o.discScale, 1, 8) : 6;
   var P = paletteAt(altDeg);
   var c = conditionLook(o.cond);
 
@@ -193,10 +197,10 @@ function buildSkyTarget(o) {
   var glow = v3scale(P.glow, P.glowK * (1 - 0.92 * overcast) * (1 - 0.5 * c.fog));
 
   var sunDir = viewDir(sun.az, sun.alt, frame);
-  var moonDir = viewDir(moon.az, moon.alt, frame);
+  var moonDir = viewDir(moon.az, lunar ? moonApparentDeg * RAD : moon.alt, frame);
 
   var sunI = P.lightK;
-  var moonI = smooth(-2, 10, moonAltDeg) * ill.fraction * 0.16 * nightF;
+  var moonI = smooth(-2, 10, moonApparentDeg) * ill.fraction * 0.16 * nightF;
   var sunLight = v3scale(P.light, sunI);
   var moonLight = v3scale(MOONLIGHT, moonI);
   var w = sunI / (sunI + moonI + 1e-4);
@@ -250,7 +254,10 @@ function buildSkyTarget(o) {
     ridge: ridge,
     sunset: P.sunsetK * (1 - 0.7 * overcast),
     sunVis: smooth(-2, 0.5, altDeg),
-    moonVis: smooth(-1, 3, moonAltDeg),
+    moonVis: smooth(-1, 3, moonApparentDeg),
+    moonApparentDeg,
+    moonRadius,
+    discScale,
     moonDaylight: smooth(-12, 12, altDeg),
     physical: o.physical ? 1 : 0,
     pressureRatio: clamp(o.pressureRatio ?? 1,0.65,1.15),
@@ -281,5 +288,5 @@ function buildSkyTarget(o) {
 
 // Target keys interpolated per frame by the card renderer.
 var SKY_VEC3 = ["sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
-var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "haze", "exposure"];
+var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonRadius", "discScale", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "haze", "exposure"];
 

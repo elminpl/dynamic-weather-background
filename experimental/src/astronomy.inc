@@ -290,3 +290,15 @@ function physicalMoon(ms, lat, lon, km = 0) {
       Math.sin(sd)*Math.cos(dec)-Math.cos(sd)*Math.sin(dec)*Math.cos(delta))
   };
 }
+
+// Sæmundsson: wysokość geometryczna w stopniach, wynik w stopniach.
+// Poniżej zakresu wzoru wygaszamy poprawkę bez osobliwości pod horyzontem.
+function lunarRefractionDeg(alt, pressureRatio = 1, temperatureC = 10) {
+  if (alt <= -2 || alt >= 90) return 0;
+  const h = Math.max(-1, alt);
+  const t = Number.isFinite(temperatureC) && temperatureC >= -90 && temperatureC <= 60
+    ? temperatureC : 10;
+  const ratio = Number.isFinite(pressureRatio) ? clamp(pressureRatio, 0, 1.15) : 1;
+  const arcmin = 1.02 / Math.tan(RAD * (h + 10.3 / (h + 5.11)));
+  return Math.max(0, arcmin) / 60 * ratio * 283 / (273 + t) * smooth(-2, -1, alt);
+}

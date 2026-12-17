@@ -62,6 +62,8 @@ uniform vec3 uRidge;
 uniform float uSunset;
 uniform float uSunVis;
 uniform float uMoonVis;
+uniform float uMoonRadius;
+uniform float uDiscScale;
 uniform float uMoonPhase;
 uniform float uMoonLightAngle;
 uniform float uMoonFrac;

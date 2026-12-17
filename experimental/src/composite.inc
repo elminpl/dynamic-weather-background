@@ -80,13 +80,18 @@ vec3 milkyWay(float az, float hh) {
 
 // Screen-space circular lunar disc: avoids stretching caused by the compressed sky projection.
 // Screen-space lunar sphere with stable antialiasing and procedural maria/craters.
+float discRadius(float angularRadius) {
+  // Skala styczna w środku pola przy horyzoncie, wspólna dla obu tarcz.
+  return mix(0.024, uDiscScale*tan(angularRadius)/(uHMax-uHMin), uPhysical);
+}
+
 vec4 moonDisc(vec2 uv) {
   vec3 m = normalize(uMoonDir);
   if(m.z < 0.0) return vec4(0.0);
   float ma = atan(m.x,m.z);
   float mh = m.y / max(length(m.xz),0.0001);
   vec2 center = vec2(0.5+(ma-uPar.x*0.015)/uHfov,(mh-uPar.y*0.012-uHMin)/(uHMax-uHMin));
-  float radius = 0.024;
+  float radius = discRadius(uMoonRadius);
   vec2 q = (uv-center)*vec2(uRes.x/uRes.y,1.0)/radius;
   float d = length(q);
   float aa = max(0.025,0.65/(radius*uRes.y));
@@ -323,7 +328,7 @@ void main() {
     float sh = sd.y / max(length(sd.xz),0.0001);
     vec2 center = vec2(0.5+(sa-uPar.x*0.015)/uHfov,
                        (sh-uPar.y*0.012-uHMin)/(uHMax-uHMin));
-    float radius = 0.024;
+    float radius = discRadius(0.00465);
     vec2 q = (uv-center)*vec2(uRes.x/uRes.y,1.0)/radius;
     float d = length(q);
     float aa = max(0.015,0.65/(radius*uRes.y));
