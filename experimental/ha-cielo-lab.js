@@ -856,23 +856,30 @@ vec3 milkyWay(float az, float hh) {
   return vec3(0.75, 0.8, 1.0) * band * smoothstep(0.35, 0.8, n) * 0.022;
 }
 
+// Screen-space circular lunar disc: avoids stretching caused by the compressed sky projection.
 vec3 moonDisc(vec3 rd) {
-  vec3 m = uMoonDir;
-  if (dot(rd, m) < 0.9) return vec3(0.0);
-  vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), m));
-  vec3 up = cross(m, right);
-  float R = 0.038;
-  vec2 q = vec2(dot(rd, right), dot(rd, up)) / R;
+  vec3 m = normalize(uMoonDir);
+  float az = atan(rd.x, rd.z);
+  float el = asin(clamp(rd.y, -1.0, 1.0));
+  float ma = atan(m.x, m.z);
+  float me = asin(clamp(m.y, -1.0, 1.0));
+  float da = atan(sin(az-ma),cos(az-ma));
+  float radius = 0.015;
+  vec2 q = vec2(da / uHfov * uRes.x / uRes.y, (el-me)/(uHMax-uHMin)) / radius;
   float d = length(q);
-  if (d > 1.1) return vec3(0.0);
-  float z = sqrt(max(1.0 - d * d, 0.0));
-  vec3 n = vec3(q, z);
-  vec3 L = vec3(sin(uMoonPhase), 0.0, -cos(uMoonPhase));
-  float lit = smoothstep(-0.06, 0.12, dot(n, L));
-  float maria = noise3(vec3(q * 2.2 + 4.0, 3.0)) * 0.6 + noise3(vec3(q * 5.0 + 9.0, 7.0)) * 0.4;
-  float tex = 0.7 + 0.3 * smoothstep(0.62, 0.38, maria);
-  float edge = 1.0 - smoothstep(0.94, 1.0, d);
-  return vec3(1.0, 0.96, 0.88) * (lit * tex * 1.3 + 0.03) * edge;
+  if(d > 1.02) return vec3(0.0);
+  float z = sqrt(max(1.0-d*d,0.0));
+  vec3 n = vec3(q,z);
+  vec2 lightXY = vec2(dot(uSunDir,vec3(cos(ma),0.0,-sin(ma))),dot(uSunDir,vec3(-sin(ma)*sin(me),cos(me),-cos(ma)*sin(me))));
+  float l = length(lightXY);
+  vec2 orient = l > 0.0001 ? lightXY/l : vec2(1.0,0.0);
+  float phaseZ = clamp(2.0*uMoonFrac-1.0,-1.0,1.0);
+  vec3 L = vec3(orient*sqrt(max(0.0,1.0-phaseZ*phaseZ)),phaseZ);
+  float lit = smoothstep(-0.035,0.055,dot(n,L));
+  float maria = noise3(vec3(q*3.1+4.0,3.0))*0.65+noise3(vec3(q*9.0+9.0,7.0))*0.35;
+  float tex = 0.48+0.52*smoothstep(0.32,0.68,maria);
+  float edge = 1.0-smoothstep(0.90,1.0,d);
+  return vec3(0.96,0.96,0.94)*(lit*tex*0.85+0.006)*edge;
 }
 
 #ifndef CLOUD_TEX
