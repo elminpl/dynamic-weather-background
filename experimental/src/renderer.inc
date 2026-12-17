@@ -427,7 +427,7 @@ class SkyRenderer {
       this._compile("high");
       return false;
     }
-    const view = `${v.hfov}|${v.hMin}|${v.hMax}`;
+    const view = `${s.framing[0]}|${v.hfov}|${v.hMin}|${v.hMax}`;
     if (view !== this._view) {
       this._view = view;
       this._reset = true;

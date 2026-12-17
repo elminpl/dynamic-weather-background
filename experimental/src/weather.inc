@@ -147,6 +147,7 @@ function viewDir(az, alt, frame) {
 function buildSkyTarget(o) {
   var frame = viewFrame(o.t, o.lat, o.hfov);
   if (o.physical) frame.kEl = Math.max(frame.kEl, Math.atan(1.115)/(Math.PI/2));
+  if (o.physical && Number.isFinite(o.yaw)) frame = {yaw:o.yaw,kAz:1,kEl:.5};
   var sun = sunPosition(o.t, o.lat, o.lon);
   var lunar = o.physical ? physicalMoon(o.t, o.lat, o.lon, o.observerKm) : null;
   var moon = lunar || moonPosition(o.t, o.lat, o.lon);
