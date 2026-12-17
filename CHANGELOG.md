@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+Physical Sky uwzględnia wiatr z HA, obraca panoramę 360° i pokazuje opcjonalne błyskawice w obu wariantach burzy.
 Moduł Weather Lab zajmuje o 20 107 B mniej dzięki bezstratnej kompresji shaderów Physical Sky. Wymaga obsługi DecompressionStream w przeglądarce.
 Physical Sky renderuje ławice altocumulus i smugi cirrus nad niskimi chmurami. Każde piętro porusza się inaczej.
 Physical Sky płynnie zmienia kierunek i skalę tarcz do 12×. Przywrócono krajobraz, poprawiono oświetlenie chmur i uproszczono panel kamery.

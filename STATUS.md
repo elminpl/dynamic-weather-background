@@ -66,3 +66,9 @@ Bezstratna kompresja GLSL zmniejszyła moduł ze 127 111 do 107 004 B. Pozostał
 W Chromium ze SwiftShaderem wszystkie 12 porównań RGBA dało identyczny obraz, także przy testowo wymuszonym Cinema. Po przywróceniu kontekstu WebGL1 i WebGL2 obraz również pozostał identyczny. Przeszły testy kamery, chmur, atmosfery, gwiazd, efemeryd, libracji, tekstury LROC i tarczy. Nie mierzono wydajności na sprzętowym GPU ani czasu startu na urządzeniu HA.
 
 Po wdrożeniu odczyt zasobu Weather Lab potwierdził SHA-256 c20e84d24108eb756bd3104930b4c9cdf448705c3a008f126ba7692aadf9d905. Aby wycofać zmianę, przywróć w tym zasobie zawartość experimental/ha-cielo-lab.js z be6fcd9.
+
+## Wiatr, panorama i pioruny
+
+W Weather Lab potwierdzono odczytem moduł 277dce5 o rozmiarze 107 944 B (zapas 20 056 B), SHA-256 99036cc422f1c9b8dbe99d772616e300c98724123019c0e27d5906903224f22a. Powrót przez zasób inline z 0d5ed88.
+
+Przeszły test-camera.py (wektor zachodniego wiatru, przesunięcie terenu przez północ, piksele kanału w obu burzach i blokady błysków), test-clouds.py, test-sky.py i test-context.py. Chromium ze SwiftShaderem, animacja wymuszona tylko w teście. Bez pomiarów sprzętowych ani kontroli wizualnej na urządzeniu HA.

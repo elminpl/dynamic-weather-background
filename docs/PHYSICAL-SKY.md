@@ -44,3 +44,9 @@ Chmury i teren obracają się wraz z kierunkiem obserwacji. Rozkład światła n
 W Physical Sky za niską warstwą wolumetryczną (1–2,6 km w skali modelu) znajdują się dwie cienkie powłoki. Warstwa średnia na 4,6 km tworzy ławice altocumulus, a wysoka na 9 km rozciągnięte włókna cirrus. Odległość do powłoki uwzględnia przybliżoną krzywiznę Ziemi. Shader nakłada je od najdalszej, tłumiąc światło tła i tarcz wykładniczo. Przy horyzoncie zmniejsza kontrast. Rozproszone światło i blask przy zmierzchu korzystają z parametrów nieba. Od medium dodatkowe próbki kształtują krawędzie oraz cieniowanie ławic po stronie źródła światła.
 
 Wysokości, udział pięter i ścinanie wiatru są założeniami wizualnymi. HA nie dostarcza tu pionowego profilu atmosfery. Dwa wyższe piętra używają wspólnego zachmurzenia i odmiennych przekształceń wektora wiatru. Nie są pełnymi objętościami 3D i nie rzucają geometrycznych cieni na teren.
+
+## Wiatr, panorama i burze
+
+Kierunek HA oznacza stronę, z której wieje. Próbki szumu przesuwają się przeciwnie do widocznego ruchu chmur. Wiatr zachodni niesie niskie chmury na wschód, a górne piętra zachowują modelowane ścinanie. Przy 0 m/s ustaje dryf, pozostaje ewolucja kształtów. Przy braku danych przyjmujemy do wizualizacji zachód i 3 m/s (9 m/s dla wariantów wietrznych). Prędkość wizualna jest ograniczona przy 20 m/s.
+
+Każdy grzbiet próbkuje szum na okręgu według azymutu świata. Błyskawice są symulowane w widocznym wycinku burzy po 1,2 s animacji, potem co 6–13 s. Wyłącza je przełącznik Błyskawice, zatrzymanie animacji lub systemowe ograniczenie ruchu.
