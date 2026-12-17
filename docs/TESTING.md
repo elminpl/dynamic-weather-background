@@ -1,0 +1,6 @@
+# Testy i kryteria akceptacji
+- Automatycznie: składnia JS, build, deterministyczność, GLSL WebGL1/2 (w tym Cinema), brak NaN/Inf, testy jednostek, efemeryd, interpolacji, czasu/strefy/DST, dat i lokalizacji obu półkul.
+- Referencja użytkownika: Warszawa 17.12.2026 17:52 CET: Księżyc 54,8%, azymut 180,76°, wysokość 40,52°, odległość 387300 km (zrzut timeanddate, niezależnie zweryfikować). Prototyp pokazywał 56,7% o 18:16; nie uznawać za dokładny. Sprawdzić również nów, pełnię, kwadry.
+- Wizualnie: słoneczny letni dzień, świt/zmierzch 17.12.2026, noc bez chmur (bez plam), zachmurzenie, mgła, deszcz, śnieg, grad, burza; test wszystkich 15 opcji pogody i trybów czasu. Tarcze okrągłe w różnych proporcjach, brak sztucznej ziemi, ciemna część Księżyca zlewa się z jasnym niebem. Użytkownik chce panel na dole, bez kart zasłaniających niebo w laboratorium.
+- Testy przeglądarkowe: zrzuty, konsola, context loss, zmiana rozmiaru, widoczność, reduced motion, przejścia około 8 s, brak restartu przy zmianie pogody. Rejestrować realne FPS i czas klatki, nie tylko liczbę wywołań. P30/telefon/PC: cele orientacyjne 15/30/60 FPS, bez przycinania UI; nie deklarować osiągnięcia bez pomiaru. Sprawdzić brak komunikacji zewnętrznej.
+- Wdrożenie tylko do Weather Lab po uzgodnieniu; produkcyjny DOM i main bez zmian. Udokumentować rollback i hash artefaktu.
