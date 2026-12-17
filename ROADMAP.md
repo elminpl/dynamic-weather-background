@@ -1,0 +1,8 @@
+# Plan rozwoju
+1. Najpierw odtworzyć build i testy aktualnego prototypu; sprawdzić kompletność źródeł i licencje, błędy konsoli, kompilację GLSL WebGL1/2, porównanie obrazów, regresje Classic.
+2. Rozdzielić astronomię, atmosferę, pogodę, renderer, adapter HA i panel testowy; wspólny model stanu i deterministyczny build. Utrzymać porównanie Cielo/Physical Sky.
+3. Dokładna astronomia: lokalizacja, czas UTC/strefa, topocentryczny Księżyc, odległości, refrakcja, poprawna projekcja, pozycje i fazy; walidacja względem niezależnych efemeryd. Tekstura Księżyca z wiarygodnego źródła i udokumentowaną licencją.
+4. Atmosfera: kalibrowany Rayleigh/Mie/ozon, wielokrotne rozpraszanie przybliżone lub LUT, cień Ziemi, ekspozycja, airglow, światło miejskie, światło Księżyca; katalog gwiazd i galaktyka z licencją. Bez sztucznych plam.
+5. Chmury: wielowarstwowość, zróżnicowane oświetlenie świtu, wilgotność, widoczność, opady, wiatr, mgła, opcjonalne halo i tęcza. Nie wymyślać danych; oznaczać założenia. Błyskawice opcjonalne z ograniczeniem błysków.
+6. Auto jakość, budżety GPU, ograniczenie FPS, reduced motion, ukryta karta, context loss, ciągłość między widokami, fallback. Docelowo edytor wizualny PL/EN i efekty Glass/Frosted, swipe oraz przejścia Classic.
+7. Test w Weather Lab, telefonie i P30; dopiero po akceptacji integracja z DOM i wydanie.
