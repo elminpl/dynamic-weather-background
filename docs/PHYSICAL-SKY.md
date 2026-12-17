@@ -6,3 +6,7 @@ Obliczenia lokalne, bez obowiązkowych API. Oddziel dokładność efemeryd od ko
 Dla promienia skierowanego nad horyzont przyjmujemy sferyczną atmosferę o gęstości względnej exp(−z/H). Funkcja atmosphereMass zwraca stosunek kolumny wzdłuż promienia do kolumny pionowej. Przy horyzoncie z ≈ s²/(2r), więc całka podzielona przez H dąży w przybliżeniu do √(πr/(2H)). Stąd współczynnik 8/π pod pierwiastkiem w mianowniku. Dla dużego sinusa elewacji współczynnik 4 przybliża pierwszą poprawkę od krzywizny. Przejście między nimi jest empiryczne. H i promień r podajemy w kilometrach.
 
 Weryfikacja obejmuje geometrię kolumny dla H = 8 i 1,2 km. Nie ocenia profilu ozonu, jasności nieba, rozpraszania wielokrotnego ani promieni poniżej horyzontu.
+
+## Księżyc w Physical Sky
+
+Skrócone szeregi z rozdziału 47 książki J. Meeusa „Astronomical Algorithms” obejmują 30 wyrazów długości i promienia oraz 18 szerokości. Model odejmuje wektor obserwatora WGS84 z wysokością HA. Azymut jest liczony od północy zgodnie z ruchem wskazówek zegara. Wysokość jest geometryczna, bez refrakcji. Pole range zawiera odległość od obserwatora w km. Panel pokazuje odległość od środka Ziemi i geocentryczny procent oświetlenia. Kierunek jasnego brzegu korzysta z lokalnego kąta godzinnego. Przyjęto TT−UTC = 69,184 s i UT1 ≈ UTC. Pominięto nutację. Starszy model pozostaje w Cielo. Projekcja kamery nadal kompresuje kąty.

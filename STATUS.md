@@ -22,3 +22,7 @@ SHA-256 modułu po zmianach wynosi 65c573502b40873badea17e83d9f2396cbba0c4ff5a4a
 Wdrożono moduł o SHA-256 16e418141b3a882e3a8f24bd3eae07fb34206bbe395b676e5b50c2532cc6767a i potwierdzono sumę po odczycie z HA. Powrót do poprzedniego podglądu wymaga przywrócenia zasobu inline z experimental/ha-cielo-lab.js z c19241c. Konfiguracja dashboardów bez zmian.
 
 Przeszły testy czasu, resetu, 15 stanów pogody, WebGL1/2 (SwiftShader, Cinema wymuszone testowo) i 72 próbek atmosfery (maks. 0,646%). Wszystkie 12 skrótów kontrolnych obrazów zgodne z c19241c. Pozostaje ocena na urządzeniu, pomiary GPU i walidacja efemeryd Księżyca.
+
+## Efemerydy Księżyca w Weather Lab
+
+Wdrożono i odczytano SHA-256 ea4f946166046309f06f75a707468d0db2dad017e92ed3cc84fee2f8b471ea8c. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js w f969cff. Maksymalne odchylenia w 366 próbkach od PyEphem wyniosły po zaokrągleniu 0,01604°, 35,54 km i 0,02445 punktu procentowego. Przeszły testy buildu, składni, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Zachowano wszystkie kontrolne skróty Cielo. Do sprawdzenia na urządzeniu pozostają orientacja tarczy i projekcja. Refrakcja i tekstura źródłowa są nadal w planie.

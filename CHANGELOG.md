@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+Physical Sky oblicza położenie Księżyca względem obserwatora. Panel pokazuje azymut, wysokość geometryczną i odległość od środka Ziemi.
 Weather Lab zachowuje datę przy zmianie pory dnia i uwzględnia zmianę czasu w strefie HA.
 Eksperyment Physical Sky — odtwarzalny build z fragmentów JS/GLSL, testy WebGL i korekta rozpraszania Rayleigha oraz zmierzchu.
 Wydzielono panel laboratorium. Poprawiono przybliżenie masy optycznej przy horyzoncie i dodano test z całkowaniem referencyjnym.

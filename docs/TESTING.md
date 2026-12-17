@@ -28,3 +28,9 @@ Uruchom `python3 scripts/test-atmosphere.py` po buildzie. WebGL2 zwraca wyniki f
 W scripts/test-sky.py sprawdzamy m.in. obie zmiany czasu dla Europe/Warsaw, półgodzinną zmianę na Lord Howe i dzień przestępny w strefie z przesunięciem o 5 h 45 min. Przy powtórzeniu godziny wybieramy wcześniejszy moment, a przy luce przesuwamy czas o jej długość.
 
 W Weather Lab wybierz datę i przełączaj Świt, Dzień, Zmierzch i Noc. Sprawdź datę na pasku stanu. Noc oznacza lokalną północ. Przycisk „Na żywo” usuwa wybór daty. Wyznaczanie wschodu i zachodu obejmuje zakres między lokalnymi północami. Przy braku zdarzenia pozostają umowne godziny 06:00 i 18:00.
+
+## Efemerydy Księżyca
+
+W środowisku testowym z Node 24 i pakietem Python ephem==4.2.1 uruchom `python3 scripts/test-moon.py`. PyEphem służy wyłącznie do testów. Porównujemy separację kątową bez refrakcji, odległość geocentryczną i oświetlenie w 366 przypadkach z 2026 r. na obu półkulach i równiku. Progi wynoszą 0,05°, 150 km i 0,15 punktu procentowego. Test nie mierzy orientacji tekstury, odległości od obserwatora ani jakości projekcji.
+
+Dla przybliżonego centrum Warszawy 17.12.2026 o 17:52 CET model dał 180,66° azymutu, 40,50° wysokości geometrycznej, 54,88% i 387 310 km. PyEphem dał ok. 180,66°, 40,50°, 54,89% i 387 301 km. Różnica względem zrzutu użytkownika pozostaje, dokładne miejsce obserwacji i sposób korekty refrakcji nie są potwierdzone.
