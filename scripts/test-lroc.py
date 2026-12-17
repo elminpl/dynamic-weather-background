@@ -4,7 +4,9 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-source = (Path(__file__).resolve().parents[1] / 'experimental/ha-cielo-lab.js').read_text()
+from sky_glsl import expand_shaders
+
+source = expand_shaders((Path(__file__).resolve().parents[1] / 'experimental/ha-cielo-lab.js').read_bytes()).decode()
 source = source.replace('gl_FragColor = vec4(col, 1.0);',
                         'vec4 disc = moonDisc(uv); gl_FragColor = vec4(disc.rgb*disc.a,1.0);')
 with sync_playwright() as pw:

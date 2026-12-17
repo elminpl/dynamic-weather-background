@@ -3,6 +3,9 @@ from pathlib import Path
 import argparse
 import hashlib
 import base64
+from sky_glsl import pack_shaders
+
+LIMIT = 128000
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--check", action="store_true", help="sprawdź bez zapisu")
@@ -21,6 +24,8 @@ for name in parts.split():
         bundle.extend(header)
     if not data.startswith(header):
         raise SystemExit(f"Niezgodna licencja w {name}")
+    if name == "sky":
+        shader_start = len(bundle)
     if name == "renderer":
         pixels = (base / "assets/moon.webp").read_bytes()
         if pixels[8:12] != b"WEBP" or data.count(b"@MOON@") != 1:
@@ -37,7 +42,13 @@ for name in parts.split():
     bundle.extend(b"".join((line.lstrip(b" ") if trim else line)
                            for line in data[len(header):].splitlines(True)
                            if not line.lstrip().startswith(b"//")))
-if len(bundle) > 128000:
+    if name == "cinema":
+        section = bytes(bundle[shader_start:])
+        packed = pack_shaders(section)
+        bundle[shader_start:] = packed
+        print(f"GLSL z deklaracjami JS: {len(section)} B → {len(packed)} B")
+print(f"Moduł: {len(bundle)} / {LIMIT} B, zapas: {LIMIT-len(bundle)} B")
+if len(bundle) > LIMIT:
     raise SystemExit("Moduł przekracza limit 128 000 bajtów Weather Lab")
 if args.check:
     if bundle != target.read_bytes():

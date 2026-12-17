@@ -2,7 +2,9 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-source = (Path(__file__).resolve().parents[1] / 'experimental/ha-cielo-lab.js').read_text()
+from sky_glsl import expand_shaders
+
+source = expand_shaders((Path(__file__).resolve().parents[1] / 'experimental/ha-cielo-lab.js').read_bytes()).decode()
 # Wyodrębnienie maski usuwa wpływ jasności, fazy, chmur i szumu.
 source = source.replace('gl_FragColor = vec4(col, 1.0);',
                         'gl_FragColor = vec4(vec3(moonDisc(uv).a),1.0);')

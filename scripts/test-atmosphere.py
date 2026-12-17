@@ -2,6 +2,7 @@
 from math import sin, radians, exp, sqrt
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from sky_glsl import expand_shaders
 
 
 def reference(y, scale, altitude):
@@ -17,7 +18,7 @@ def reference(y, scale, altitude):
     return total*step/scale
 
 
-source = (Path(__file__).resolve().parents[1] / "experimental/ha-cielo-lab.js").read_text()
+source = expand_shaders((Path(__file__).resolve().parents[1] / "experimental/ha-cielo-lab.js").read_bytes()).decode()
 shader = source[source.index("float atmosphereMass("):source.index("vec3 physicalAtmosphere(")]
 cases = [(sin(radians(a)), h, z) for z in (0, 2, 4) for h in (1.2, 8)
          for a in (0, .1, .2, .5, 1, 2, 3, 5, 10, 20, 45, 90)]

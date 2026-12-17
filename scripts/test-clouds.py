@@ -2,7 +2,9 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-source = (Path(__file__).resolve().parents[1]/'experimental/ha-cielo-lab.js').read_text()
+from sky_glsl import expand_shaders
+
+source = expand_shaders((Path(__file__).resolve().parents[1]/'experimental/ha-cielo-lab.js').read_bytes()).decode()
 # Odczyt grubości optycznych w kanałach R i G, bez wpływu ekspozycji i dolnej warstwy.
 source = source.replace('return mix(sky,midLight,', 'return vec3(highTau,midTau,0.0)*path;\n  return mix(sky,midLight,')
 source = source.replace('gl_FragColor = vec4(col, 1.0);',
