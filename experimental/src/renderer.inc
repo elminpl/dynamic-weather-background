@@ -148,6 +148,7 @@ class SkyRenderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     this.texture = this._noiseTexture(gl);
+    this.stars = starTexture(gl);
   }
 
   // Packs two z-shifted copies of deterministic 256x256 noise into R and G so the
@@ -506,6 +507,11 @@ class SkyRenderer {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     if (u.uNoise) gl.uniform1i(u.uNoise, 0);
+    if (u.uStars) {
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, this.stars);
+      gl.uniform1i(u.uStars, 4);
+    }
     if (this.cloud && u.uClouds) {
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_2D, this.hist[this.histIdx]);
@@ -525,6 +531,7 @@ class SkyRenderer {
       if (this.program) gl.deleteProgram(this.program);
       if (this.cloud) gl.deleteProgram(this.cloud.prog);
       if (this.texture) gl.deleteTexture(this.texture);
+      if (this.stars) gl.deleteTexture(this.stars);
       if (this.shapeTex) gl.deleteTexture(this.shapeTex);
       if (this.detailTex) gl.deleteTexture(this.detailTex);
       this._dropHistory();

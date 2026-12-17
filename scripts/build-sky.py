@@ -9,7 +9,7 @@ parser.add_argument("--check", action="store_true", help="sprawdź bez zapisu")
 args = parser.parse_args()
 base = Path(__file__).resolve().parents[1] / "experimental"
 target = base / "ha-cielo-lab.js"
-parts = "utils astronomy weather sky atmosphere composite cinema renderer panel adapter"
+parts = "utils astronomy stars weather sky atmosphere composite cinema renderer panel adapter"
 bundle = bytearray()
 for name in parts.split():
     data = (base / "src" / f"{name}.inc").read_bytes()
@@ -26,7 +26,14 @@ for name in parts.split():
         if pixels[8:12] != b"WEBP" or data.count(b"@MOON@") != 1:
             raise SystemExit("Błędna mapa Księżyca")
         data = data.replace(b"@MOON@", base64.b64encode(pixels))
-    bundle.extend(data[len(header):])
+    if name == "stars":
+        catalog = (base / "assets/hyg.bin").read_bytes()
+        if len(catalog) != 1637 * 5:
+            raise SystemExit("Niezgodny katalog HYG")
+        data = data.replace(b"@HYG@", base64.b64encode(catalog))
+    # Pomijamy samodzielne komentarze liniowe w zasobie HA, zachowujemy licencje.
+    bundle.extend(b"".join(line for line in data[len(header):].splitlines(True)
+                           if not line.lstrip().startswith(b"//")))
 if args.check:
     if bundle != target.read_bytes():
         raise SystemExit("Przebuduj moduł poleceniem python3 scripts/build-sky.py")

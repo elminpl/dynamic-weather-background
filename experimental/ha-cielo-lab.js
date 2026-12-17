@@ -23,7 +23,6 @@ SOFTWARE.
 
 */
 // Upstream source blobs: 20-util.js:b829dddd95c2fee73ff9906c3d05f7160b49521a, 30-astro.js:a190a6b38f0837590c37e19c5a7a93ea9da6c7ac, 40-sky-model.js:019fc24140b5f237681790a64e57c4c6f4131a1e, 50-shader.js:395e8edd286db27412555e5183e8eaf7ecef3805, 55-cinema.js:5f27b6a9c0656894feff1875c69cc7f32478d8e3, 60-renderer.js:f9347aa721e1fe69dd33046373134c02e5996d23
-// Shared numeric, locale formatting, unit conversion, and color utilities.
 
 const escapeHtml = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -42,7 +41,6 @@ const num = (v) => {
   return Number.isFinite(n) ? n : undefined;
 };
 
-// Locale-aware number and date formatting aligned with the Home Assistant user profile.
 
 function numberLocale(hass) {
   switch (hass?.locale?.number_format) {
@@ -83,7 +81,6 @@ function formatNumber(hass, value, digits = 0) {
     maximumFractionDigits: digits,
     useGrouping: hass?.locale?.number_format !== "none",
   });
-  // Normalize -0 produced by rounding near-zero negative values.
   const rounded = Math.round(value * 10 ** digits) / 10 ** digits;
   return f.format(Object.is(rounded, -0) ? 0 : rounded);
 }
@@ -105,7 +102,6 @@ function dateLocale(hass) {
   return hass?.locale?.time_format === "system" ? undefined : hass?.locale?.language || hass?.language;
 }
 
-// Extract calendar components in the active time zone: { key: "YYYY-MM-DD", hour, minute }.
 function dateParts(ms, hass) {
   const f = cachedFormatter("d", "en-CA", {
     timeZone: timeZoneOf(hass),
@@ -131,7 +127,6 @@ function formatTime(ms, hass) {
   }).format(new Date(ms));
 }
 
-// Compact axis tick label for the hourly graph (e.g. "15:00" or "3 PM").
 function formatHour(ms, hass) {
   const h12 = hour12Of(hass);
   const probe = cachedFormatter("d", dateLocale(hass), { hour: "numeric", hour12: h12, timeZone: timeZoneOf(hass) });
@@ -177,7 +172,6 @@ function formatMonthDay(ms, hass) {
 
 const capitalize = (s) => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s);
 
-// Unit conversions and compass bearings.
 
 function windToMs(value, unit) {
   if (value === undefined) return undefined;
@@ -222,7 +216,6 @@ function cardinal(deg, hass) {
   return c.replace(/[NESW]/g, (l) => letters[l]);
 }
 
-// sRGB/linear color conversions and Home Assistant temperature scale.
 
 const srgbToLin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const linToSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
@@ -237,7 +230,6 @@ function linCss(c, scale = 1) {
   return `rgb(${ch(c[0])}, ${ch(c[1])}, ${ch(c[2])})`;
 }
 
-// Temperature-to-color stops in Celsius, backed by Home Assistant theme variables.
 const TEMP_STOPS = [
   [-12, "deep-purple", "#673ab7"],
   [-4, "indigo", "#3f51b5"],
@@ -258,7 +250,6 @@ function tempColorVar(celsius) {
   return tempStopColor(best);
 }
 
-// Builds a CSS linear gradient mapping [lo, hi] in display units onto TEMP_STOPS.
 function tempGradientCss(lo, hi, unit, direction = "to top") {
   const span = Math.max(hi - lo, 0.001);
   const stops = TEMP_STOPS.map((s) => {
@@ -268,7 +259,6 @@ function tempGradientCss(lo, hi, unit, direction = "to top") {
   return `linear-gradient(${direction}, ${stops.join(", ")})`;
 }
 
-// Deterministic PRNG (Mulberry32) used to generate a consistent noise texture across devices.
 function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {
@@ -280,14 +270,10 @@ function mulberry32(seed) {
   };
 }
 
-// Low-precision solar and lunar ephemeris (accurate to a few arcminutes), based on
-// Jean Meeus / Astronomy Answers formulas. Uses plain function declarations so unit
-// tests can evaluate this file directly in a vm context.
 
 var RAD = Math.PI / 180;
 var OBLIQUITY = RAD * 23.4397;
 
-// Julian days elapsed since the J2000.0 epoch (2000-01-01T12:00:00Z).
 function astroDays(ms) {
   return ms / 86400000 - 10957.5;
 }
@@ -326,8 +312,6 @@ function moonCoords(d) {
   return { ra: rightAscension(l, b), dec: declination(l, b), dist: 385001 - 20905 * Math.cos(M) };
 }
 
-// Convert equatorial coordinates (RA, Dec) to local horizon coordinates
-// (altitude and clockwise azimuth from north), in radians.
 function horizontalPosition(d, lat, lon, ra, dec) {
   var phi = RAD * lat;
   var H = siderealTime(d, RAD * -lon) - ra;
@@ -351,8 +335,6 @@ function moonPosition(ms, lat, lon) {
   return horizontalPosition(d, lat, lon, c.ra, c.dec);
 }
 
-// Lunar illumination fraction [0, 1] and cycle phase [0, 1):
-// 0 = new moon, 0.25 = first quarter, 0.5 = full moon, 0.75 = last quarter.
 function moonIllumination(ms) {
   var d = astroDays(ms);
   var s = sunCoords(d);
@@ -373,11 +355,8 @@ function moonIllumination(ms) {
   };
 }
 
-// Apparent horizon threshold accounting for solar semidiameter and atmospheric refraction (-0.833 deg).
 var SUN_HORIZON = RAD * -0.833;
 
-// Finds sunrise and sunset crossings in [fromMs, toMs] as [{ t, type: "rise" | "set" }].
-// Coarse 10-minute sampling with 12-iteration bisection handles polar day and night safely.
 
 function sunEvents(fromMs, toMs, lat, lon) {
   var out = [];
@@ -407,7 +386,6 @@ function isSunUp(ms, lat, lon) {
   return sunPosition(ms, lat, lon).alt > SUN_HORIZON;
 }
 
-// Returns continuous nighttime spans [[startMs, endMs], ...] within [fromMs, toMs] for graph shading.
 function nightIntervals(fromMs, toMs, lat, lon) {
   var events = sunEvents(fromMs, toMs, lat, lon);
   var out = [];
@@ -424,7 +402,6 @@ function nightIntervals(fromMs, toMs, lat, lon) {
   return out;
 }
 
-// Doba obserwatora może mieć inną długość niż 24 godziny.
 function skyClock(timeZone) {
   const fmt = new Intl.DateTimeFormat('en-CA', {
     timeZone: timeZone || undefined, hourCycle: 'h23',
@@ -444,20 +421,15 @@ function skyClock(timeZone) {
     local(date, hour) {
       const wanted = Date.parse(date + 'T' + hour + ':00Z');
       if (!Number.isFinite(wanted)) throw new RangeError('Nieprawidłowa data lub godzina');
-      // Oba przesunięcia strefy po stronach zmiany czasu.
       const candidates = [-86400000, 0, 86400000].map(delta => {
         const sample = wanted + delta;
         return wanted - (wall(sample) - sample);
       }).sort((a, b) => a - b);
-      // Jesienią wcześniejsze wystąpienie, wiosną przesunięcie o długość luki.
       return candidates.find(t => wall(t) === wanted) ?? candidates.at(-1);
     }
   };
 }
 
-// Skrócone szeregi okresowe wg J. Meeusa, Astronomical Algorithms, rozdz. 47.
-// Argumenty w kolejności D, M, M', F. Długość i szerokość w mikrostopniach,
-// poprawka promienia w metrach. Pominięto mniejsze wyrazy i nutację.
 const lunarOrbitTerms = [
   [0,0,1,0,6288774,-20905355], [2,0,-1,0,1274027,-3699111],
   [2,0,0,0,658314,-2955968], [0,0,2,0,213618,-569925],
@@ -513,7 +485,6 @@ function physicalMoon(ms, lat, lon, km = 0) {
   const y = Math.cos(beta)*Math.sin(lambda)*Math.cos(eps) - Math.sin(beta)*Math.sin(eps);
   const z = Math.cos(beta)*Math.sin(lambda)*Math.sin(eps) + Math.sin(beta)*Math.cos(eps);
 
-  // Pozycja obserwatora na elipsoidzie WGS84 w układzie równikowym.
   const phi = RAD*lat;
   const theta = RAD*(280.46061837 + 360.98564736629*d + .000387933*t*t + lon);
   const e2 = .00669437999;
@@ -538,7 +509,6 @@ function physicalMoon(ms, lat, lon, km = 0) {
   const delta = Math.atan2(Math.cos(eps)*Math.sin(sun),Math.cos(sun))-ra;
   const sd = Math.asin(Math.sin(eps)*Math.sin(sun));
 
-  // Libracja optyczna (Meeus, rozdz. 53) dla kierunku topocentrycznego.
   const node = RAD*(125.0445479 - 1934.1362891*t + .0020754*t*t);
   const tilt = RAD*1.54242;
   const ey = Y*Math.cos(eps) + Z*Math.sin(eps);
@@ -548,7 +518,6 @@ function physicalMoon(ms, lat, lon, km = 0) {
   const librationLon = wrapPi(Math.atan2(across*Math.cos(tilt)-ez*Math.sin(tilt), along)-F);
   const librationLat = Math.asin(clamp(-(across*Math.sin(tilt)+ez*Math.cos(tilt))/range,-1,1));
 
-  // Rzut osi północnej Księżyca na lokalny wschód i północ niebieską.
   const px = -Math.sin(tilt)*Math.sin(node);
   const py = Math.sin(tilt)*Math.cos(node)*Math.cos(eps)-Math.cos(tilt)*Math.sin(eps);
   const pz = Math.sin(tilt)*Math.cos(node)*Math.sin(eps)+Math.cos(tilt)*Math.cos(eps);
@@ -565,8 +534,6 @@ function physicalMoon(ms, lat, lon, km = 0) {
   };
 }
 
-// Sæmundsson: wysokość geometryczna w stopniach, wynik w stopniach.
-// Poniżej zakresu wzoru wygaszamy poprawkę bez osobliwości pod horyzontem.
 function lunarRefractionDeg(alt, pressureRatio = 1, temperatureC = 10) {
   if (alt <= -2 || alt >= 90) return 0;
   const h = Math.max(-1, alt);
@@ -576,12 +543,58 @@ function lunarRefractionDeg(alt, pressureRatio = 1, temperatureC = 10) {
   const arcmin = 1.02 / Math.tan(RAD * (h + 10.3 / (h + 5.11)));
   return Math.max(0, arcmin) / 60 * ratio * 283 / (273 + t) * smooth(-2, -1, alt);
 }
-// Maps timestamp, coordinates, and weather state into linear-space uniform targets
-// consumed by the WebGL sky shader.
+/* HYG v4.1, David Nash, https://github.com/astronexus/HYG-Database
+   Filtered, quantized star data only: https://creativecommons.org/licenses/by-sa/4.0/ */
+const starData = atob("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");
 
-// Baseline visual profile per Home Assistant weather condition.
-// cover: fractional cloud coverage [0, 1]; dark: storm optical darkening [0, 1];
-// remaining fields encode normalized effect intensities [0, 1].
+function starAxes(ms, lat, lon, frame) {
+  const d = astroDays(ms), t = d/36525;
+  const a = RAD*(280.46061837+360.98564736629*d+.000387933*t*t+lon);
+  const c = Math.cos, s = Math.sin, p = lat*RAD;
+  function j2000(x,y,z) {
+    const k = RAD*t/3600;
+    const A = k*(2306.2181+.30188*t+.017998*t*t);
+    const B = k*(2306.2181+1.09468*t+.018203*t*t);
+    const C = k*(2004.3109-.42665*t-.041833*t*t);
+    const u = x*c(B)+y*s(B), v = y*c(B)-x*s(B);
+    const w = u*c(C)+z*s(C);
+    return [w*c(A)+v*s(A),v*c(A)-w*s(A),z*c(C)-u*s(C)];
+  }
+  return {
+    east: j2000(-s(a),c(a),0),
+    north: j2000(-s(p)*c(a),-s(p)*s(a),c(p)),
+    up: j2000(c(p)*c(a),c(p)*s(a),s(p)),
+    framing: [frame.yaw,frame.kAz,frame.kEl]
+  };
+}
+
+function starTexture(gl) {
+  const w=1024, h=w/2, pixels=new Uint8Array(w*h*4);
+  const nearest = new Float32Array(w*h).fill(Infinity);
+  const bytes=new DataView(Uint8Array.from(starData,c=>c.charCodeAt(0)).buffer);
+  for(let i=0;i<bytes.byteLength;i+=5){
+    const x=bytes.getUint16(i)*w/65536, y=(1+bytes.getInt16(i+2)/32767)*h/2;
+    const m=bytes.getUint8(i+4), bright=1-(m>>3)/31, red=(m&7)/7;
+    for(let j=Math.max(0,Math.floor(y)-7);j<Math.min(h,Math.floor(y)+8);j++){
+      for(let k=Math.floor(x)-7;k<=Math.floor(x)+7;k++){
+        const dx=x-k-.5, dy=y-j-.5;
+        const idx=j*w+(k+w)%w, d=(dx*dx+dy*dy)/(1+bright);
+        if(d>=nearest[idx]) continue;
+        nearest[idx]=d;
+        pixels.set([Math.round(128+16*dx),Math.round(128+16*dy),
+          1+Math.round(254*bright), Math.round(255*red)],4*idx);
+      }
+    }
+  }
+  const tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  return tex;
+}
+
 var CONDITION_LOOK = {
   sunny: { cover: 0 },
   "clear-night": { cover: 0 },
@@ -607,8 +620,6 @@ function conditionLook(cond) {
   return base;
 }
 
-// Solar-altitude palette keyframes in degrees, authored in sRGB and converted to linear space:
-// [altDeg, zenith, horizon, sunGlow, directLight, glowStrength, lightStrength, sunsetBand]
 var SKY_KEYS = [
   [-90, "#03050b", "#0c1324", "#000000", "#000000", 0, 0, 0],
   [-18, "#050915", "#111a31", "#000000", "#000000", 0, 0, 0],
@@ -672,9 +683,6 @@ function paletteAt(altDeg) {
   };
 }
 
-// Computes camera framing oriented toward the equator (south in the northern hemisphere).
-// Compresses azimuth so sunrise and sunset remain inside the viewport margins, and
-// compresses elevation so solar noon stays visible within the card aspect ratio.
 function viewFrame(ms, lat, hfov) {
   var yaw = lat >= 0 ? Math.PI : 0;
   var dec = sunCoords(astroDays(ms)).dec;
@@ -695,10 +703,9 @@ function viewDir(az, alt, frame) {
   return [Math.sin(rel) * ce, Math.sin(el), Math.cos(rel) * ce];
 }
 
-// Builds the shader target state for a timestamp and forecast sample.
-// Input: { t, lat, lon, hfov, cond, cloud (0..100), precip (mm/h), windMs, bearing, tempC }
 function buildSkyTarget(o) {
   var frame = viewFrame(o.t, o.lat, o.hfov);
+  if (o.physical) frame.kEl = Math.max(frame.kEl, Math.atan(1.115)/(Math.PI/2));
   var sun = sunPosition(o.t, o.lat, o.lon);
   var lunar = o.physical ? physicalMoon(o.t, o.lat, o.lon, o.observerKm) : null;
   var moon = lunar || moonPosition(o.t, o.lat, o.lon);
@@ -718,7 +725,6 @@ function buildSkyTarget(o) {
     cover = clamp(0.2 * c.cover + 0.8 * (o.cloud / 100), 0, 1);
     if (wet) cover = Math.max(cover, 0.85);
   }
-  // Explicit clear conditions take precedence over potentially stale cloud attributes.
   if (o.cond === "sunny" || o.cond === "clear-night") cover = 0;
   var rain = c.rain;
   var snow = c.snow;
@@ -763,7 +769,6 @@ function buildSkyTarget(o) {
   var ambTop = v3add(v3scale(zenith, 0.9), v3scale(horizon, 0.25));
   var ambBot = v3add(v3scale(horizon, 0.5), v3scale(zenith, 0.12));
   ambTop = v3add(ambTop, [0.006, 0.008, 0.016]);
-  // Subtle warm bounce on nocturnal overcast clouds to simulate ambient ground light.
   ambBot = v3add(ambBot, v3scale([0.03, 0.022, 0.014], nightF * cover));
   ambTop = v3add(ambTop, v3scale(moonLight, 0.3));
   ambTop = v3scale(ambTop, 1 - 0.45 * c.dark);
@@ -773,9 +778,7 @@ function buildSkyTarget(o) {
   var snowGround = Math.max(c.snow, o.tempC !== undefined && o.tempC < -1 && cover > 0.6 ? 0.4 : 0);
   if (snowGround) ridge = v3mix(ridge, v3mix(SNOW_NIGHT, SNOW_DAY, dayF), 0.65 * snowGround);
 
-  // Phase angle in radians for lunar disc shading; mirrored in the southern hemisphere.
   var phaseAngle = ill.phase * 2 * Math.PI;
-  // Bright limb relative to the observer's local vertical, not the compressed sky camera.
   var md = lunar || moonCoords(astroDays(o.t));
   var H = lunar ? lunar.H : siderealTime(astroDays(o.t), -o.lon * RAD) - md.ra;
   var pa = Math.atan2(Math.sin(H), Math.tan(o.lat * RAD) * Math.cos(md.dec) - Math.sin(md.dec) * Math.cos(H));
@@ -785,8 +788,6 @@ function buildSkyTarget(o) {
   var windMs = (o.windMs || 0) + c.wind * 9;
   var toward = (o.bearing === undefined ? 270 : o.bearing + 180) * RAD;
   var rel = wrapPi(toward - frame.yaw);
-  // Enforce a minimum lateral wind component so cloud drift remains visible across
-  // the viewport even when wind blows directly toward or away from the camera.
   var side = Math.sin(rel);
   side = (side < 0 ? -1 : 1) * Math.max(Math.abs(side), 0.6);
   var ahead = Math.cos(rel);
@@ -794,6 +795,7 @@ function buildSkyTarget(o) {
   var windDir = [side / wl, ahead / wl];
 
   return {
+    ...starAxes(o.t, o.lat, o.lon, frame),
     sunDir: sunDir,
     moonDir: moonDir,
     lightDir: lightDir,
@@ -842,16 +844,9 @@ function buildSkyTarget(o) {
   };
 }
 
-// Target keys interpolated per frame by the card renderer.
-var SKY_VEC3 = ["sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
+var SKY_VEC3 = ["east", "north", "up", "framing", "sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
 var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonRadius", "moonPole", "moonLon", "moonLat", "discScale", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "haze", "exposure"];
 
-// Single-pass procedural sky fragment shader (WebGL 1 / GLSL ES 1.00).
-// Renders the atmospheric gradient, celestial bodies, raymarched volumetric clouds,
-// lightning, layered parallax terrain with aerial perspective, fog, and precipitation.
-// Raymarch sample counts (STEPS, LSTEPS) are injected as #define directives at compile time.
-// With CLOUD_TEX defined (cinema tier) the clouds come from the accumulated cloud pass in
-// 55-cinema.js instead of the inline raymarch, and light shafts are added on top.
 
 const SKY_VERT = `
 attribute vec2 aPos;
@@ -866,7 +861,6 @@ precision mediump float;
 #endif
 `;
 
-// Uniforms and helpers shared by the sky shader and the cinema cloud pass.
 const SKY_COMMON = `
 uniform vec2 uRes;
 uniform float uTime;
@@ -920,7 +914,6 @@ uniform float uFront;
 uniform vec2 uPar;
 uniform float uScenery;
 
-// Cloud slab altitude bounds [CB, CT] and maximum raymarch distance in world units.
 const float CB = 1.0;
 const float CT = 2.6;
 const float TMAX = 44.0;
@@ -938,8 +931,6 @@ float hash12(vec2 p) {
   return fract((p3.x + p3.y) * p3.z);
 }
 
-// Single-lookup 3D value noise using a 256x256 RG noise atlas where G stores R shifted
-// by (37, 17), encoding adjacent z-slices for hardware bilinear interpolation.
 float noise3(vec3 x) {
   vec3 p = floor(x);
   vec3 f = fract(x);
@@ -956,7 +947,6 @@ float noise1(float x) {
   return mix(hash11(i), hash11(i + 1.0), f);
 }
 
-// 5-octave 1D fBM normalized to [0, 1]; ridged blends between rolling hills and sharp peaks.
 float terrain(float x, float ridged) {
   float s = 0.0;
   float a = 0.5;
@@ -971,37 +961,26 @@ float terrain(float x, float ridged) {
   return s / 0.96875;
 }
 
-// Guarded 2D normalization that avoids NaN on degenerate zero-length horizontal projections.
 vec2 safeNorm2(vec2 v) {
   float l = length(v);
   return l > 1e-5 ? v / l : vec2(0.0, 1.0);
 }
 
-// Henyey-Greenstein phase function for forward and backward cloud scattering.
 float hg(float mu, float g) {
   float g2 = g * g;
   float denom = max(1.0 + g2 - 2.0 * g * clamp(mu, -1.0, 1.0), 1e-4);
   return (1.0 - g2) / (denom * sqrt(denom));
 }
 
-// Exponential shoulder compressor above 0.8 linear to prevent harsh highlight clipping.
 vec3 softClip(vec3 c) {
   vec3 hi = 1.0 - 0.2 * exp(-(c - 0.8) / 0.2);
   return mix(c, hi, step(0.8, c));
 }
 
-// Sky dome
 
-// Evaluates background sky radiance. Setting sharp = 0 omits the tight solar corona
-// so horizon samples reused for haze and fog do not stretch into a vertical glare band.
-// Single-scattering approximation: exponential atmosphere, Rayleigh and
-// Henyey-Greenstein Mie phase functions, ozone extinction. Distances in km.
-// A bounded analytic optical depth is used instead of nested ray marching.
 float atmosphereMass(float y, float H) {
   float r = 6360.0 + uObserverKm;
   float t = max(y,0.0);
-  // Granice dla atmosfery wykładniczej: 8/pi przy horyzoncie,
-  // 4 dla dużych kątów. Współczynnik 0.8 jest empiryczny.
   float h = H/r;
   float k = 4.0 - 1.45352091/(1.0 + 0.8*t*inversesqrt(h));
   return 2.0/(sqrt(t*t+k*h)+t);
@@ -1013,7 +992,6 @@ vec3 physicalAtmosphere(vec3 rd) {
   vec3 betaR=vec3(0.0058,0.0135,0.0331)*8.0*uPressureRatio;
   vec3 betaM=vec3(0.0040,0.0040,0.0040)*1.2*uAerosol;
   vec3 betaO=vec3(0.00065,0.00188,0.000085)*15.0;
-  // uPressureRatio uwzględnia już wysokość obserwatora.
   float ar=atmosphereMass(y,8.0);
   float am=atmosphereMass(y,1.2)*exp(-uObserverKm/1.2);
   float sr=atmosphereMass(max(sy,0.0),8.0);
@@ -1025,7 +1003,6 @@ vec3 physicalAtmosphere(vec3 rd) {
   float pm=0.0795775*(1.0-g*g)/pow(max(0.01,1.0+g*g-2.0*g*mu),1.5);
   vec3 scatter=(betaR*ar*pr+betaM*am*pm)/max(tau,vec3(0.00001));
   vec3 light=14.0*sunT*(1.0-exp(-tau))*scatter;
-  // Approximate Earth shadow / twilight; retain existing night palette.
   float day=smoothstep(-0.19,0.04,sy);
   float offsetSun=(sy+0.07)/0.12;
   float twilight=exp(-offsetSun*offsetSun);
@@ -1064,6 +1041,41 @@ const SKY_FRAG =
   SKY_PRECISION +
   SKY_COMMON +
   `
+uniform sampler2D uStars;
+uniform vec3 uEast, uNorth, uUp, uFraming;
+
+vec3 catalogSky(float az, float hh) {
+  float rel=az/uFraming.y;
+  float a=rel+uFraming.x;
+  float h=atan(hh)/uFraming.z;
+  vec3 eq=normalize(cos(h)*(sin(a)*uEast+cos(a)*uNorth)+sin(h)*uUp);
+  vec2 uv=vec2(atan(eq.y,eq.x)/6.2831853,0.5+asin(clamp(eq.z,-1.0,1.0))/3.14159265);
+  vec4 entry=texture2D(uStars,uv);
+  vec3 stars=vec3(0.0);
+  if (entry.b>0.0) {
+    vec2 grid=vec2(1024.0,512.0);
+    vec2 pos=(floor(uv*grid)+0.5+(entry.rg*255.0-128.0)/16.0)/grid;
+    float ra=pos.x*6.2831853, dec=(pos.y-0.5)*3.14159265;
+    vec3 star=vec3(cos(ra)*cos(dec),sin(ra)*cos(dec),sin(dec));
+    float e=dot(star,uEast), n=dot(star,uNorth);
+    float da=atan(e*cos(a)-n*sin(a),e*sin(a)+n*cos(a));
+    float alt=atan(dot(star,uUp),length(vec2(e,n)));
+    vec2 px=uRes*vec2(da*uFraming.y/uHfov,(tan(alt*uFraming.z)-hh)/(uHMax-uHMin));
+    float radius=0.46+0.56*entry.b;
+    vec3 color=mix(vec3(.64,.8,1.0),vec3(1.,.61,.3),entry.a);
+    stars=color*(.075+entry.b*entry.b)*exp(-dot(px,px)/(2.0*radius*radius));
+  }
+  float b=dot(eq,vec3(-0.86766615,-0.19807637,0.45598378));
+  float core=max(0.0,dot(eq,vec3(-0.05487556,-0.87343709,-0.48383502)));
+  float dust=noise3(eq*13.0)+0.4*noise3(eq*47.0);
+  float lane=b+0.038*(dust-0.7);
+  float band=exp(-38.0*b*b)*(0.35+dust)*(1.0-0.72*exp(-780.0*lane*lane));
+  vec3 galaxy=band*(vec3(.003,.0036,.005)+vec3(.016,.012,.008)*pow(core,9.0));
+  float moon=uMoonVis*uMoonFrac;
+  return (stars*(1.0-0.45*moon)+galaxy*(1.0-0.9*moon))
+      *smoothstep(0.0,0.18,h)*(1.0-smoothstep(3.12,3.141593,abs(rel)));
+}
+
 vec3 starField(float az, float hh) {
   vec2 g = vec2(az, hh) * 62.0;
   vec2 id = floor(g);
@@ -1088,19 +1100,14 @@ vec3 milkyWay(float az, float hh) {
   return vec3(0.75, 0.8, 1.0) * band * smoothstep(0.35, 0.8, n) * 0.022;
 }
 
-// Screen-space circular lunar disc: avoids stretching caused by the compressed sky projection.
-// Screen-space lunar sphere with stable antialiasing and procedural maria/craters.
 float discRadius(float angularRadius) {
-  // Skala styczna w środku pola przy horyzoncie, wspólna dla obu tarcz.
   return mix(0.024, uDiscScale*tan(angularRadius)/(uHMax-uHMin), uPhysical);
 }
 
-// LOLA: długość ±112,5°, północ w pierwszym wierszu, jednostka 48 m.
 float lunarHeight(vec2 uv) {
   return texture2D(uNoise, clamp(uv, 0.001954, 0.998046)).a * 12.24;
 }
 
-// Przekrój w stronę Słońca. Odległości i różnice wysokości w km.
 vec2 lunarTerrain(vec2 uv, vec2 tangent, float mu, float cosLat) {
   float base = lunarHeight(uv);
   float horizontal = length(tangent);
@@ -1136,7 +1143,6 @@ vec4 moonDisc(vec2 uv) {
   float z = sqrt(max(1.0-d*d,0.0));
   vec3 n = vec3(q,z);
   float phaseZ = clamp(2.0*uMoonFrac-1.0,-1.0,1.0);
-  // North-up phase display, independent of the stylized/compressed sky camera.
   vec2 orient = vec2(cos(uMoonLightAngle),sin(uMoonLightAngle));
   vec3 L=vec3(orient*sqrt(max(0.0,1.0-phaseZ*phaseZ)),phaseZ);
   float incidence=dot(n,L);
@@ -1145,7 +1151,6 @@ vec4 moonDisc(vec2 uv) {
   float fine=noise3(vec3(q*17.0,11.0));
   float albedo=mix(0.38,0.83,smoothstep(0.32,0.66,maria))*(0.88+0.12*fine);
   if (uPhysical > 0.0) {
-    // Wschód selenograficzny po prawej, północ mapy w pierwszym wierszu.
     vec2 north = vec2(-sin(uMoonPole), cos(uMoonPole));
     float east = dot(q, vec2(north.y, -north.x));
     float up = dot(q, north);
@@ -1153,7 +1158,6 @@ vec4 moonDisc(vec2 uv) {
     float lat = asin(clamp(z*sin(uMoonLat) + up*cos(uMoonLat), -1.0, 1.0));
     float lon = uMoonLon + atan(east, forward + 0.000001);
     vec2 mapUV = vec2(0.5 + lon/6.2831853, clamp(0.5-lat/3.14159265, 0.00390625, 0.99609375)*0.5);
-    // Ten sam obrót i libracja dla kierunku światła oraz punktu na mapie.
     float le = dot(L.xy, vec2(north.y,-north.x));
     float lu = dot(L.xy, north);
     float lf = L.z*cos(uMoonLat)-lu*sin(uMoonLat);
@@ -1171,14 +1175,11 @@ vec4 moonDisc(vec2 uv) {
   }
   float relief=0.66+0.34*sqrt(max(incidence,0.0));
   float edge=1.0-smoothstep(1.0-aa,1.0+aa,d);
-  // Only the lit limb adds reflected sunlight. Atmospheric scattering remains visible
-  // across the unlit hemisphere, especially during daytime and twilight.
   float earthshine = 0.012 * (1.0-uMoonDaylight) * (1.0-uMoonFrac);
   return vec4(vec3(0.94,0.92,0.87)*albedo*(relief*lit+earthshine),edge);
 }
 
 #ifndef CLOUD_TEX
-// Volumetric clouds
 
 float cloudField(vec3 q) {
   return noise3(q) * 0.52 + noise3(q * 2.07 + vec3(3.1, 1.7, 8.3)) * 0.3 + noise3(q * 4.33 + vec3(7.2, 4.1, 2.9)) * 0.18;
@@ -1215,8 +1216,6 @@ float lightDepth(vec3 p) {
   return od * 4.35 / float(LSTEPS) + slab;
 }
 
-// Raymarches the horizontal cloud slab with dual-lobe Henyey-Greenstein scattering,
-// Beer-Lambert + powder attenuation, and per-pixel jitter to suppress banding.
 vec4 clouds(vec3 rd, float jit, float az, out float dist) {
   dist = TMAX;
   if (rd.y < 0.012 || uCover < 0.01) return vec4(0.0);
@@ -1258,9 +1257,6 @@ vec4 clouds(vec3 rd, float jit, float az, out float dist) {
 #else
 uniform sampler2D uClouds;
 
-// Crepuscular rays (screen-space radial light shafts). Marches from each pixel toward
-// the sun over the accumulated cloud alpha: sunlit air crossing broken cloud gaps adds
-// warm forward scatter, while completely clear or fully sealed skies stay unaffected.
 vec3 shafts(vec2 uv, vec3 rd, float jit, float cover, float hh) {
   if (uSunVis < 0.001 || uCover < 0.12 || hh < uFront - 0.05) return vec3(0.0);
   float azS = atan(uSunDir.x, uSunDir.z);
@@ -1285,7 +1281,6 @@ vec3 shafts(vec2 uv, vec3 rd, float jit, float cover, float hh) {
     p += stepv;
   }
   open = clamp(open / wsum, 0.0, 1.0);
-  // Require both cloud presence and sunlit gaps so clear skies stay unchanged.
   float breaks = smoothstep(0.12, 0.38, uCover) * (1.0 - smoothstep(0.88, 0.99, uCover));
   float beam = open > 0.001 ? pow(open, 2.2) * smoothstep(0.12, 0.65, open) : 0.0;
   float k = 0.42 * (0.45 + 1.05 * uSunset + 0.5 * uHaze + 0.35 * uFog) * uSunVis * frame * breaks;
@@ -1293,7 +1288,6 @@ vec3 shafts(vec2 uv, vec3 rd, float jit, float cover, float hh) {
 }
 #endif
 
-// Terrain silhouettes (uScenery: 0 = none, 1 = mountains, 2 = hills)
 
 float crest0(float x) {
   if (uScenery < 1.5) return 0.035 + 0.2 * (terrain(x * 1.3 + 3.0, 0.7) - 0.45);
@@ -1323,7 +1317,6 @@ vec3 ridgeColor(float c, float hh, float haze, vec3 hz, vec3 rd, float pxh) {
   return col + uGlow * rim * 0.6;
 }
 
-// Screen-space precipitation layers
 
 float rainLayer(vec2 p, float scale, float speed, float amount, float px, float seed, float width) {
   p.x += p.y * uSlant;
@@ -1361,30 +1354,33 @@ void main() {
   float hh = mix(uHMin, uHMax, uv.y) + uPar.y * 0.012;
   vec3 rd = normalize(vec3(sin(az), hh, cos(az)));
   float pxh = (uHMax - uHMin) / uRes.y;
-  // Interleaved gradient noise (Jimenez 2014) offsets the initial raymarch step per pixel.
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 
   vec3 col = skyColor(rd, 1.0);
   vec3 hz = skyColor(normalize(vec3(rd.x, 0.03, rd.z)), 0.0);
 
+  vec4 lunarDisc = vec4(0.0);
+  if (uMoonVis > 0.001) lunarDisc = moonDisc(uv);
   if (uNight > 0.001 && hh > -0.05) {
     float above = smoothstep(-0.02, 0.12, hh);
-    col += (starField(az, hh) + milkyWay(az, hh) * (1.0-uPhysical)) * uNight * above;
+    vec3 field = vec3(0.0);
+    if (uPhysical < 1.0) field = starField(az, hh) + milkyWay(az, hh);
+    if (uPhysical > 0.0) {
+      float mask = lunarDisc.a;
+      field = mix(field, catalogSky(az, hh)*(1.0-mask), uPhysical);
+    }
+    col += field * uNight * above;
   }
   if (uMoonVis > 0.001) {
-    vec4 moon = moonDisc(uv);
+    vec4 moon = lunarDisc;
     float airmass = 1.0 / max(uMoonDir.y, 0.12);
     float transmission = exp(-0.09 * airmass);
     float contrast = mix(0.90, 0.48, uMoonDaylight);
     vec3 tint = mix(vec3(1.0,0.72,0.48),vec3(0.96,0.98,1.0),smoothstep(0.0,0.55,uMoonDir.y));
-    // At night a faint occultation hides stars behind the disc; in daylight the
-    // atmospheric foreground dominates and the unlit limb blends into the sky.
     col *= 1.0 - moon.a * uMoonVis * 0.55 * (1.0-uMoonDaylight);
     col += moon.rgb * tint * moon.a * uMoonVis * transmission * contrast;
   }
   if (uSunVis > 0.001) {
-    // Project the centre using the same camera as the sky; draw a circular
-    // disc in pixel space, independent of the camera's angular compression.
     vec3 sd = normalize(uSunDir);
     float sa = atan(sd.x,sd.z);
     float sh = sd.y / max(length(sd.xz),0.0001);
@@ -1396,7 +1392,6 @@ void main() {
     float aa = max(0.015,0.65/(radius*uRes.y));
     float disc = (1.0-smoothstep(1.0-aa,1.0+aa,d))*step(0.0,sd.z);
     float limb = 0.65+0.35*sqrt(max(1.0-d*d,0.0));
-    // Approximate atmospheric extinction and wavelength-dependent scattering.
     float elevation = max(sd.y,0.015);
     float airMass = min(20.0,1.0/elevation);
     vec3 transmittance = exp(-vec3(0.035,0.075,0.15)*airMass);
@@ -1405,8 +1400,6 @@ void main() {
   }
 
 #ifdef CLOUD_TEX
-  // Cinema: clouds arrive shaded and hazed from the cloud pass. Lightning lights them
-  // here, so the accumulated layer stays steady while the flash stays instant.
   vec4 cl = texture2D(uClouds, uv) * smoothstep(0.0,0.06,uCover);
   cl.rgb += vec3(0.8, 0.85, 1.0) * uFlash * exp(-abs(az - uFlashAz) * 3.2) * 0.8 * cl.a;
   col = col * (1.0 - cl.a) + cl.rgb;
@@ -1414,7 +1407,6 @@ void main() {
 #else
   float dist;
   vec4 cl = clouds(rd, jit, az, dist);
-  // Blend distant clouds into the horizon color via exponential aerial perspective.
   cl.rgb = mix(cl.rgb, hz * cl.a, (1.0 - exp(-dist * 0.035)) * 0.85);
   col = col * (1.0 - cl.a) + cl.rgb;
 #endif
@@ -1439,7 +1431,6 @@ void main() {
     cf = crestFront(azB + uPar.x * 0.09);
   }
   if (uScenery > 0.5) {
-    // Foreground meadow silhouette with directional solar rim lighting along the crest.
     vec3 g = mix(uRidge * 0.72, hz, 0.08 + uFog * 0.3 + uRain * 0.08);
     g *= 0.8 + 0.2 * smoothstep(uHMin, cf, hh);
     vec2 ga = safeNorm2(rd.xz);
@@ -1484,7 +1475,6 @@ void main() {
     col = mix(col, gc, clamp(g, 0.0, 1.0) * 0.85);
   }
 
-  // Exposure, soft highlight roll-off, gamma encoding, and 8-bit dithering to reduce banding.
   col *= uExposure;
   col = softClip(max(col, vec3(0.0)));
   col = pow(col, vec3(1.0 / 2.2));
@@ -1493,21 +1483,12 @@ void main() {
 }
 `;
 
-// Cinema quality tier (WebGL 2 / GLSL ES 3.00).
-// Renders clouds in a dedicated reduced-resolution pass into a ping-pong RGBA16F history
-// buffer with temporal reprojection for wind drift and pointer parallax. Shapes come
-// from tileable 3D Perlin-Worley and Worley volumes baked once on the GPU; shading
-// combines multi-lobe Henyey-Greenstein scattering, 3-octave multiple scattering,
-// backlit silver lining, and height-aware ambient occlusion. The composite pass
-// (CLOUD_TEX in 50-shader.js) layers the clouds and evaluates crepuscular rays.
-// References: Schneider & Vos (GPU Pro 7), Hillaire (Frostbite 2016), Wrenninge (2013).
 
 const SKY_VERT3 = `#version 300 es
 in vec2 aPos;
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
 `;
 
-// Compatibility preamble allowing GLSL ES 1.00 SKY_COMMON to compile under ES 3.00.
 const CLOUD_HEAD = `
 precision highp float;
 precision highp sampler3D;
@@ -1525,11 +1506,8 @@ uniform vec2 uJitter;
 uniform float uFrame;
 out vec4 outColor;
 
-// Noise tilings per world unit; chosen so the 4096-unit wind offset wraps on an exact
-// integer tile count (1000 shape tiles, 8000 detail tiles) with zero seam pops.
 const float SHAPE = 0.10986328125;
 const float DETAIL = 0.87890625;
-// Converts legacy wind offsets (in 0.45x noise space) back into world units.
 const float WIND_K = 2.2222222;
 const float SIG = 12.0;
 const float GAIN = 0.96;
@@ -1538,8 +1516,6 @@ float remap(float v, float a, float b, float c, float d) {
   return c + (v - a) / max(b - a, 1e-4) * (d - c);
 }
 
-// Mesoscale coverage map forming distinct cloud banks and clear-sky corridors.
-// Frequencies align with the 4096-unit wind wrap (1024 and 2048 atlas texels).
 float weather(vec3 p) {
   vec2 w = p.xz * 0.45 + uWind;
   return noise3(vec3(w * 0.25, 1.7)) * 0.65 + noise3(vec3(w * 0.5 + 7.0, 4.2)) * 0.35;
@@ -1548,16 +1524,12 @@ float weather(vec3 p) {
 float coverage(vec3 p) {
   float c = clamp(uCover, 0.0, 1.0);
   float wm = clamp((weather(p) - 0.5) * 1.9, -0.5, 0.5);
-  // Broken skies vary the most. Above about 0.8 the deck closes and only its thickness
-  // varies, so cloudy, rainy and stormy skies read as overcast, as in the other tiers.
   float m = max(4.0 * c * (1.0 - c), 0.0);
   float broken = m > 0.0001 ? pow(m, 0.85) : 0.0;
   float spread = mix(0.15, 0.9, broken) * (1.0 - 0.75 * smoothstep(0.62, 0.9, c));
   return clamp(c + wm * spread, 0.0, 1.0);
 }
 
-// Base cumulus field: Perlin-Worley carved by low-frequency Worley and shaped by a vertical
-// profile (flat condensation bases, billowy tops that grow taller with cover and storms).
 float shape(vec3 p, float cov, out float h, out vec3 q) {
   h = (p.y - CB) / (CT - CB);
   q = vec3(0.0);
@@ -1571,15 +1543,12 @@ float shape(vec3 p, float cov, out float h, out vec3 q) {
   float prof = smoothstep(0.0, 0.11, h) * (1.0 - smoothstep(top * 0.55, top, h));
   float thr = mix(0.52, 0.06, cov > 0.0001 ? pow(cov, 0.85) : 0.0);
   float d = max(remap(base * prof, thr, 1.0, 0.0, 1.0), 0.0);
-  // Overcast: a stratus deck fills the gaps between cells, thicker where the cells are.
-  // It follows the sky's overall cover, so broken and windy skies keep their gaps.
   float deck = smoothstep(0.72, 0.9, uCover) * smoothstep(0.6, 0.85, cov);
   float sprof = smoothstep(0.0, 0.06, h) * (1.0 - smoothstep(0.3, 0.7, h));
   d = max(d, deck * sprof * (0.24 + 0.36 * base));
   return d * smoothstep(0.02, 0.26, cov);
 }
 
-// High-frequency erosion: soft wisps near bases, cauliflower billow domes along upper edges.
 float erode(float d, vec3 q, float h, float lod) {
   vec3 dq = q * (DETAIL / SHAPE) + vec3(uTime * 0.005, uTime * 0.009, 0.0);
   float hf = dot(textureLod(uDetail, dq, lod).rgb, vec3(0.625, 0.25, 0.125));
@@ -1587,8 +1556,6 @@ float erode(float d, vec3 q, float h, float lod) {
   return max(remap(d, m * 0.3, 1.0, 0.0, 1.0), 0.0);
 }
 
-// Sunward optical depth: geometric march through the shape volume plus large-scale deck
-// extinction for thick overcast and storm canopies beyond the local march radius.
 float lightDepth(vec3 p, float cov) {
   float od = 0.0;
   float s = 0.07;
@@ -1605,8 +1572,6 @@ float lightDepth(vec3 p, float cov) {
   return od * (SIG * (1.0 + 0.45 * uDark)) + deck;
 }
 
-// Multi-lobe phase function combining isotropic fill, broad forward scatter, a sharp
-// forward silver-lining peak, and gentle back-scatter. c < 1 softens higher octaves.
 float phase(float mu, float c) {
   return 0.2 + 0.8 * (0.54 * hg(mu, 0.6 * c) + 0.22 * hg(mu, 0.87 * c) + 0.24 * hg(mu, -0.25 * c));
 }
@@ -1620,7 +1585,6 @@ void main() {
   float az = (uv.x - 0.5) * uHfov + uPar.x * 0.015;
   float hh = mix(uHMin, uHMax, uv.y) + uPar.y * 0.012;
   vec3 rd = normalize(vec3(sin(az), hh, cos(az)));
-  // Interleaved gradient noise advanced by the golden ratio conjugate each frame.
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uFrame * 0.618034);
 
   vec4 cur = vec4(0.0);
@@ -1636,9 +1600,6 @@ void main() {
     float p0 = phase(mu, 1.0);
     float p1 = phase(mu, 0.45);
     float p2 = phase(mu, 0.15);
-    // Light diffused through thick cloud: two-stream transmission falls off as 1 / depth,
-    // not exponentially. Weighted up as the sky closes, so overcast stays a bright grey
-    // with a lighter patch toward the sun, while cumulus keep their contrast.
     float pd = phase(mu, 0.3) * (0.12 + 0.3 * smoothstep(0.6, 0.95, uCover));
     float px = uHfov / uRes.x;
     float T = 1.0;
@@ -1659,16 +1620,11 @@ void main() {
       if (d > 0.001) {
         float sig = d * SIG * (1.0 + 0.55 * uDark);
         float od = lightDepth(p, cov);
-        // 3-octave multiple scattering (Hillaire 2016: each octave halves extinction and
-        // weight), so shaded cores and bases stay darker than sunlit edges and tops.
         float ms = exp(-od) * p0 + 0.5 * exp(-od * 0.5) * p1 + 0.25 * exp(-od * 0.25) * p2;
-        // Powder darkening applies on front-lit edges while releasing backlit silver linings.
         float powder = mix(1.0 - 0.55 * exp(-sig * 0.45), 1.0, smoothstep(0.15, 0.8, mu));
-        // Vertical and optical ambient occlusion keeps overcast and storm bases sculpted.
         float ao = mix(0.42, 1.0, smoothstep(0.0, 0.85, h)) * (0.55 + 0.45 * exp(-od * 0.25));
         vec3 amb = mix(uAmbBot * (0.45 + 0.4 * ao), uAmbTop * (0.75 + 0.25 * ao), smoothstep(0.0, 0.9, h));
         vec3 S = uLightCol * (ms * powder * GAIN + pd / (1.0 + 0.11 * od)) + amb;
-        // Per-sample exponential aerial perspective matching the standard tiers.
         S = mix(S, hz, (1.0 - exp(-t * 0.035)) * 0.85);
         float a = T * (1.0 - exp(-sig * dt));
         acc += a * S;
@@ -1682,7 +1638,6 @@ void main() {
     if (wz > 0.001) depth = dz / wz;
   }
 
-  // Reproject from the unjittered pixel ray so temporal history never wobbles with uJitter.
   vec3 P = rd0 * depth;
   P.xz += uWindDelta * WIND_K;
   float azP = atan(P.x, P.z);
@@ -1695,16 +1650,12 @@ void main() {
   vec4 outC = cur;
   if (w > 0.001) {
     vec4 hist = texture(uHistory, prev);
-    // Reject corrupted history samples (NaN/Inf) so an artifact can never persist across frames.
     if (!any(isnan(hist)) && !any(isinf(hist))) outC = mix(cur, hist, w);
   }
   outColor = outC;
 }
 `;
 
-// Precomputes tileable 3D noise textures one z-slice per draw.
-// uKind 0 (shape, RGBA 128^3): Perlin-Worley base in R; Worley fBm at 4, 8, 16 cells in GBA.
-// uKind 1 (detail, RGB 64^3, mipmapped): Worley fBm at 2, 4, 8 cells in RGB.
 const NOISE_BAKE = `#version 300 es
 precision highp float;
 uniform float uZ;
@@ -1712,7 +1663,6 @@ uniform float uKind;
 uniform float uSize;
 out vec4 outColor;
 
-// pcg3d integer hash (Jarzynski & Olano, 2020).
 vec3 hash33(vec3 c, float seed) {
   uint s = uint(seed);
   uvec3 v = uvec3(ivec3(c)) + uvec3(s * 7919u, s * 104729u, s * 1299709u);
@@ -1797,21 +1747,15 @@ void main() {
 }
 `;
 
-// WebGL host for the procedural sky shader.
-// Renders a full-screen triangle at a scaled internal resolution and relies on compositor
-// upscaling to keep fill-rate cost low. Cinema quality switches to WebGL 2, accumulating a
-// reduced-resolution volumetric cloud pass in an RGBA16F history buffer before compositing.
 
 const QUALITY = {
   lite: { scale: 0.25, steps: 12, light: 1, fps: 15 },
   low: { scale: 0.34, steps: 16, light: 2, fps: 24 },
   medium: { scale: 0.5, steps: 26, light: 3, fps: 30 },
   high: { scale: 0.72, steps: 40, light: 4, fps: 60 },
-  // cloud: cloud pass pixels per CSS pixel, whatever the screen density, up to maxCloudPx.
   cinema: { scale: 1, steps: 48, light: 5, fps: 30, dpr: 1.5, cloud: 0.75, maxCloudPx: 520000 },
 };
 
-// Temporal blend factor for cinema cloud history (0.86 corresponds to ~7-frame exponential decay).
 const CLOUD_HISTORY = 0.86;
 
 function halton(i, base) {
@@ -1825,8 +1769,6 @@ function halton(i, base) {
   return r;
 }
 
-// NASA/GSFC LROC i LOLA. Dekodowanie raz przed rejestracją karty HA.
-// Testy efemeryd w Node nie tworzą kontekstu graficznego.
 async function decodeLunarAtlas() {
   const bytes = Uint8Array.from(atob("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"), c => c.charCodeAt(0));
   const bitmap = await createImageBitmap(new Blob([bytes], {type: "image/webp"}));
@@ -1841,8 +1783,6 @@ async function decodeLunarAtlas() {
 const lunarAtlas = typeof document === "undefined" ? null : await decodeLunarAtlas();
 
 class SkyRenderer {
-  // Request WebGL 2 via options.webgl2 for cinema mode. Because a canvas locks in its
-  // first context type permanently, the card selects this option before construction.
   constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.wantGL2 = !!options.webgl2;
@@ -1892,8 +1832,6 @@ class SkyRenderer {
       }
       return null;
     };
-    // Probe for hardware acceleration first. When only a software renderer is available
-    // (e.g. VMs or unaccelerated kiosks), fall back to a regular context and still-frame mode.
     let gl = open({ failIfMajorPerformanceCaveat: true });
     this.software = !gl;
     if (!gl) gl = open({});
@@ -1908,7 +1846,6 @@ class SkyRenderer {
     }
     this.gl = gl;
     this.gl2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
-    // Cinema renders its history in RGBA16F, which needs a float/half-float color buffer extension.
     this.cinemaOK = this.gl2 && !this.software && !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
     this.program = null;
     this.cloud = null;
@@ -1922,10 +1859,9 @@ class SkyRenderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     this.texture = this._noiseTexture(gl);
+    this.stars = starTexture(gl);
   }
 
-  // Packs two z-shifted copies of deterministic 256x256 noise into R and G so the
-  // fragment shader can evaluate 3D value noise in a single bilinear lookup.
   _noiseTexture(gl) {
     const size = 256;
     const rnd = mulberry32(20261215);
@@ -1953,7 +1889,6 @@ class SkyRenderer {
     return tex;
   }
 
-  // Cinema falls back to high when the context cannot run it; `quality` holds the tier in use.
   setQuality(name) {
     if (this.failed) return;
     this.requested = name;
@@ -2042,8 +1977,6 @@ class SkyRenderer {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   }
 
-  // Bakes tileable 3D shape (128^3 RGBA8) and detail (64^3 mipmapped RGBA8) volumes once
-  // per WebGL 2 context (~9 MB VRAM total), rendering one z-slice per draw call.
   _bakeNoise() {
     if (this.shapeTex) return true;
     const gl = this.gl;
@@ -2091,7 +2024,6 @@ class SkyRenderer {
     return true;
   }
 
-  // Allocates ping-pong RGBA16F history targets at cloud pass resolution.
   _sizeClouds(w, h) {
     if (this.hist && this.histW === w && this.histH === h) return true;
     const gl = this.gl;
@@ -2108,7 +2040,6 @@ class SkyRenderer {
     };
     this.hist = [make(), make()];
     this.fbo = gl.createFramebuffer();
-    // Explicitly zero both RGBA16F ping-pong targets to prevent driver-dependent garbage.
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
@@ -2179,15 +2110,11 @@ class SkyRenderer {
     f1("uScenery", v.scenery);
   }
 
-  // Cinema cloud pass. Static snapshots (v.snap) average eight Halton-jittered passes for
-  // clean noise-free output; animation accumulates one reprojected pass per frame and
-  // lowers history weight automatically while scrubbing or transitioning weather states.
   _drawClouds(s, v, w, h) {
     const gl = this.gl;
     const q = QUALITY[this.quality];
     let cw = Math.max(1, Math.round((this.cssW || w) * q.cloud));
     let ch = Math.max(1, Math.round((this.cssH || h) * q.cloud));
-    // Cap offscreen cloud pixel count so large kiosk displays stay smooth at 30 FPS.
     if (q.maxCloudPx && cw * ch > q.maxCloudPx) {
       const k = Math.sqrt(q.maxCloudPx / (cw * ch));
       cw = Math.max(1, Math.round(cw * k));
@@ -2209,7 +2136,6 @@ class SkyRenderer {
     const wrap = (d) => (d > 2048 ? d - 4096 : d < -2048 ? d + 4096 : d);
     const dw = fresh ? [0, 0] : [wrap(v.wind[0] - this._prevWind[0]), wrap(v.wind[1] - this._prevWind[1])];
     const pp = fresh ? v.par : this._prevPar;
-    // Detect rapid sky transitions (scrubbing or condition swaps) to suppress temporal ghosting.
     let histWeight = CLOUD_HISTORY;
     if (!fresh && this._prevSky) {
       const delta =
@@ -2244,8 +2170,6 @@ class SkyRenderer {
       gl.bindTexture(gl.TEXTURE_2D, src);
       this._frameNo = (this._frameNo + 1) % 4096;
       const k = (this._frameNo % 16) + 1;
-      // Apply Halton sub-pixel XY jitter only on multi-pass static snapshots; live animation
-      // uses ray-depth golden-ratio jitter so screen-space cloud edges never wobble.
       const jx = v.snap ? halton(k, 2) - 0.5 : 0;
       const jy = v.snap ? halton(k, 3) - 0.5 : 0;
       gl.uniform2f(u.uJitter, jx, jy);
@@ -2259,11 +2183,9 @@ class SkyRenderer {
     this._reset = false;
     this._prevPar = [v.par[0], v.par[1]];
     this._prevWind = [v.wind[0], v.wind[1]];
-    // altDeg is not interpolated per frame, so the sun altitude comes from sunDir.
     this._prevSky = { cover: s.cover, dark: s.dark, sunAlt: Math.asin(clamp(s.sunDir[1], -1, 1)) };
   }
 
-  // Uploads smoothed sky state `s` and per-frame view/animation state `v`, then renders.
   draw(s, v) {
     const gl = this.gl;
     if (this.failed || this.lost || !gl || !this.program || gl.isContextLost()) return;
@@ -2280,6 +2202,11 @@ class SkyRenderer {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     if (u.uNoise) gl.uniform1i(u.uNoise, 0);
+    if (u.uStars) {
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, this.stars);
+      gl.uniform1i(u.uStars, 4);
+    }
     if (this.cloud && u.uClouds) {
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_2D, this.hist[this.histIdx]);
@@ -2299,6 +2226,7 @@ class SkyRenderer {
       if (this.program) gl.deleteProgram(this.program);
       if (this.cloud) gl.deleteProgram(this.cloud.prog);
       if (this.texture) gl.deleteTexture(this.texture);
+      if (this.stars) gl.deleteTexture(this.stars);
       if (this.shapeTex) gl.deleteTexture(this.shapeTex);
       if (this.detailTex) gl.deleteTexture(this.detailTex);
       this._dropHistory();

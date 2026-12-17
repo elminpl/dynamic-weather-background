@@ -146,6 +146,7 @@ function viewDir(az, alt, frame) {
 // Input: { t, lat, lon, hfov, cond, cloud (0..100), precip (mm/h), windMs, bearing, tempC }
 function buildSkyTarget(o) {
   var frame = viewFrame(o.t, o.lat, o.hfov);
+  if (o.physical) frame.kEl = Math.max(frame.kEl, Math.atan(1.115)/(Math.PI/2));
   var sun = sunPosition(o.t, o.lat, o.lon);
   var lunar = o.physical ? physicalMoon(o.t, o.lat, o.lon, o.observerKm) : null;
   var moon = lunar || moonPosition(o.t, o.lat, o.lon);
@@ -241,6 +242,7 @@ function buildSkyTarget(o) {
   var windDir = [side / wl, ahead / wl];
 
   return {
+    ...starAxes(o.t, o.lat, o.lon, frame),
     sunDir: sunDir,
     moonDir: moonDir,
     lightDir: lightDir,
@@ -290,6 +292,6 @@ function buildSkyTarget(o) {
 }
 
 // Target keys interpolated per frame by the card renderer.
-var SKY_VEC3 = ["sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
+var SKY_VEC3 = ["east", "north", "up", "framing", "sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
 var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonRadius", "moonPole", "moonLon", "moonLat", "discScale", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "haze", "exposure"];
 

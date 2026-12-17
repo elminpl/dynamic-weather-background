@@ -54,6 +54,42 @@ const SKY_FRAG =
   SKY_PRECISION +
   SKY_COMMON +
   `
+uniform sampler2D uStars;
+uniform vec3 uEast, uNorth, uUp, uFraming;
+
+vec3 catalogSky(float az, float hh) {
+  float rel=az/uFraming.y;
+  float a=rel+uFraming.x;
+  float h=atan(hh)/uFraming.z;
+  vec3 eq=normalize(cos(h)*(sin(a)*uEast+cos(a)*uNorth)+sin(h)*uUp);
+  vec2 uv=vec2(atan(eq.y,eq.x)/6.2831853,0.5+asin(clamp(eq.z,-1.0,1.0))/3.14159265);
+  vec4 entry=texture2D(uStars,uv);
+  vec3 stars=vec3(0.0);
+  if (entry.b>0.0) {
+    vec2 grid=vec2(1024.0,512.0);
+    vec2 pos=(floor(uv*grid)+0.5+(entry.rg*255.0-128.0)/16.0)/grid;
+    float ra=pos.x*6.2831853, dec=(pos.y-0.5)*3.14159265;
+    vec3 star=vec3(cos(ra)*cos(dec),sin(ra)*cos(dec),sin(dec));
+    float e=dot(star,uEast), n=dot(star,uNorth);
+    float da=atan(e*cos(a)-n*sin(a),e*sin(a)+n*cos(a));
+    float alt=atan(dot(star,uUp),length(vec2(e,n)));
+    vec2 px=uRes*vec2(da*uFraming.y/uHfov,(tan(alt*uFraming.z)-hh)/(uHMax-uHMin));
+    float radius=0.46+0.56*entry.b;
+    vec3 color=mix(vec3(.64,.8,1.0),vec3(1.,.61,.3),entry.a);
+    stars=color*(.075+entry.b*entry.b)*exp(-dot(px,px)/(2.0*radius*radius));
+  }
+  // Biegun i centrum Galaktyki w ICRS. Pył i rozkład jasności są przybliżone.
+  float b=dot(eq,vec3(-0.86766615,-0.19807637,0.45598378));
+  float core=max(0.0,dot(eq,vec3(-0.05487556,-0.87343709,-0.48383502)));
+  float dust=noise3(eq*13.0)+0.4*noise3(eq*47.0);
+  float lane=b+0.038*(dust-0.7);
+  float band=exp(-38.0*b*b)*(0.35+dust)*(1.0-0.72*exp(-780.0*lane*lane));
+  vec3 galaxy=band*(vec3(.003,.0036,.005)+vec3(.016,.012,.008)*pow(core,9.0));
+  float moon=uMoonVis*uMoonFrac;
+  return (stars*(1.0-0.45*moon)+galaxy*(1.0-0.9*moon))
+      *smoothstep(0.0,0.18,h)*(1.0-smoothstep(3.12,3.141593,abs(rel)));
+}
+
 vec3 starField(float az, float hh) {
   vec2 g = vec2(az, hh) * 62.0;
   vec2 id = floor(g);
@@ -357,12 +393,20 @@ void main() {
   vec3 col = skyColor(rd, 1.0);
   vec3 hz = skyColor(normalize(vec3(rd.x, 0.03, rd.z)), 0.0);
 
+  vec4 lunarDisc = vec4(0.0);
+  if (uMoonVis > 0.001) lunarDisc = moonDisc(uv);
   if (uNight > 0.001 && hh > -0.05) {
     float above = smoothstep(-0.02, 0.12, hh);
-    col += (starField(az, hh) + milkyWay(az, hh) * (1.0-uPhysical)) * uNight * above;
+    vec3 field = vec3(0.0);
+    if (uPhysical < 1.0) field = starField(az, hh) + milkyWay(az, hh);
+    if (uPhysical > 0.0) {
+      float mask = lunarDisc.a;
+      field = mix(field, catalogSky(az, hh)*(1.0-mask), uPhysical);
+    }
+    col += field * uNight * above;
   }
   if (uMoonVis > 0.001) {
-    vec4 moon = moonDisc(uv);
+    vec4 moon = lunarDisc;
     float airmass = 1.0 / max(uMoonDir.y, 0.12);
     float transmission = exp(-0.09 * airmass);
     float contrast = mix(0.90, 0.48, uMoonDaylight);
