@@ -44,3 +44,7 @@ Uruchom `python3 scripts/test-disc.py`. Test zastępuje wyjście koloru maską K
 Uruchom `python3 scripts/test-moon.py` z ephem 4.2.1 oraz `python3 scripts/test-lroc.py`. Pierwszy test porównuje również 122 pary kątów libracji geocentrycznej. Drugi renderuje powiększoną pełnię przy zerowej libracji, sprawdza kontrast Mare Crisium względem wyżyn i obrót o 180°. Opcjonalny argument to ścieżka do kontrolnego PNG. Test obrotu sprawdza shader, nie weryfikuje absolutnego kąta osi na niebie.
 
 Test `python3 scripts/test-lroc.py pelnia.png kwadra.png` zapisuje dwa powiększone obrazy kontrolne i sprawdza widoczność Słońca w przekroju okolic Tycho przy niskim, wyższym i przeciwnym oświetleniu. Jest to test kierunku i zaniku cienia, bez porównania z obserwacją teleskopową.
+
+## Nocne niebo
+
+Uruchom `python3 scripts/test-stars.py zima.png lato.png` z PyEphem 4.2.1 i Playwright. Argumenty obrazów są opcjonalne. Test porównuje dziewięć gwiazd w czterech terminach dla trzech szerokości geograficznych z progiem 0,05° bez refrakcji. Sprawdza współrzędne przed rasteryzacją oraz różnicę obrazów. W Weather Lab wybierz Physical Sky, pogodną noc i skalę 1×. Porównaj lokalną północ 15 stycznia i 15 lipca, a potem zmień godzinę o dwie godziny.

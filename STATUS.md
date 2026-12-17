@@ -38,3 +38,7 @@ Wdrożono i odczytano SHA-256 aa1cc63830eac9b5af94c9b55e81a49bbaf37c283487870a0e
 ## Rzeźba terenu w Weather Lab
 
 Wdrożono moduł 122 566 B i potwierdzono odczytem HA SHA-256 f868285c3d41b7024b142d953520ee0d63e14225c759a4a35d8cde19db979fc8. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z abc01bc. Przeszły testy kierunku cienia w okolicy Tycho, obrotu mapy, maski tarczy, efemeryd, libracji, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Zachowano skróty Cielo. Pozostaje ocena na sprzęcie i weryfikacja wyglądu w HA. Dekodowanie atlasu wymaga obsługi WebP i createImageBitmap.
+
+## Gwiazdy HYG i Droga Mleczna
+
+Wdrożono 123 668 B i potwierdzono odczytem HA SHA-256 58381c8645620f6fa19654bb3b3be701235f9737831ee08fb90a01bda5f8d371. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z cb06631. Build pomija osobne linie komentarzy // po nagłówku, zachowuje MIT i atrybucję HYG. Maksymalne odchylenie w 108 porównaniach pozycji z PyEphem wyniosło 0,01271°. Obejrzano obrazy stycznia i lipca po korekcie kształtu gwiazd. Przeszły testy Księżyca, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Skróty Cielo bez zmian. Do sprawdzenia na urządzeniu pozostają czytelność słabych gwiazd i koszt GPU.
