@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+Eksperyment Physical Sky — odtwarzalny build z fragmentów JS/GLSL, testy WebGL i korekta rozpraszania Rayleigha oraz zmierzchu.
 ## 1.4.0 (2026-11-29)
 
 - Added optional dashboard-wide touchscreen swipe navigation, respecting visible tabs and protecting vertical scrolling and sliders.
