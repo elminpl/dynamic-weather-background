@@ -1,0 +1,58 @@
+"""Test lokalnego modułu HA w Chromium z programowym WebGL."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+source = (root / "experimental/ha-cielo-lab.js").read_text()
+errors = []
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path="/usr/bin/chromium",
+        args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    page = browser.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("request", lambda r: errors.append(r.url) if r.url.startswith("http") else None)
+    print(page.evaluate("""async source => {
+      const url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
+      const {SkyRenderer, buildSkyTarget} = await import(url);
+      const card = document.createElement('dwb-cielo-lab');
+      const conditions = Array.from(card.$('cond').options, o => o.value).slice(1);
+      if (conditions.length !== 15) throw Error('Lista pogody');
+      const hashes = {};
+      for (const webgl2 of [false,true]) {
+        const canvas = document.createElement('canvas');
+        const r = new SkyRenderer(canvas,{webgl2});
+        const gl = r.gl;
+        if (webgl2 && r.software) {
+          r.setQuality("cinema");
+          if (r.quality !== "high") throw Error("Fallback Cinema");
+          r.cinemaOK = !!gl.getExtension("EXT_color_buffer_float");
+        }
+        for (const tier of webgl2 ? ['cinema'] : ['lite','low','medium','high']) {
+          r.setQuality(tier);
+          r.resize(160,96);
+          const pixels = new Uint8Array(canvas.width*canvas.height*4);
+          for (const physical of [false,true]) {
+            for (const cond of conditions) {
+              const t = Date.UTC(2026,5,21,cond==='clear-night'?0:12);
+              const s = buildSkyTarget({t,lat:0,lon:0,hfov:1.8,physical,cond,windMs:0,bearing:270});
+              if (!Object.values(s).flat().every(Number.isFinite)) throw Error(JSON.stringify(s));
+              if (['sunny','clear-night'].includes(cond) && s.cover) throw Error(cond);
+              if (cond !== "partlycloudy" && !(tier==="medium" && cond==="clear-night")) continue;
+              r.draw(s,{time:0,wind:[0,0],flash:0,flashAz:0,bolt:0,boltSeed:0,
+                hfov:1.8,hMin:.015,hMax:1.115,front:-.1,par:[0,0],scenery:0,snap:true});
+              gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+              if (r.failed || !!r.gl2!==webgl2 || r.quality!==tier || gl.getError()
+                  || new Set(pixels).size<10) throw Error(tier+' '+r.quality);
+              hashes[tier+physical+cond] = pixels.reduce((h,x)=>Math.imul(h^x,16777619),2166136261);
+            }
+          }
+          if (hashes[tier+"truepartlycloudy"]===hashes[tier+"falsepartlycloudy"]) throw Error(tier);
+        }
+        r.dispose();
+      }
+      return hashes;
+    }""", source))
+    browser.close()
+if errors:
+    raise RuntimeError(errors)
