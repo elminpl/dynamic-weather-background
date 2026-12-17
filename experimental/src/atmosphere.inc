@@ -29,7 +29,11 @@ SOFTWARE.
 float atmosphereMass(float y, float H) {
   float r = 6360.0 + uObserverKm;
   float t = max(y,0.0);
-  return 2.0/(sqrt(t*t+2.0*H/r)+t);
+  // Granice dla atmosfery wykładniczej: 8/pi przy horyzoncie,
+  // 4 dla dużych kątów. Współczynnik 0.8 jest empiryczny.
+  float h = H/r;
+  float k = 4.0 - 1.45352091/(1.0 + 0.8*t*inversesqrt(h));
+  return 2.0/(sqrt(t*t+k*h)+t);
 }
 vec3 physicalAtmosphere(vec3 rd) {
   float y=max(rd.y,0.0);
