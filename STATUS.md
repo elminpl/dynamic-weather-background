@@ -26,3 +26,7 @@ Przeszły testy czasu, resetu, 15 stanów pogody, WebGL1/2 (SwiftShader, Cinema 
 ## Efemerydy Księżyca w Weather Lab
 
 Wdrożono i odczytano SHA-256 ea4f946166046309f06f75a707468d0db2dad017e92ed3cc84fee2f8b471ea8c. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js w f969cff. Maksymalne odchylenia w 366 próbkach od PyEphem wyniosły po zaokrągleniu 0,01604°, 35,54 km i 0,02445 punktu procentowego. Przeszły testy buildu, składni, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Zachowano wszystkie kontrolne skróty Cielo. Do sprawdzenia na urządzeniu pozostają orientacja tarczy i projekcja. Refrakcja i tekstura źródłowa są nadal w planie.
+
+## Refrakcja i projekcja w Weather Lab
+
+Wdrożono i odczytano SHA-256 ff4f1fcfb1966eec13eef70abd4e57ba91bf5dad1e72b4cac387d064bf78acb3. Powrót przez przywrócenie modułu inline z experimental/ha-cielo-lab.js z 19e5dfe. Dziewięć pomiarów maski dało różnicę osi do 1 px. Przeszły testy refrakcji, 366 porównań geometrycznych z PyEphem, 72 próbek atmosfery, panelu i WebGL1/2 na SwiftShaderze. Skróty Cielo bez zmian. Brak oceny na sprzęcie i pomiarów rzeczywistej refrakcji.

@@ -10,3 +10,9 @@ Weryfikacja obejmuje geometrię kolumny dla H = 8 i 1,2 km. Nie ocenia profilu o
 ## Księżyc w Physical Sky
 
 Skrócone szeregi z rozdziału 47 książki J. Meeusa „Astronomical Algorithms” obejmują 30 wyrazów długości i promienia oraz 18 szerokości. Model odejmuje wektor obserwatora WGS84 z wysokością HA. Azymut jest liczony od północy zgodnie z ruchem wskazówek zegara. Wysokość jest geometryczna, bez refrakcji. Pole range zawiera odległość od obserwatora w km. Panel pokazuje odległość od środka Ziemi i geocentryczny procent oświetlenia. Kierunek jasnego brzegu korzysta z lokalnego kąta godzinnego. Przyjęto TT−UTC = 69,184 s i UT1 ≈ UTC. Pominięto nutację. Starszy model pozostaje w Cielo. Projekcja kamery nadal kompresuje kąty.
+
+## Refrakcja i rozmiar tarczy
+
+Physical Sky stosuje wzór Sæmundssona do geometrycznej wysokości środka Księżyca. Poprawka przy horyzoncie wynosi ok. 0,483° dla 10°C i 1010 hPa. Poniżej −1° wygasa do zera przy −2°. Ciśnienie szacujemy z wysokości tylko raz. Temperatura w trybie na żywo pochodzi z HA (°C lub °F), poza zakresem −90…60°C, bez danych i w symulacji przyjmujemy 10°C. Wysokość pozorna steruje kierunkiem i widocznością. Nie modelujemy spłaszczenia tarczy ani anomalnej refrakcji.
+
+Promień Księżyca w radianach wynosi asin(1737,4 km / odległość od obserwatora). Słońce ma przybliżony promień 0,00465 rad. Obie tarcze używają tej samej skali stycznej przy horyzoncie i okrągłej maski w pikselach. 1× oznacza skalę odniesienia kamery, 6× to domyślne powiększenie dla czytelności. Położenie środka nadal podlega kompresji kadru. Panel pokazuje średnicę kątową przed powiększeniem.

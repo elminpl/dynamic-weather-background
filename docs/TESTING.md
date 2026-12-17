@@ -34,3 +34,7 @@ W Weather Lab wybierz datę i przełączaj Świt, Dzień, Zmierzch i Noc. Sprawd
 W środowisku testowym z Node 24 i pakietem Python ephem==4.2.1 uruchom `python3 scripts/test-moon.py`. PyEphem służy wyłącznie do testów. Porównujemy separację kątową bez refrakcji, odległość geocentryczną i oświetlenie w 366 przypadkach z 2026 r. na obu półkulach i równiku. Progi wynoszą 0,05°, 150 km i 0,15 punktu procentowego. Test nie mierzy orientacji tekstury, odległości od obserwatora ani jakości projekcji.
 
 Dla przybliżonego centrum Warszawy 17.12.2026 o 17:52 CET model dał 180,66° azymutu, 40,50° wysokości geometrycznej, 54,88% i 387 310 km. PyEphem dał ok. 180,66°, 40,50°, 54,89% i 387 301 km. Różnica względem zrzutu użytkownika pozostaje, dokładne miejsce obserwacji i sposób korekty refrakcji nie są potwierdzone.
+
+## Projekcja tarczy
+
+Uruchom `python3 scripts/test-disc.py`. Test zastępuje wyjście koloru maską Księżyca i mierzy położenie oraz średnicę w WebGL1 dla trzech proporcji i trzech skal. Sprawdza też wzór refrakcji i monotoniczność wysokości pozornej co 0,01° od −3° do 90°. W Weather Lab wybierz Physical Sky, pogodną noc i widoczny Księżyc. Przełącz 1×, 3× i 6×. Środek tarczy oraz odczyt średnicy w minutach łuku powinny pozostać stałe.
