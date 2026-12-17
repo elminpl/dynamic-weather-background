@@ -857,27 +857,34 @@ vec3 milkyWay(float az, float hh) {
 }
 
 // Screen-space circular lunar disc: avoids stretching caused by the compressed sky projection.
+// Screen-space lunar sphere with stable antialiasing and procedural maria/craters.
 vec4 moonDisc(vec2 uv) {
   vec3 m = normalize(uMoonDir);
   if(m.z < 0.0) return vec4(0.0);
   float ma = atan(m.x,m.z);
   float mh = m.y / max(length(m.xz),0.0001);
   vec2 center = vec2(0.5+(ma-uPar.x*0.015)/uHfov,(mh-uPar.y*0.012-uHMin)/(uHMax-uHMin));
-  float radius = 0.018;
+  float radius = 0.024;
   vec2 q = (uv-center)*vec2(uRes.x/uRes.y,1.0)/radius;
   float d = length(q);
-  if(d > 1.05) return vec4(0.0);
+  float aa = max(0.025,0.65/(radius*uRes.y));
+  if(d > 1.0+aa) return vec4(0.0);
   float z = sqrt(max(1.0-d*d,0.0));
   vec3 n = vec3(q,z);
   float phaseZ = clamp(2.0*uMoonFrac-1.0,-1.0,1.0);
-  vec2 orient = vec2(sin(uMoonPhase)>=0.0?1.0:-1.0,0.18);
+  vec2 orient = vec2(dot(uSunDir,vec3(cos(ma),0.0,-sin(ma))),dot(uSunDir,normalize(vec3(-m.x*m.y,1.0-m.y*m.y,-m.z*m.y))));
+  if(length(orient)<0.001) orient=vec2(1.0,0.0);
   orient=normalize(orient);
-  vec3 L = vec3(orient*sqrt(max(0.0,1.0-phaseZ*phaseZ)),phaseZ);
-  float lit = smoothstep(-0.035,0.035,dot(n,L));
-  float maria = noise3(vec3(q*3.1+4.0,3.0))*0.65+noise3(vec3(q*9.0+9.0,7.0))*0.35;
-  float tex = 0.40+0.60*smoothstep(0.28,0.72,maria);
-  float edge = 1.0-smoothstep(0.91,1.0,d);
-  return vec4(vec3(0.94,0.94,0.91)*(lit*tex*0.7+0.012),edge);
+  vec3 L=vec3(orient*sqrt(max(0.0,1.0-phaseZ*phaseZ)),phaseZ);
+  float incidence=dot(n,L);
+  float lit=smoothstep(-aa,aa,incidence);
+  float maria=noise3(vec3(q*2.7+4.0,3.0))*0.72+noise3(vec3(q*6.5+9.0,7.0))*0.28;
+  float fine=noise3(vec3(q*17.0,11.0));
+  float albedo=mix(0.38,0.83,smoothstep(0.32,0.66,maria))*(0.88+0.12*fine);
+  float relief=0.66+0.34*sqrt(max(incidence,0.0));
+  float edge=1.0-smoothstep(1.0-aa,1.0+aa,d);
+  float opacity=edge*lit;
+  return vec4(vec3(0.94,0.92,0.87)*albedo*relief,opacity);
 }
 
 #ifndef CLOUD_TEX
@@ -1976,7 +1983,7 @@ export { SkyRenderer, buildSkyTarget, QUALITY };
 
 
 class DwbCieloLab extends HTMLElement {
- constructor(){super();this.attachShadow({mode:'open'});this.shadowRoot.innerHTML=`<style>:host{display:block}ha-card{position:relative;min-height:75vh;overflow:hidden;background:linear-gradient(#24466c,#94b4cc);color:white}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.controls{position:relative;padding:16px;background:#102238bb;display:flex;flex-wrap:wrap;gap:12px;align-items:center}select{font:inherit}p{position:relative;margin:16px;padding:12px;background:#102238aa;border-radius:12px;width:fit-content}</style><ha-card><canvas></canvas><div class="controls"><b>DWB · WebGL Lab</b><label>Pogoda <select id="cond"><option value="live">Na żywo</option><option>sunny</option><option>partlycloudy</option><option>cloudy</option><option>rainy</option><option>pouring</option><option>snowy</option><option>hail</option><option>fog</option><option>lightning-rainy</option><option>clear-night</option></select></label><label>Jakość <select id="quality"><option>low</option><option>medium</option><option>high</option><option>cinema</option></select></label><label><input id="motion" type="checkbox" checked> Animacja</label></div><p id="status">Inicjalizacja</p></ha-card>`;this.$=id=>this.shadowRoot.getElementById(id);this.canvas=this.shadowRoot.querySelector('canvas');this.tick=this.tick.bind(this);this.wind=[0,0];this.t=0;this.last=0;this.dirty=true;this.media=matchMedia('(prefers-reduced-motion: reduce)');for(const id of ['cond','quality','motion'])this.$(id).addEventListener('change',()=>{this.dirty=true});}
+ constructor(){super();this.attachShadow({mode:'open'});this.shadowRoot.innerHTML=`<style>:host{display:block}ha-card{position:relative;min-height:75vh;overflow:hidden;background:linear-gradient(#24466c,#94b4cc);color:white}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.controls{position:relative;padding:16px;background:#102238bb;display:flex;flex-wrap:wrap;gap:12px;align-items:center}select{font:inherit}p{position:relative;margin:16px;padding:12px;background:#102238aa;border-radius:12px;width:fit-content}</style><ha-card><canvas></canvas><div class="controls"><b>DWB · WebGL Lab</b><label>Pogoda <select id="cond"><option value="live">Na żywo</option><option>sunny</option><option>partlycloudy</option><option>cloudy</option><option>rainy</option><option>pouring</option><option>snowy</option><option>hail</option><option>fog</option><option>lightning-rainy</option><option>clear-night</option></select></label><label>Jakość <select id="quality"><option>low</option><option selected>medium</option><option>high</option><option>cinema</option></select></label><label><input id="motion" type="checkbox" checked> Animacja</label></div><p id="status">Inicjalizacja</p></ha-card>`;this.$=id=>this.shadowRoot.getElementById(id);this.canvas=this.shadowRoot.querySelector('canvas');this.tick=this.tick.bind(this);this.wind=[0,0];this.t=0;this.last=0;this.dirty=true;this.media=matchMedia('(prefers-reduced-motion: reduce)');for(const id of ['cond','quality','motion'])this.$(id).addEventListener('change',()=>{this.dirty=true});}
  setConfig(c){this.config=c;this.dirty=true}
  set hass(h){this._hass=h;const e=h.states[this.config?.entity];const k=JSON.stringify([e?.state,e?.attributes?.cloud_coverage,e?.attributes?.wind_speed,e?.attributes?.wind_bearing,e?.attributes?.temperature]);if(k!==this.key){this.key=k;this.dirty=true}}
  getCardSize(){return 2}
