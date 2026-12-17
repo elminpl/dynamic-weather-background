@@ -265,6 +265,9 @@ function buildSkyTarget(o) {
     observerKm: clamp(o.observerKm ?? 0,0,4),
     moonPhase: phaseAngle,
     moonLightAngle: moonLightAngle,
+    moonPole: lunar ? wrapPi(lunar.poleAngle - pa) : 0,
+    moonLon: lunar ? lunar.librationLon : 0,
+    moonLat: lunar ? lunar.librationLat : 0,
     moonFrac: ill.fraction,
     moonAzDeg: moon.az / RAD,
     moonAltDeg,
@@ -288,5 +291,5 @@ function buildSkyTarget(o) {
 
 // Target keys interpolated per frame by the card renderer.
 var SKY_VEC3 = ["sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
-var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonRadius", "discScale", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "haze", "exposure"];
+var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonRadius", "moonPole", "moonLon", "moonLat", "discScale", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "haze", "exposure"];
 

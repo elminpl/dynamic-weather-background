@@ -280,10 +280,27 @@ function physicalMoon(ms, lat, lon, km = 0) {
   const inc = Math.atan2(au*Math.sin(elong), dist-au*Math.cos(elong));
   const delta = Math.atan2(Math.cos(eps)*Math.sin(sun),Math.cos(sun))-ra;
   const sd = Math.asin(Math.sin(eps)*Math.sin(sun));
+
+  // Libracja optyczna (Meeus, rozdz. 53) dla kierunku topocentrycznego.
+  const node = RAD*(125.0445479 - 1934.1362891*t + .0020754*t*t);
+  const tilt = RAD*1.54242;
+  const ey = Y*Math.cos(eps) + Z*Math.sin(eps);
+  const ez = Z*Math.cos(eps) - Y*Math.sin(eps);
+  const along = X*Math.cos(node) + ey*Math.sin(node);
+  const across = ey*Math.cos(node) - X*Math.sin(node);
+  const librationLon = wrapPi(Math.atan2(across*Math.cos(tilt)-ez*Math.sin(tilt), along)-F);
+  const librationLat = Math.asin(clamp(-(across*Math.sin(tilt)+ez*Math.cos(tilt))/range,-1,1));
+
+  // Rzut osi północnej Księżyca na lokalny wschód i północ niebieską.
+  const px = -Math.sin(tilt)*Math.sin(node);
+  const py = Math.sin(tilt)*Math.cos(node)*Math.cos(eps)-Math.cos(tilt)*Math.sin(eps);
+  const pz = Math.sin(tilt)*Math.cos(node)*Math.sin(eps)+Math.cos(tilt)*Math.cos(eps);
+  const poleAngle = Math.atan2(py*Math.cos(ra)-px*Math.sin(ra),
+    pz*Math.cos(dec)-(px*Math.cos(ra)+py*Math.sin(ra))*Math.sin(dec));
   return {
     alt: Math.atan2(up, Math.hypot(east,north)),
     az: (Math.atan2(east,north)+2*Math.PI)%(2*Math.PI),
-    dist, range, dec, H,
+    dist, range, dec, H, librationLon, librationLat, poleAngle,
     fraction: (1+Math.cos(inc))/2,
     phase: .5 - Math.sign(Math.sin(lambda-sun))*inc/(2*Math.PI),
     angle: Math.atan2(Math.cos(sd)*Math.sin(delta),

@@ -39,3 +39,20 @@ maxima = list(map(max, zip(*errors)))
 print(ephem.__version__, len(errors), maxima)
 if not all(x < limit for x, limit in zip(maxima, (.05, 150, .15))):
     raise RuntimeError('Przekroczenie tolerancji efemeryd')
+
+# PyEphem podaje librację geocentryczną. Na równiku odejmujemy
+# promień WGS84, aby w teście przenieść obserwatora do środka Ziemi.
+geo_cases = [[ms, 0, 0, -6378.137] for ms, *_ in cases[::3]]
+lib_code = code.replace('s.moonAzDeg,s.moonAltDeg,s.moonDistanceKm,s.moonFrac*100',
+                        's.moonLon,s.moonLat')
+angles = json.loads(subprocess.check_output(
+    ['node','--input-type=module','-e',lib_code,json.dumps(geo_cases)], cwd=root))
+lib_errors = []
+for (ms, *_), (lon, lat) in zip(geo_cases, angles, strict=True):
+    ref = ephem.Moon(dt.datetime.fromtimestamp(ms/1000, dt.timezone.utc))
+    lib_errors.append((math.degrees(abs(lon-ref.libration_long)),
+                       math.degrees(abs(lat-ref.libration_lat))))
+limits = list(map(max, zip(*lib_errors)))
+print('Libracja', len(angles), limits)
+if not all(x < .12 for x in limits):
+    raise RuntimeError('Błąd libracji')

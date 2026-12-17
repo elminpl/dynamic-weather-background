@@ -107,6 +107,18 @@ vec4 moonDisc(vec2 uv) {
   float maria=noise3(vec3(q*2.7+4.0,3.0))*0.72+noise3(vec3(q*6.5+9.0,7.0))*0.28;
   float fine=noise3(vec3(q*17.0,11.0));
   float albedo=mix(0.38,0.83,smoothstep(0.32,0.66,maria))*(0.88+0.12*fine);
+  if (uPhysical > 0.0) {
+    // Wschód selenograficzny po prawej, północ mapy w pierwszym wierszu.
+    vec2 north = vec2(-sin(uMoonPole), cos(uMoonPole));
+    float east = dot(q, vec2(north.y, -north.x));
+    float up = dot(q, north);
+    float forward = z*cos(uMoonLat) - up*sin(uMoonLat);
+    float lat = asin(clamp(z*sin(uMoonLat) + up*cos(uMoonLat), -1.0, 1.0));
+    float lon = uMoonLon + atan(east, forward + 0.000001);
+    vec2 mapUV = vec2(0.5 + lon/6.2831853, clamp(0.5-lat/3.14159265, 0.00390625, 0.99609375)*0.5);
+    float value = texture2D(uNoise, mapUV).b;
+    albedo = mix(albedo, clamp(1.65*value*value,0.07,0.96), uPhysical);
+  }
   float relief=0.66+0.34*sqrt(max(incidence,0.0));
   float edge=1.0-smoothstep(1.0-aa,1.0+aa,d);
   // Only the lit limb adds reflected sunlight. Atmospheric scattering remains visible

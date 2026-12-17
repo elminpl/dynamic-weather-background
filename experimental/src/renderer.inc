@@ -142,6 +142,9 @@ class SkyRenderer {
     const rnd = mulberry32(20261215);
     const r = new Uint8Array(size * size);
     for (let i = 0; i < r.length; i++) r[i] = (rnd() * 256) | 0;
+    // NASA/GSFC Scientific Visualization Studio, CGI Moon Kit, LROC.
+    // Kanał B atlasu mieści mapę 256×128. Dwa piksele na bajt źródła.
+    const moon = atob("@LROC@");
     const data = new Uint8Array(size * size * 4);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
@@ -149,7 +152,8 @@ class SkyRenderer {
         const j = ((y - 17) & 255) * size + ((x - 37) & 255);
         data[i * 4] = r[i];
         data[i * 4 + 1] = r[j];
-        data[i * 4 + 2] = 0;
+        const pair = moon.charCodeAt((i % 32768) >> 1);
+        data[i * 4 + 2] = 48 + 12 * (i % 2 ? pair & 15 : pair >> 4);
         data[i * 4 + 3] = 255;
       }
     }

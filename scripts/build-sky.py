@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse
 import hashlib
+import base64
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--check", action="store_true", help="sprawdź bez zapisu")
@@ -20,6 +21,11 @@ for name in parts.split():
         bundle.extend(header)
     if not data.startswith(header):
         raise SystemExit(f"Niezgodna licencja w {name}")
+    if name == "renderer":
+        pixels = (base / "assets/lroc-256x128.bin").read_bytes()
+        if len(pixels) != 256 * 128 // 2 or data.count(b"@LROC@") != 1:
+            raise SystemExit("Błędna mapa Księżyca")
+        data = data.replace(b"@LROC@", base64.b64encode(pixels))
     bundle.extend(data[len(header):])
 if args.check:
     if bundle != target.read_bytes():
