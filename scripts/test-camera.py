@@ -86,6 +86,46 @@ with sync_playwright() as pw:
       if(!card.overlay.hidden||!$('dir').closest('details').hidden) throw Error('Cielo');
       set('engine','physical');set('dir','auto');draw();
       if(card.camera.yaw!==Math.PI) throw Error('Auto');
+      renderer.draw=(s,v)=>{frame=s;view=v};
+      function readFrame(v){
+        render(frame,v);
+        const data=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);
+        gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,data);
+        return data;
+      }
+      set('hour','12:00');set('cond','sunny');
+      card.hass={config:card._hass.config,states:{'weather.test':{state:'cloudy',
+        attributes:{wind_bearing:'W',wind_speed:18,wind_speed_unit:'km/h'}}}};
+      set('dir',0);draw();
+      if(Math.abs(frame.windDir[0]+1)>1e-6||Math.abs(frame.windDir[1])>1e-6||
+         Math.abs(frame.windSpeed-.11)>1e-6) throw Error('Wiatr z zachodu');
+      const width=gl.drawingBufferWidth, step=64;
+      const ridge=yaw=>{
+        frame.framing[0]=yaw;
+        return readFrame(view).slice(0,width*Math.floor(gl.drawingBufferHeight*.12)*4);
+      };
+      const d=step*view.hfov/width, a=ridge(2*Math.PI-d/2), b=ridge(d/2);
+      let same=0,shift=0;
+      for(let i=0;i<a.length;i+=4){
+        if(i/4%width>=width-step) continue;
+        same+=Math.abs(a[i]-b[i]);
+        shift+=Math.abs(a[i+4*step]-b[i]);
+      }
+      if(shift>=same*.6) throw Error('Panorama '+[shift,same]);
+      renderer.software=false; // Tylko w teście kontrolowanej animacji na SwiftShaderze.
+      set('motion',true);
+      for(const cond of ['lightning','lightning-rainy']){
+        set('cond',cond);draw(100);
+        if(view.bolt) throw Error('Ograniczenie ruchu');
+        card.media={matches:false};
+        for(let i=0;i<17&&!view.bolt;i++) draw(100);
+        if(!view.bolt||!view.flash) throw Error(cond);
+        const lit=readFrame(view), dark=readFrame({...view,bolt:0});
+        if(lit.filter((n,i)=>n-dark[i]>35).length<20) throw Error('Brak kanału');
+        set('bolts',false);draw(100);
+        if(view.flash||view.bolt) throw Error('Wyłącznik');
+        card.media={matches:true};set('bolts',true);
+      }
       card.remove();
       if(card.overlay.parentNode.localName!=='ha-card') throw Error('Demontaż');
       return polar;

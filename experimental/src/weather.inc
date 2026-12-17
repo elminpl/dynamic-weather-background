@@ -232,15 +232,17 @@ function buildSkyTarget(o) {
   var moonLightAngle = Math.atan2(Math.cos(limb), -Math.sin(limb));
 
   var windMs = (o.windMs || 0) + c.wind * 9;
-  var toward = (o.bearing === undefined ? 270 : o.bearing + 180) * RAD;
+  var fromWind = (o.bearing ?? 270) * RAD;
+  var toward = o.physical ? fromWind + Math.PI : (o.bearing === undefined ? 270 : o.bearing + 180) * RAD;
   var rel = wrapPi(toward - frame.yaw);
   // Enforce a minimum lateral wind component so cloud drift remains visible across
   // the viewport even when wind blows directly toward or away from the camera.
   var side = Math.sin(rel);
-  side = (side < 0 ? -1 : 1) * Math.max(Math.abs(side), 0.6);
+  if (!o.physical) side = (side < 0 ? -1 : 1) * Math.max(Math.abs(side), 0.6);
   var ahead = Math.cos(rel);
   var wl = Math.sqrt(side * side + ahead * ahead);
-  var windDir = [side / wl, ahead / wl];
+  // Shader dodaje przesunięcie do próbek, więc tekstura płynie w przeciwną stronę.
+  var windDir = o.physical ? [Math.sin(fromWind), Math.cos(fromWind)] : [side / wl, ahead / wl];
 
   return {
     ...starAxes(o.t, o.lat, o.lon, frame),
@@ -286,7 +288,7 @@ function buildSkyTarget(o) {
     lightning: c.lightning,
     exposure: 1 + 0.7 * nightF,
     windDir: windDir,
-    windSpeed: 0.05 + Math.min(windMs, 20) * 0.014,
+    windSpeed: o.physical ? Math.min(20,Math.max(0,o.windMs ?? (c.wind ? 9 : 3))) * .022 : 0.05 + Math.min(windMs, 20) * 0.014,
     slant: -Math.sin(rel) * Math.min(windMs / 14, 1) * 0.35,
     altDeg: altDeg,
   };
@@ -296,3 +298,23 @@ function buildSkyTarget(o) {
 var SKY_VEC3 = ["east", "north", "up", "framing", "sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
 var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonRadius", "moonPole", "moonLon", "moonLat", "discScale", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "haze", "exposure"];
 
+
+// Jeden impuls bez stroboskopu. Kanał pozostaje w miejscu podczas obrotu kamery.
+function stormPulse(card, frame, hfov, enabled) {
+  const off = {flash:0, flashAz:0, bolt:0, boltSeed:0};
+  if (!enabled) {
+    card.strike = null;
+    return off;
+  }
+  const t = card.t, yaw = frame.framing[0];
+  if (!card.strike) card.strike = {next:t+1.2};
+  if (t >= card.strike.next) {
+    card.strike = {start:t, next:t+6+Math.random()*7,
+      az:yaw+(Math.random()-.5)*hfov*.68, seed:Math.random()*96};
+  }
+  const s = card.strike;
+  if (s.start === undefined || t-s.start >= .65) return off;
+  const age = t-s.start;
+  return {flash:.42*Math.exp(-age*5), flashAz:wrapPi(s.az-yaw),
+    bolt:Math.exp(-age*12), boltSeed:s.seed};
+}

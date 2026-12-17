@@ -152,13 +152,13 @@ float noise1(float x) {
   return mix(hash11(i), hash11(i + 1.0), f);
 }
 
-// 5-octave 1D fBM normalized to [0, 1]; ridged blends between rolling hills and sharp peaks.
-float terrain(float x, float ridged) {
+// 5-octave circular fBM normalized to [0, 1]; ridged blends between rolling hills and sharp peaks.
+float terrain(vec2 x, float ridged) {
   float s = 0.0;
   float a = 0.5;
   float f = 1.0;
   for (int i = 0; i < 5; i++) {
-    float n = noise1(x * f + float(i) * 17.31);
+    float n = noise3(vec3(x * f, float(i) * 17.0));
     n = mix(n, 1.0 - abs(2.0 * n - 1.0), ridged);
     s += a * n;
     a *= 0.5;

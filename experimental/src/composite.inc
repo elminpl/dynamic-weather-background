@@ -333,19 +333,19 @@ vec3 shafts(vec2 uv, vec3 rd, float jit, float cover, float hh) {
 
 // Terrain silhouettes (uScenery: 0 = none, 1 = mountains, 2 = hills)
 
-float crest0(float x) {
+float crest0(vec2 x) {
   if (uScenery < 1.5) return 0.035 + 0.2 * (terrain(x * 1.3 + 3.0, 0.7) - 0.45);
   return 0.012 + 0.06 * (terrain(x * 1.1 + 3.0, 0.0) - 0.5);
 }
-float crest1(float x) {
+float crest1(vec2 x) {
   if (uScenery < 1.5) return -0.005 + 0.13 * (terrain(x * 2.2 + 11.0, 0.5) - 0.45);
   return -0.012 + 0.05 * (terrain(x * 1.7 + 11.0, 0.0) - 0.5);
 }
-float crest2(float x) {
+float crest2(vec2 x) {
   if (uScenery < 1.5) return -0.045 + 0.075 * (terrain(x * 3.6 + 23.0, 0.25) - 0.45);
   return -0.04 + 0.04 * (terrain(x * 2.6 + 23.0, 0.0) - 0.5);
 }
-float crestFront(float x) {
+float crestFront(vec2 x) {
   return uFront + 0.075 * (terrain(x * 1.6 + 41.0, 0.0) - 0.5);
 }
 
@@ -531,14 +531,14 @@ void main() {
   float cf = uFront;
   if (uScenery > 0.5) {
     float angle = azB + uFraming.x;
-    float land = 1.65*sin(angle)+0.4*sin(3.0*angle+0.5);
+    vec2 land = 3.2 * vec2(sin(angle),cos(angle));
     float c0 = crest0(land + uPar.x * 0.025);
     col = mix(col, ridgeColor(c0, hh, 0.6, hz, rd, pxh), 1.0 - smoothstep(c0 - pxh, c0 + pxh, hh));
-    float c1 = crest1(1.7*sin(angle+0.9) + uPar.x * 0.04);
+    float c1 = crest1(land + uPar.x * 0.04);
     col = mix(col, ridgeColor(c1, hh, 0.4, hz, rd, pxh), 1.0 - smoothstep(c1 - pxh, c1 + pxh, hh));
-    float c2 = crest2(1.8*sin(angle-0.8) + uPar.x * 0.06);
+    float c2 = crest2(land + uPar.x * 0.06);
     col = mix(col, ridgeColor(c2, hh, 0.2, hz, rd, pxh), 1.0 - smoothstep(c2 - pxh, c2 + pxh, hh));
-    cf = crestFront(1.6*sin(angle+1.6) + uPar.x * 0.09);
+    cf = crestFront(land + uPar.x * 0.09);
   }
   if (uScenery > 0.5) {
     // Foreground meadow silhouette with directional solar rim lighting along the crest.
