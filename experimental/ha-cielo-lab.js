@@ -431,8 +431,8 @@ function nightIntervals(fromMs, toMs, lat, lon) {
 // cover: fractional cloud coverage [0, 1]; dark: storm optical darkening [0, 1];
 // remaining fields encode normalized effect intensities [0, 1].
 var CONDITION_LOOK = {
-  sunny: { cover: 0.1 },
-  "clear-night": { cover: 0.08 },
+  sunny: { cover: 0 },
+  "clear-night": { cover: 0 },
   partlycloudy: { cover: 0.47 },
   cloudy: { cover: 0.9, dark: 0.25 },
   fog: { cover: 0.6, dark: 0.1, fog: 1 },
@@ -561,6 +561,8 @@ function buildSkyTarget(o) {
     cover = clamp(0.2 * c.cover + 0.8 * (o.cloud / 100), 0, 1);
     if (wet) cover = Math.max(cover, 0.85);
   }
+  // Explicit clear conditions take precedence over potentially stale cloud attributes.
+  if (o.cond === "sunny" || o.cond === "clear-night") cover = 0;
   var rain = c.rain;
   var snow = c.snow;
   var hail = c.hail;
@@ -1133,7 +1135,7 @@ void main() {
 
   if (uNight > 0.001 && hh > -0.05) {
     float above = smoothstep(-0.02, 0.12, hh);
-    col += (starField(az, hh) + milkyWay(az, hh)) * uNight * above;
+    col += (starField(az, hh) + milkyWay(az, hh) * (1.0-uPhysical)) * uNight * above;
   }
   if (uMoonVis > 0.001) {
     vec4 moon = moonDisc(uv);
@@ -1171,7 +1173,7 @@ void main() {
 #ifdef CLOUD_TEX
   // Cinema: clouds arrive shaded and hazed from the cloud pass. Lightning lights them
   // here, so the accumulated layer stays steady while the flash stays instant.
-  vec4 cl = texture2D(uClouds, uv);
+  vec4 cl = texture2D(uClouds, uv) * smoothstep(0.0,0.06,uCover);
   cl.rgb += vec3(0.8, 0.85, 1.0) * uFlash * exp(-abs(az - uFlashAz) * 3.2) * 0.8 * cl.a;
   col = col * (1.0 - cl.a) + cl.rgb;
   col += shafts(uv, rd, jit, cl.a, hh);
