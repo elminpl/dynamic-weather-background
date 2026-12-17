@@ -16,3 +16,9 @@ Chromium ze SwiftShaderem przeszedł test 15 stanów pogody dla obu silników, b
 Panel wydzielono do panel.inc. Testy wyboru własnej godziny i resetu oraz ponowny test WebGL1/2 ze SwiftShaderem przeszły. Po zmianie atmosfery zachowano skróty wszystkich sześciu obrazów Cielo i bezchmurnej nocy Physical Sky. Pięć dziennych obrazów Physical Sky zmieniło się. W 72 próbkach maksymalny błąd względny masy optycznej względem całkowania spadł z 14,289% do 0,646%. To nie jest walidacja całej symulacji. Następne prace obejmują wspólny model stanu, testy czasu i efemeryd oraz pomiary sprzętowe.
 
 SHA-256 modułu po zmianach wynosi 65c573502b40873badea17e83d9f2396cbba0c4ff5a4a0402faa8a9a4dbfaf72. Aby wrócić do wersji sprzed wydzielenia panelu, pobierz moduł z commitu 85a9014. Bez wdrożenia do HA.
+
+## Czas obserwatora w Weather Lab
+
+Wdrożono moduł o SHA-256 16e418141b3a882e3a8f24bd3eae07fb34206bbe395b676e5b50c2532cc6767a i potwierdzono sumę po odczycie z HA. Powrót do poprzedniego podglądu wymaga przywrócenia zasobu inline z experimental/ha-cielo-lab.js z c19241c. Konfiguracja dashboardów bez zmian.
+
+Przeszły testy czasu, resetu, 15 stanów pogody, WebGL1/2 (SwiftShader, Cinema wymuszone testowo) i 72 próbek atmosfery (maks. 0,646%). Wszystkie 12 skrótów kontrolnych obrazów zgodne z c19241c. Pozostaje ocena na urządzeniu, pomiary GPU i walidacja efemeryd Księżyca.

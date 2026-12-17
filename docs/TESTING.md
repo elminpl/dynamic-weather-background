@@ -22,3 +22,9 @@ Test wypisuje skróty buforów RGBA do porównania w tym samym środowisku. Swif
 ## Porównanie atmosfery
 
 Uruchom `python3 scripts/test-atmosphere.py` po buildzie. WebGL2 zwraca wyniki funkcji GLSL przez transform feedback. Test porównuje je z całką metodą punktu środkowego (8192 przedziały do 30 wysokości skali). Próg błędu względnego wynosi 1% w każdej z 72 próbek dla elewacji 0–90°, wysokości obserwatora 0, 2 i 4 km oraz dwóch skal gęstości. Poprzedni wzór obliczany w Pythonie służy wyłącznie do porównania.
+
+## Czas sceny
+
+W scripts/test-sky.py sprawdzamy m.in. obie zmiany czasu dla Europe/Warsaw, półgodzinną zmianę na Lord Howe i dzień przestępny w strefie z przesunięciem o 5 h 45 min. Przy powtórzeniu godziny wybieramy wcześniejszy moment, a przy luce przesuwamy czas o jej długość.
+
+W Weather Lab wybierz datę i przełączaj Świt, Dzień, Zmierzch i Noc. Sprawdź datę na pasku stanu. Noc oznacza lokalną północ. Przycisk „Na żywo” usuwa wybór daty. Wyznaczanie wschodu i zachodu obejmuje zakres między lokalnymi północami. Przy braku zdarzenia pozostają umowne godziny 06:00 i 18:00.

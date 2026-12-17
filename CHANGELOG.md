@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+Weather Lab zachowuje datę przy zmianie pory dnia i uwzględnia zmianę czasu w strefie HA.
 Eksperyment Physical Sky — odtwarzalny build z fragmentów JS/GLSL, testy WebGL i korekta rozpraszania Rayleigha oraz zmierzchu.
 Wydzielono panel laboratorium. Poprawiono przybliżenie masy optycznej przy horyzoncie i dodano test z całkowaniem referencyjnym.
 ## 1.4.0 (2026-11-29)
