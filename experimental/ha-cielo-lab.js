@@ -857,29 +857,27 @@ vec3 milkyWay(float az, float hh) {
 }
 
 // Screen-space circular lunar disc: avoids stretching caused by the compressed sky projection.
-vec3 moonDisc(vec3 rd) {
+vec4 moonDisc(vec2 uv) {
   vec3 m = normalize(uMoonDir);
-  float az = atan(rd.x, rd.z);
-  float el = asin(clamp(rd.y, -1.0, 1.0));
-  float ma = atan(m.x, m.z);
-  float me = asin(clamp(m.y, -1.0, 1.0));
-  float da = atan(sin(az-ma),cos(az-ma));
-  float radius = 0.015;
-  vec2 q = vec2(da / uHfov * uRes.x / uRes.y, (el-me)/(uHMax-uHMin)) / radius;
+  if(m.z < 0.0) return vec4(0.0);
+  float ma = atan(m.x,m.z);
+  float mh = m.y / max(length(m.xz),0.0001);
+  vec2 center = vec2(0.5+(ma-uPar.x*0.015)/uHfov,(mh-uPar.y*0.012-uHMin)/(uHMax-uHMin));
+  float radius = 0.018;
+  vec2 q = (uv-center)*vec2(uRes.x/uRes.y,1.0)/radius;
   float d = length(q);
-  if(d > 1.02) return vec3(0.0);
+  if(d > 1.05) return vec4(0.0);
   float z = sqrt(max(1.0-d*d,0.0));
   vec3 n = vec3(q,z);
-  vec2 lightXY = vec2(dot(uSunDir,vec3(cos(ma),0.0,-sin(ma))),dot(uSunDir,vec3(-sin(ma)*sin(me),cos(me),-cos(ma)*sin(me))));
-  float l = length(lightXY);
-  vec2 orient = l > 0.0001 ? lightXY/l : vec2(1.0,0.0);
   float phaseZ = clamp(2.0*uMoonFrac-1.0,-1.0,1.0);
+  vec2 orient = vec2(sin(uMoonPhase)>=0.0?1.0:-1.0,0.18);
+  orient=normalize(orient);
   vec3 L = vec3(orient*sqrt(max(0.0,1.0-phaseZ*phaseZ)),phaseZ);
-  float lit = smoothstep(-0.035,0.055,dot(n,L));
+  float lit = smoothstep(-0.035,0.035,dot(n,L));
   float maria = noise3(vec3(q*3.1+4.0,3.0))*0.65+noise3(vec3(q*9.0+9.0,7.0))*0.35;
-  float tex = 0.48+0.52*smoothstep(0.32,0.68,maria);
-  float edge = 1.0-smoothstep(0.90,1.0,d);
-  return vec3(0.96,0.96,0.94)*(lit*tex*0.85+0.006)*edge;
+  float tex = 0.40+0.60*smoothstep(0.28,0.72,maria);
+  float edge = 1.0-smoothstep(0.91,1.0,d);
+  return vec4(vec3(0.94,0.94,0.91)*(lit*tex*0.7+0.012),edge);
 }
 
 #ifndef CLOUD_TEX
@@ -1076,7 +1074,7 @@ void main() {
     float above = smoothstep(-0.02, 0.12, hh);
     col += (starField(az, hh) + milkyWay(az, hh)) * uNight * above;
   }
-  if (uMoonVis > 0.001) col += moonDisc(rd) * uMoonVis;
+  if (uMoonVis > 0.001) { vec4 moon = moonDisc(uv); col = mix(col, moon.rgb, moon.a * uMoonVis); }
   if (uSunVis > 0.001) {
     float mu = dot(rd, uSunDir);
     // Attenuate the solar disc under overcast skies while leaving a muted glow in fog.
