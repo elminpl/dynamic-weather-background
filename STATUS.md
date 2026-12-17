@@ -52,3 +52,9 @@ Przeszły testy kamery i Polarnej w Chromium, 108 porównań gwiazd, 366 efemery
 ## Płynna kamera, krajobraz i 12×
 
 Weather Lab potwierdził odczytem moduł 125 308 B, SHA-256 84585407b45e710219e0f0fb1695a3c3a049afb6a1b82882f2ccc3ddd0e36bb2. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z 17a961f. Przeszły testy kamery, 12 masek tarczy, cieni, gwiazd, libracji, efemeryd, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Obrazy Cielo zachowały skróty. Obejrzano trzy lokalne obrazy Physical Sky (kwadra 12×, południe i świt). Płynność na urządzeniu użytkownika wymaga sprawdzenia.
+
+## Wielowarstwowe chmury
+
+Weather Lab potwierdził odczytem moduł 127 111 B, SHA-256 7e4e7187f64d6ddffa6f8b88ff7301dabd384d83a931802bb95f6a69815ea4c9. Do limitu inline pozostaje 889 B. Przywrócenie poprzedniego widoku wymaga przywrócenia zasobu inline z experimental/ha-cielo-lab.js z cb6f1e6.
+
+Obejrzano lokalne obrazy świtu i południa przed i po zmianie. Test masek wykazał średnie różnice po pełnym okresie wiatru 0,013 i 0,004 w skali 0–255. Przeszły testy kamery, gwiazd, Księżyca, atmosfery, panelu i WebGL1/2 (SwiftShader, Cinema wymuszone testowo). Zachowano skróty Cielo i bezchmurnej nocy Physical Sky. Brak sprzętowego pomiaru FPS i oceny na urządzeniu HA.

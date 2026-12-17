@@ -38,3 +38,9 @@ Auto kieruje widok ku równikowi. Wybór N, NE, E, SE, S, SW, W, NW lub ruch suw
 Obrót do wybranego kierunku trwa od 0,8 do ok. 1,59 s i wybiera krótszy łuk. Suwak śledzi zmiany z wygładzeniem wykładniczym. Skala 1×, 3×, 6× lub 12× zmienia się przez 0,8 s przy nieruchomej kamerze. Wyłączenie pogody animowanej zachowuje krótkie przejścia, preferencja ograniczenia ruchu w systemie je wyłącza.
 
 Chmury i teren obracają się wraz z kierunkiem obserwacji. Rozkład światła na chmurach zależy od wysokości w warstwie, głębokości optycznej i położenia Słońca. Przybliżone ścinanie zmienia kształt chmur wraz z wysokością. Powyżej 6× nachylenie powierzchni Księżyca jest stopniowo liczone z mniejszym odstępem próbek (11 zamiast 22 km przy 12×). Rozdzielczość danych wysokościowych pozostaje bez zmian.
+
+## Trzy piętra chmur
+
+W Physical Sky za niską warstwą wolumetryczną (1–2,6 km w skali modelu) znajdują się dwie cienkie powłoki. Warstwa średnia na 4,6 km tworzy ławice altocumulus, a wysoka na 9 km rozciągnięte włókna cirrus. Odległość do powłoki uwzględnia przybliżoną krzywiznę Ziemi. Shader nakłada je od najdalszej, tłumiąc światło tła i tarcz wykładniczo. Przy horyzoncie zmniejsza kontrast. Rozproszone światło i blask przy zmierzchu korzystają z parametrów nieba. Od medium dodatkowe próbki kształtują krawędzie oraz cieniowanie ławic po stronie źródła światła.
+
+Wysokości, udział pięter i ścinanie wiatru są założeniami wizualnymi. HA nie dostarcza tu pionowego profilu atmosfery. Dwa wyższe piętra używają wspólnego zachmurzenia i odmiennych przekształceń wektora wiatru. Nie są pełnymi objętościami 3D i nie rzucają geometrycznych cieni na teren.

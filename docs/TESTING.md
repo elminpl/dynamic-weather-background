@@ -52,3 +52,9 @@ Uruchom `python3 scripts/test-stars.py zima.png lato.png` z PyEphem 4.2.1 i Play
 ## Kamera
 
 Uruchom `python3 scripts/test-camera.py`. Test karty w Chromium sprawdza pośrednie stany animacji na kontrolowanej osi czasu, w tym 6× → 1× i obrót przez północ. Podczas serii kroków rejestruje stan przekazany do renderera, następnie odczytuje piksele rzeczywistej klatki z Polarną. Sprawdza też 12×, obecność krajobrazu w ustawieniach, ograniczenie ruchu oraz powrót do Auto. Test nie mierzy płynności sprzętowej. W Weather Lab porównaj świt i południe przy częściowym zachmurzeniu, a dla tarczy wybierz pogodną noc i kwadrę.
+
+## Warstwy chmur
+
+Uruchom `python3 scripts/test-clouds.py`. Test WebGL1 w profilu medium odczytuje osobno maski wysokiej i średniej warstwy. Weryfikuje ich nieobecność w Cielo, słoneczny dzień i pogodną noc, różnicę masek, reakcję na przesunięcie wiatru oraz ciągłość po okresie 4096 jednostek. Dopuszczalna średnia różnica po okresie to 0,5 poziomu w skali 0–255. Test końcowej kompozycji w pięciu profilach uruchamia `python3 scripts/test-sky.py`.
+
+W Weather Lab wybierz częściowe zachmurzenie i porównaj świt z południem w tym samym kierunku. Włącz animację i obserwuj ruch włókien nad niższymi chmurami. Przy bezchmurnej nocy obie dodatkowe warstwy powinny zniknąć.
