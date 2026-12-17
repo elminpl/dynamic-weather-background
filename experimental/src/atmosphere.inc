@@ -38,7 +38,8 @@ vec3 physicalAtmosphere(vec3 rd) {
   vec3 betaR=vec3(0.0058,0.0135,0.0331)*8.0*uPressureRatio;
   vec3 betaM=vec3(0.0040,0.0040,0.0040)*1.2*uAerosol;
   vec3 betaO=vec3(0.00065,0.00188,0.000085)*15.0;
-  float ar=atmosphereMass(y,8.0)*exp(-uObserverKm/8.0);
+  // uPressureRatio uwzględnia już wysokość obserwatora.
+  float ar=atmosphereMass(y,8.0);
   float am=atmosphereMass(y,1.2)*exp(-uObserverKm/1.2);
   float sr=atmosphereMass(max(sy,0.0),8.0);
   float sm=atmosphereMass(max(sy,0.0),1.2);
@@ -51,7 +52,8 @@ vec3 physicalAtmosphere(vec3 rd) {
   vec3 light=14.0*sunT*(1.0-exp(-tau))*scatter;
   // Approximate Earth shadow / twilight; retain existing night palette.
   float day=smoothstep(-0.19,0.04,sy);
-  float twilight=exp(-pow((sy+0.07)/0.12,2.0));
+  float offsetSun=(sy+0.07)/0.12;
+  float twilight=exp(-offsetSun*offsetSun);
   light+=vec3(0.12,0.035,0.015)*twilight*exp(-y*5.0)*pow(max(0.0,mu*0.5+0.5),2.0);
   vec3 nightSky=mix(uHorizon,uZenith,smoothstep(0.0,0.65,y));
   return mix(nightSky,light,day);
