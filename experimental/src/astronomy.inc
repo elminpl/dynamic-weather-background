@@ -197,3 +197,96 @@ function skyClock(timeZone) {
     }
   };
 }
+
+// Skrócone szeregi okresowe wg J. Meeusa, Astronomical Algorithms, rozdz. 47.
+// Argumenty w kolejności D, M, M', F. Długość i szerokość w mikrostopniach,
+// poprawka promienia w metrach. Pominięto mniejsze wyrazy i nutację.
+const lunarOrbitTerms = [
+  [0,0,1,0,6288774,-20905355], [2,0,-1,0,1274027,-3699111],
+  [2,0,0,0,658314,-2955968], [0,0,2,0,213618,-569925],
+  [0,1,0,0,-185116,48888], [0,0,0,2,-114332,-3149],
+  [2,0,-2,0,58793,246158], [2,-1,-1,0,57066,-152138],
+  [2,0,1,0,53322,-170733], [2,-1,0,0,45758,-204586],
+  [0,1,-1,0,-40923,-129620], [1,0,0,0,-34720,108743],
+  [0,1,1,0,-30383,104755], [2,0,0,-2,15327,10321],
+  [0,0,1,2,-12528,0], [0,0,1,-2,10980,79661],
+  [4,0,-1,0,10675,-34782], [0,0,3,0,10034,-23210],
+  [4,0,-2,0,8548,-21636], [2,1,-1,0,-7888,24208],
+  [2,1,0,0,-6766,30824], [1,0,-1,0,-5163,-8379],
+  [1,1,0,0,4987,-16675], [2,-1,1,0,4036,-12831],
+  [2,0,2,0,3994,-10445], [4,0,0,0,3861,-11650],
+  [2,0,-3,0,3665,14403], [0,1,-2,0,-2689,-7003],
+  [2,0,-1,2,-2602,0], [2,-1,-2,0,2390,10056]
+];
+const lunarLatitudeTerms = [
+  [0,0,0,1,5128122], [0,0,1,1,280602], [0,0,1,-1,277693],
+  [2,0,0,-1,173237], [2,0,-1,1,55413], [2,0,-1,-1,46271],
+  [2,0,0,1,32573], [0,0,2,1,17198], [2,0,1,-1,9266],
+  [0,0,2,-1,8822], [2,-1,0,-1,8216], [2,0,-2,-1,4324],
+  [2,0,1,1,4200], [2,1,0,-1,-3359], [2,-1,-1,1,2463],
+  [2,-1,0,1,2211], [2,-1,-1,-1,2065], [0,1,-1,-1,-1870]
+];
+
+function physicalMoon(ms, lat, lon, km = 0) {
+  const d = astroDays(ms);
+  const t = (d + 69.184 / 86400) / 36525; // TT−UTC przyjęte dla współczesnych dat
+  const L = RAD * (218.3164477 + 481267.88123421*t - .0015786*t*t);
+  const D = RAD * (297.8501921 + 445267.1114034*t - .0018819*t*t);
+  const M = RAD * (357.5291092 + 35999.0502909*t - .0001536*t*t);
+  const P = RAD * (134.9633964 + 477198.8675055*t + .0087414*t*t);
+  const F = RAD * (93.272095 + 483202.0175233*t - .0036539*t*t);
+  const E = 1 - .002516*t - .0000074*t*t;
+  const A = RAD * (119.75 + 131.849*t);
+  let dl = 3958*Math.sin(A) + 1962*Math.sin(L-F) + 318*Math.sin(RAD*(53.09+479264.29*t));
+  let db = -2235*Math.sin(L) + 382*Math.sin(RAD*(313.45+481266.484*t));
+  let dist = 385000.56;
+  for (const [i,j,k,n,l,r] of lunarOrbitTerms) {
+    const arg = i*D+j*M+k*P+n*F;
+    const weight = E ** Math.abs(j);
+    dl += weight*l*Math.sin(arg);
+    dist += weight*r*Math.cos(arg)/1000;
+  }
+  for (const [i,j,k,n,b] of lunarLatitudeTerms) {
+    db += E ** Math.abs(j)*b*Math.sin(i*D+j*M+k*P+n*F);
+  }
+  const lambda = L + RAD*dl/1e6;
+  const beta = RAD*db/1e6;
+  const eps = RAD*(23.439291 - .0130042*t);
+  const x = Math.cos(beta)*Math.cos(lambda);
+  const y = Math.cos(beta)*Math.sin(lambda)*Math.cos(eps) - Math.sin(beta)*Math.sin(eps);
+  const z = Math.cos(beta)*Math.sin(lambda)*Math.sin(eps) + Math.sin(beta)*Math.cos(eps);
+
+  // Pozycja obserwatora na elipsoidzie WGS84 w układzie równikowym.
+  const phi = RAD*lat;
+  const theta = RAD*(280.46061837 + 360.98564736629*d + .000387933*t*t + lon);
+  const e2 = .00669437999;
+  const N = 6378.137 / Math.sqrt(1-e2*Math.sin(phi)**2);
+  const rho = (N+km)*Math.cos(phi);
+  const X = dist*x - rho*Math.cos(theta);
+  const Y = dist*y - rho*Math.sin(theta);
+  const Z = dist*z - (N*(1-e2)+km)*Math.sin(phi);
+  const range = Math.hypot(X,Y,Z);
+  const ra = Math.atan2(Y,X);
+  const dec = Math.asin(Z/range);
+  const H = theta-ra;
+  const east = -Math.cos(dec)*Math.sin(H);
+  const north = Math.sin(dec)*Math.cos(phi)-Math.cos(dec)*Math.cos(H)*Math.sin(phi);
+  const up = Math.sin(dec)*Math.sin(phi)+Math.cos(dec)*Math.cos(H)*Math.cos(phi);
+
+  const sun = RAD*(280.46646+36000.76983*t+.0003032*t*t+
+    (1.914602-.004817*t)*Math.sin(M)+.019993*Math.sin(2*M)+.000289*Math.sin(3*M));
+  const elong = Math.acos(clamp(Math.cos(beta)*Math.cos(lambda-sun), -1, 1));
+  const au = 149597870.7*(1.00014-.01671*Math.cos(M)-.00014*Math.cos(2*M));
+  const inc = Math.atan2(au*Math.sin(elong), dist-au*Math.cos(elong));
+  const delta = Math.atan2(Math.cos(eps)*Math.sin(sun),Math.cos(sun))-ra;
+  const sd = Math.asin(Math.sin(eps)*Math.sin(sun));
+  return {
+    alt: Math.atan2(up, Math.hypot(east,north)),
+    az: (Math.atan2(east,north)+2*Math.PI)%(2*Math.PI),
+    dist, range, dec, H,
+    fraction: (1+Math.cos(inc))/2,
+    phase: .5 - Math.sign(Math.sin(lambda-sun))*inc/(2*Math.PI),
+    angle: Math.atan2(Math.cos(sd)*Math.sin(delta),
+      Math.sin(sd)*Math.cos(dec)-Math.cos(sd)*Math.sin(dec)*Math.cos(delta))
+  };
+}

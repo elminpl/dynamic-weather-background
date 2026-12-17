@@ -147,8 +147,9 @@ function viewDir(az, alt, frame) {
 function buildSkyTarget(o) {
   var frame = viewFrame(o.t, o.lat, o.hfov);
   var sun = sunPosition(o.t, o.lat, o.lon);
-  var moon = moonPosition(o.t, o.lat, o.lon);
-  var ill = moonIllumination(o.t);
+  var lunar = o.physical ? physicalMoon(o.t, o.lat, o.lon, o.observerKm) : null;
+  var moon = lunar || moonPosition(o.t, o.lat, o.lon);
+  var ill = lunar || moonIllumination(o.t);
   var altDeg = sun.alt / RAD;
   var moonAltDeg = moon.alt / RAD;
   var P = paletteAt(altDeg);
@@ -218,8 +219,8 @@ function buildSkyTarget(o) {
   // Phase angle in radians for lunar disc shading; mirrored in the southern hemisphere.
   var phaseAngle = ill.phase * 2 * Math.PI;
   // Bright limb relative to the observer's local vertical, not the compressed sky camera.
-  var md = moonCoords(astroDays(o.t));
-  var H = siderealTime(astroDays(o.t), -o.lon * RAD) - md.ra;
+  var md = lunar || moonCoords(astroDays(o.t));
+  var H = lunar ? lunar.H : siderealTime(astroDays(o.t), -o.lon * RAD) - md.ra;
   var pa = Math.atan2(Math.sin(H), Math.tan(o.lat * RAD) * Math.cos(md.dec) - Math.sin(md.dec) * Math.cos(H));
   var limb = ill.angle - pa;
   var moonLightAngle = Math.atan2(Math.cos(limb), -Math.sin(limb));
@@ -258,6 +259,9 @@ function buildSkyTarget(o) {
     moonPhase: phaseAngle,
     moonLightAngle: moonLightAngle,
     moonFrac: ill.fraction,
+    moonAzDeg: moon.az / RAD,
+    moonAltDeg,
+    moonDistanceKm: lunar ? lunar.dist : md.dist,
     night: smooth(-4, -13, altDeg) * (1 - 0.8 * c.fog),
     cover: cover,
     dark: c.dark,

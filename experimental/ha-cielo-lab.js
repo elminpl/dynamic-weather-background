@@ -454,6 +454,99 @@ function skyClock(timeZone) {
     }
   };
 }
+
+// Skrócone szeregi okresowe wg J. Meeusa, Astronomical Algorithms, rozdz. 47.
+// Argumenty w kolejności D, M, M', F. Długość i szerokość w mikrostopniach,
+// poprawka promienia w metrach. Pominięto mniejsze wyrazy i nutację.
+const lunarOrbitTerms = [
+  [0,0,1,0,6288774,-20905355], [2,0,-1,0,1274027,-3699111],
+  [2,0,0,0,658314,-2955968], [0,0,2,0,213618,-569925],
+  [0,1,0,0,-185116,48888], [0,0,0,2,-114332,-3149],
+  [2,0,-2,0,58793,246158], [2,-1,-1,0,57066,-152138],
+  [2,0,1,0,53322,-170733], [2,-1,0,0,45758,-204586],
+  [0,1,-1,0,-40923,-129620], [1,0,0,0,-34720,108743],
+  [0,1,1,0,-30383,104755], [2,0,0,-2,15327,10321],
+  [0,0,1,2,-12528,0], [0,0,1,-2,10980,79661],
+  [4,0,-1,0,10675,-34782], [0,0,3,0,10034,-23210],
+  [4,0,-2,0,8548,-21636], [2,1,-1,0,-7888,24208],
+  [2,1,0,0,-6766,30824], [1,0,-1,0,-5163,-8379],
+  [1,1,0,0,4987,-16675], [2,-1,1,0,4036,-12831],
+  [2,0,2,0,3994,-10445], [4,0,0,0,3861,-11650],
+  [2,0,-3,0,3665,14403], [0,1,-2,0,-2689,-7003],
+  [2,0,-1,2,-2602,0], [2,-1,-2,0,2390,10056]
+];
+const lunarLatitudeTerms = [
+  [0,0,0,1,5128122], [0,0,1,1,280602], [0,0,1,-1,277693],
+  [2,0,0,-1,173237], [2,0,-1,1,55413], [2,0,-1,-1,46271],
+  [2,0,0,1,32573], [0,0,2,1,17198], [2,0,1,-1,9266],
+  [0,0,2,-1,8822], [2,-1,0,-1,8216], [2,0,-2,-1,4324],
+  [2,0,1,1,4200], [2,1,0,-1,-3359], [2,-1,-1,1,2463],
+  [2,-1,0,1,2211], [2,-1,-1,-1,2065], [0,1,-1,-1,-1870]
+];
+
+function physicalMoon(ms, lat, lon, km = 0) {
+  const d = astroDays(ms);
+  const t = (d + 69.184 / 86400) / 36525; // TT−UTC przyjęte dla współczesnych dat
+  const L = RAD * (218.3164477 + 481267.88123421*t - .0015786*t*t);
+  const D = RAD * (297.8501921 + 445267.1114034*t - .0018819*t*t);
+  const M = RAD * (357.5291092 + 35999.0502909*t - .0001536*t*t);
+  const P = RAD * (134.9633964 + 477198.8675055*t + .0087414*t*t);
+  const F = RAD * (93.272095 + 483202.0175233*t - .0036539*t*t);
+  const E = 1 - .002516*t - .0000074*t*t;
+  const A = RAD * (119.75 + 131.849*t);
+  let dl = 3958*Math.sin(A) + 1962*Math.sin(L-F) + 318*Math.sin(RAD*(53.09+479264.29*t));
+  let db = -2235*Math.sin(L) + 382*Math.sin(RAD*(313.45+481266.484*t));
+  let dist = 385000.56;
+  for (const [i,j,k,n,l,r] of lunarOrbitTerms) {
+    const arg = i*D+j*M+k*P+n*F;
+    const weight = E ** Math.abs(j);
+    dl += weight*l*Math.sin(arg);
+    dist += weight*r*Math.cos(arg)/1000;
+  }
+  for (const [i,j,k,n,b] of lunarLatitudeTerms) {
+    db += E ** Math.abs(j)*b*Math.sin(i*D+j*M+k*P+n*F);
+  }
+  const lambda = L + RAD*dl/1e6;
+  const beta = RAD*db/1e6;
+  const eps = RAD*(23.439291 - .0130042*t);
+  const x = Math.cos(beta)*Math.cos(lambda);
+  const y = Math.cos(beta)*Math.sin(lambda)*Math.cos(eps) - Math.sin(beta)*Math.sin(eps);
+  const z = Math.cos(beta)*Math.sin(lambda)*Math.sin(eps) + Math.sin(beta)*Math.cos(eps);
+
+  // Pozycja obserwatora na elipsoidzie WGS84 w układzie równikowym.
+  const phi = RAD*lat;
+  const theta = RAD*(280.46061837 + 360.98564736629*d + .000387933*t*t + lon);
+  const e2 = .00669437999;
+  const N = 6378.137 / Math.sqrt(1-e2*Math.sin(phi)**2);
+  const rho = (N+km)*Math.cos(phi);
+  const X = dist*x - rho*Math.cos(theta);
+  const Y = dist*y - rho*Math.sin(theta);
+  const Z = dist*z - (N*(1-e2)+km)*Math.sin(phi);
+  const range = Math.hypot(X,Y,Z);
+  const ra = Math.atan2(Y,X);
+  const dec = Math.asin(Z/range);
+  const H = theta-ra;
+  const east = -Math.cos(dec)*Math.sin(H);
+  const north = Math.sin(dec)*Math.cos(phi)-Math.cos(dec)*Math.cos(H)*Math.sin(phi);
+  const up = Math.sin(dec)*Math.sin(phi)+Math.cos(dec)*Math.cos(H)*Math.cos(phi);
+
+  const sun = RAD*(280.46646+36000.76983*t+.0003032*t*t+
+    (1.914602-.004817*t)*Math.sin(M)+.019993*Math.sin(2*M)+.000289*Math.sin(3*M));
+  const elong = Math.acos(clamp(Math.cos(beta)*Math.cos(lambda-sun), -1, 1));
+  const au = 149597870.7*(1.00014-.01671*Math.cos(M)-.00014*Math.cos(2*M));
+  const inc = Math.atan2(au*Math.sin(elong), dist-au*Math.cos(elong));
+  const delta = Math.atan2(Math.cos(eps)*Math.sin(sun),Math.cos(sun))-ra;
+  const sd = Math.asin(Math.sin(eps)*Math.sin(sun));
+  return {
+    alt: Math.atan2(up, Math.hypot(east,north)),
+    az: (Math.atan2(east,north)+2*Math.PI)%(2*Math.PI),
+    dist, range, dec, H,
+    fraction: (1+Math.cos(inc))/2,
+    phase: .5 - Math.sign(Math.sin(lambda-sun))*inc/(2*Math.PI),
+    angle: Math.atan2(Math.cos(sd)*Math.sin(delta),
+      Math.sin(sd)*Math.cos(dec)-Math.cos(sd)*Math.sin(dec)*Math.cos(delta))
+  };
+}
 // Maps timestamp, coordinates, and weather state into linear-space uniform targets
 // consumed by the WebGL sky shader.
 
@@ -578,8 +671,9 @@ function viewDir(az, alt, frame) {
 function buildSkyTarget(o) {
   var frame = viewFrame(o.t, o.lat, o.hfov);
   var sun = sunPosition(o.t, o.lat, o.lon);
-  var moon = moonPosition(o.t, o.lat, o.lon);
-  var ill = moonIllumination(o.t);
+  var lunar = o.physical ? physicalMoon(o.t, o.lat, o.lon, o.observerKm) : null;
+  var moon = lunar || moonPosition(o.t, o.lat, o.lon);
+  var ill = lunar || moonIllumination(o.t);
   var altDeg = sun.alt / RAD;
   var moonAltDeg = moon.alt / RAD;
   var P = paletteAt(altDeg);
@@ -649,8 +743,8 @@ function buildSkyTarget(o) {
   // Phase angle in radians for lunar disc shading; mirrored in the southern hemisphere.
   var phaseAngle = ill.phase * 2 * Math.PI;
   // Bright limb relative to the observer's local vertical, not the compressed sky camera.
-  var md = moonCoords(astroDays(o.t));
-  var H = siderealTime(astroDays(o.t), -o.lon * RAD) - md.ra;
+  var md = lunar || moonCoords(astroDays(o.t));
+  var H = lunar ? lunar.H : siderealTime(astroDays(o.t), -o.lon * RAD) - md.ra;
   var pa = Math.atan2(Math.sin(H), Math.tan(o.lat * RAD) * Math.cos(md.dec) - Math.sin(md.dec) * Math.cos(H));
   var limb = ill.angle - pa;
   var moonLightAngle = Math.atan2(Math.cos(limb), -Math.sin(limb));
@@ -689,6 +783,9 @@ function buildSkyTarget(o) {
     moonPhase: phaseAngle,
     moonLightAngle: moonLightAngle,
     moonFrac: ill.fraction,
+    moonAzDeg: moon.az / RAD,
+    moonAltDeg,
+    moonDistanceKm: lunar ? lunar.dist : md.dist,
     night: smooth(-4, -13, altDeg) * (1 - 0.8 * c.fog),
     cover: cover,
     dark: c.dark,
@@ -2170,6 +2267,6 @@ class DwbCieloLab extends HTMLElement {
  unmountBackground(){if(!this.portal)return;this.shadowRoot.querySelector('ha-card').prepend(this.canvas);this.portal.remove();if(this.oldIsolation[0])this.view.style.setProperty('isolation',...this.oldIsolation);else this.view.style.removeProperty('isolation');this.portal=null;this.view=null}
  connectedCallback(){this.last=0;this.dirty=true;this.raf=requestAnimationFrame(this.tick)}
  disconnectedCallback(){cancelAnimationFrame(this.raf);this.unmountBackground();this.renderer?.dispose();this.renderer=null;this.current=null;const c=this.canvas.cloneNode();this.canvas.replaceWith(c);this.canvas=c}
- tick(now){this.raf=requestAnimationFrame(this.tick);if(document.hidden||!this._hass||!this.config){this.last=0;return}try{this.mountBackground()}catch(e){this.$('status').textContent='Błąd montowania: '+e.message;return}const tier=this.$('quality').value;const moving=this.$('motion').checked&&!this.media.matches;const rect=this.portal?{width:innerWidth,height:innerHeight}:this.canvas.getBoundingClientRect();if(!rect.width||!rect.height){this.$('status').textContent='Oczekiwanie na rozmiar tła';return;}const size=rect.width+','+rect.height+','+tier;if(size!==this.size){this.size=size;this.dirty=true}if(!this.dirty&&now-(this.targetAt||0)<60000&&(!moving||now-this.last<1000/(QUALITY[tier]?.fps||15)))return;const dt=this.last?Math.min(.1,(now-this.last)/1000):0;this.last=now;try{if(!this.renderer)this.renderer=new SkyRenderer(this.canvas,{webgl2:true,onLost:()=>{this.dirty=true},onRestored:()=>{this.dirty=true}});const r=this.renderer;r.setQuality(tier);if(r.failed||r.lost)throw Error('WebGL niedostępny');if(r.software&&moving)throw Error('GPU programowe – wyłącz animację');const e=this._hass.states[this.config.entity],a=e?.attributes||{},loc=this._hass.config;const selected=this.$('cond').value;const cond=selected==='live'?(e?.state||'partlycloudy'):selected;const sceneTime=(this.dirty||!this.target||now-(this.targetAt||0)>60000)?this.previewTime(loc,selected):this.sceneTime;this.sceneTime=sceneTime;const hfov=Math.max(1.1,Math.min(2.9,1.1*rect.width/rect.height));if(this.dirty||!this.target||now-(this.targetAt||0)>60000){this.target=buildSkyTarget({t:sceneTime,physical:this.$('engine').value==='physical',pressureRatio:Math.exp(-Math.max(0,Number(loc.elevation)||0)/8400),observerKm:(Number(loc.elevation)||0)/1000,aerosol:selected==='live'?1+Math.max(0,(num(a.humidity)??50)-50)/45:1.2,lat:Number(loc.latitude),lon:Number(loc.longitude),hfov,cond,cloud:selected==='live'?(num(a.cloud_coverage)??undefined):undefined,windMs:windToMs(num(a.wind_speed),a.wind_speed_unit)||0,bearing:bearingDeg(a.wind_bearing)??270});this.targetAt=now;r.resize(rect.width,rect.height)}if(!this.current||!moving){this.current=structuredClone(this.target)}else{const duration=Math.max(1000,Math.min(30000,Number(this.config.weather_transition_duration)||8000));const k=1-Math.exp(-dt*1000*4/duration);for(const [key,value] of Object.entries(this.target)){if(typeof value==='number'){let old=this.current[key];if(key==='moonPhase'||key==='moonLightAngle'){const delta=Math.atan2(Math.sin(value-old),Math.cos(value-old));this.current[key]=old+delta*k}else this.current[key]=lerp(old,value,k)}else if(Array.isArray(value)){this.current[key]=value.map((n,i)=>lerp(this.current[key][i],n,k));if(['sunDir','moonDir','lightDir'].includes(key))this.current[key]=v3norm(this.current[key]);}}}if(moving){this.t+=dt;this.wind=this.wind.map((v,i)=>(v+this.current.windDir[i]*this.current.windSpeed*dt)%4096)}r.draw(this.current,{time:this.t,wind:this.wind,flash:0,flashAz:0,bolt:0,boltSeed:0,hfov,hMin:0.015,hMax:1.115,front:-.1,par:[0,0],scenery:0,snap:!moving});if(r.failed)throw Error('Błąd renderera');this.canvas.style.visibility='visible';this.$('status').textContent=cond+' · WebGL '+(r.gl2?'2':'1')+' · '+r.quality+(moving?' · animacja':' · statycznie')+' · Księżyc '+(this.target.moonFrac*100).toFixed(1)+'% · kąt '+Math.round(this.target.moonLightAngle/RAD)+'° · '+new Intl.DateTimeFormat('pl-PL',{timeZone:loc.time_zone||undefined,dateStyle:'short',timeStyle:'short'}).format(sceneTime);}catch(e){this.canvas.style.visibility='hidden';this.$('status').textContent='Tryb awaryjny CSS: '+e.message;}this.dirty=false}
+ tick(now){this.raf=requestAnimationFrame(this.tick);if(document.hidden||!this._hass||!this.config){this.last=0;return}try{this.mountBackground()}catch(e){this.$('status').textContent='Błąd montowania: '+e.message;return}const tier=this.$('quality').value;const moving=this.$('motion').checked&&!this.media.matches;const rect=this.portal?{width:innerWidth,height:innerHeight}:this.canvas.getBoundingClientRect();if(!rect.width||!rect.height){this.$('status').textContent='Oczekiwanie na rozmiar tła';return;}const size=rect.width+','+rect.height+','+tier;if(size!==this.size){this.size=size;this.dirty=true}if(!this.dirty&&now-(this.targetAt||0)<60000&&(!moving||now-this.last<1000/(QUALITY[tier]?.fps||15)))return;const dt=this.last?Math.min(.1,(now-this.last)/1000):0;this.last=now;try{if(!this.renderer)this.renderer=new SkyRenderer(this.canvas,{webgl2:true,onLost:()=>{this.dirty=true},onRestored:()=>{this.dirty=true}});const r=this.renderer;r.setQuality(tier);if(r.failed||r.lost)throw Error('WebGL niedostępny');if(r.software&&moving)throw Error('GPU programowe – wyłącz animację');const e=this._hass.states[this.config.entity],a=e?.attributes||{},loc=this._hass.config;const selected=this.$('cond').value;const cond=selected==='live'?(e?.state||'partlycloudy'):selected;const sceneTime=(this.dirty||!this.target||now-(this.targetAt||0)>60000)?this.previewTime(loc,selected):this.sceneTime;this.sceneTime=sceneTime;const hfov=Math.max(1.1,Math.min(2.9,1.1*rect.width/rect.height));if(this.dirty||!this.target||now-(this.targetAt||0)>60000){this.target=buildSkyTarget({t:sceneTime,physical:this.$('engine').value==='physical',pressureRatio:Math.exp(-Math.max(0,Number(loc.elevation)||0)/8400),observerKm:(Number(loc.elevation)||0)/1000,aerosol:selected==='live'?1+Math.max(0,(num(a.humidity)??50)-50)/45:1.2,lat:Number(loc.latitude),lon:Number(loc.longitude),hfov,cond,cloud:selected==='live'?(num(a.cloud_coverage)??undefined):undefined,windMs:windToMs(num(a.wind_speed),a.wind_speed_unit)||0,bearing:bearingDeg(a.wind_bearing)??270});this.targetAt=now;r.resize(rect.width,rect.height)}if(!this.current||!moving){this.current=structuredClone(this.target)}else{const duration=Math.max(1000,Math.min(30000,Number(this.config.weather_transition_duration)||8000));const k=1-Math.exp(-dt*1000*4/duration);for(const [key,value] of Object.entries(this.target)){if(typeof value==='number'){let old=this.current[key];if(key==='moonPhase'||key==='moonLightAngle'){const delta=Math.atan2(Math.sin(value-old),Math.cos(value-old));this.current[key]=old+delta*k}else this.current[key]=lerp(old,value,k)}else if(Array.isArray(value)){this.current[key]=value.map((n,i)=>lerp(this.current[key][i],n,k));if(['sunDir','moonDir','lightDir'].includes(key))this.current[key]=v3norm(this.current[key]);}}}if(moving){this.t+=dt;this.wind=this.wind.map((v,i)=>(v+this.current.windDir[i]*this.current.windSpeed*dt)%4096)}r.draw(this.current,{time:this.t,wind:this.wind,flash:0,flashAz:0,bolt:0,boltSeed:0,hfov,hMin:0.015,hMax:1.115,front:-.1,par:[0,0],scenery:0,snap:!moving});if(r.failed)throw Error('Błąd renderera');this.canvas.style.visibility='visible';this.$('status').textContent=cond+' · WebGL '+(r.gl2?'2':'1')+' · '+r.quality+(moving?' · animacja':' · statycznie')+' · Księżyc '+(this.target.moonFrac*100).toFixed(1)+'%'+(this.target.physical?' · az. '+this.target.moonAzDeg.toFixed(2)+'° · wys. geom. '+this.target.moonAltDeg.toFixed(2)+'° · od środka Ziemi '+Math.round(this.target.moonDistanceKm)+' km':'')+' · kąt '+Math.round(this.target.moonLightAngle/RAD)+'° · '+new Intl.DateTimeFormat('pl-PL',{timeZone:loc.time_zone||undefined,dateStyle:'short',timeStyle:'short'}).format(sceneTime);}catch(e){this.canvas.style.visibility='hidden';this.$('status').textContent='Tryb awaryjny CSS: '+e.message;}this.dirty=false}
 }
 if(!customElements.get('dwb-cielo-lab'))customElements.define('dwb-cielo-lab',DwbCieloLab);
