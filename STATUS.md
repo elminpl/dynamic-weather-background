@@ -30,3 +30,7 @@ Wdrożono i odczytano SHA-256 ea4f946166046309f06f75a707468d0db2dad017e92ed3cc84
 ## Refrakcja i projekcja w Weather Lab
 
 Wdrożono i odczytano SHA-256 ff4f1fcfb1966eec13eef70abd4e57ba91bf5dad1e72b4cac387d064bf78acb3. Powrót przez przywrócenie modułu inline z experimental/ha-cielo-lab.js z 19e5dfe. Dziewięć pomiarów maski dało różnicę osi do 1 px. Przeszły testy refrakcji, 366 porównań geometrycznych z PyEphem, 72 próbek atmosfery, panelu i WebGL1/2 na SwiftShaderze. Skróty Cielo bez zmian. Brak oceny na sprzęcie i pomiarów rzeczywistej refrakcji.
+
+## Mapa LROC w Weather Lab
+
+Wdrożono i odczytano SHA-256 aa1cc63830eac9b5af94c9b55e81a49bbaf37c283487870a0e1f44c32d005154. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z 1c6709e. Dla 122 dat maksymalne różnice libracji względem PyEphem wyniosły 0,0483° w długości i 0,0645° w szerokości. Przeszły testy obrotu mapy, maski tarczy, efemeryd, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Zachowano skróty obrazów Cielo. Pozostaje niezależna weryfikacja kąta bieguna i ocena na urządzeniu.

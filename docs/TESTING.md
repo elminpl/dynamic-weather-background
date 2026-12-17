@@ -38,3 +38,7 @@ Dla przybliżonego centrum Warszawy 17.12.2026 o 17:52 CET model dał 180,66° a
 ## Projekcja tarczy
 
 Uruchom `python3 scripts/test-disc.py`. Test zastępuje wyjście koloru maską Księżyca i mierzy położenie oraz średnicę w WebGL1 dla trzech proporcji i trzech skal. Sprawdza też wzór refrakcji i monotoniczność wysokości pozornej co 0,01° od −3° do 90°. W Weather Lab wybierz Physical Sky, pogodną noc i widoczny Księżyc. Przełącz 1×, 3× i 6×. Środek tarczy oraz odczyt średnicy w minutach łuku powinny pozostać stałe.
+
+## Mapa Księżyca
+
+Uruchom `python3 scripts/test-moon.py` z ephem 4.2.1 oraz `python3 scripts/test-lroc.py`. Pierwszy test porównuje również 122 pary kątów libracji geocentrycznej. Drugi renderuje powiększoną pełnię przy zerowej libracji, sprawdza kontrast Mare Crisium względem wyżyn i obrót o 180°. Opcjonalny argument to ścieżka do kontrolnego PNG. Test obrotu sprawdza shader, nie weryfikuje absolutnego kąta osi na niebie.

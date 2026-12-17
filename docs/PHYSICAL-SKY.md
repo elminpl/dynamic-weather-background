@@ -16,3 +16,7 @@ Skrócone szeregi z rozdziału 47 książki J. Meeusa „Astronomical Algorithms
 Physical Sky stosuje wzór Sæmundssona do geometrycznej wysokości środka Księżyca. Poprawka przy horyzoncie wynosi ok. 0,483° dla 10°C i 1010 hPa. Poniżej −1° wygasa do zera przy −2°. Ciśnienie szacujemy z wysokości tylko raz. Temperatura w trybie na żywo pochodzi z HA (°C lub °F), poza zakresem −90…60°C, bez danych i w symulacji przyjmujemy 10°C. Wysokość pozorna steruje kierunkiem i widocznością. Nie modelujemy spłaszczenia tarczy ani anomalnej refrakcji.
 
 Promień Księżyca w radianach wynosi asin(1737,4 km / odległość od obserwatora). Słońce ma przybliżony promień 0,00465 rad. Obie tarcze używają tej samej skali stycznej przy horyzoncie i okrągłej maski w pikselach. 1× oznacza skalę odniesienia kamery, 6× to domyślne powiększenie dla czytelności. Położenie środka nadal podlega kompresji kadru. Panel pokazuje średnicę kątową przed powiększeniem.
+
+## Orientacja powierzchni
+
+Physical Sky oblicza optyczną librację z topocentrycznego kierunku Księżyca według rozdziału 53 Meeusa. Od kąta pozycyjnego bieguna odejmujemy kąt paralaktyczny. Obrót powierzchni jest niezależny od oświetlenia. Pominięto fizyczne drgania osi i cienie rzeźby terenu. Mapa 256×128 korzysta z kanału B atlasu szumu. Cielo zachowuje proceduralny wygląd. Źródło i warunki użycia opisuje [dokumentacja mapy](../experimental/assets/README.md).

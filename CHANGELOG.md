@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+Physical Sky korzysta z lokalnej mapy LROC i uwzględnia librację optyczną oraz obrót tarczy względem obserwatora.
 Physical Sky pokazuje wysokość pozorną Księżyca i średnicę kątową. Skala tarcz 1×, 3× lub 6× jest wspólna dla Słońca i Księżyca.
 Physical Sky oblicza położenie Księżyca względem obserwatora. Panel pokazuje azymut, wysokość geometryczną i odległość od środka Ziemi.
 Weather Lab zachowuje datę przy zmianie pory dnia i uwzględnia zmianę czasu w strefie HA.
