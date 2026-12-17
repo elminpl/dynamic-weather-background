@@ -19,7 +19,7 @@ Promień Księżyca w radianach wynosi asin(1737,4 km / odległość od obserwat
 
 ## Orientacja powierzchni
 
-Physical Sky oblicza optyczną librację z topocentrycznego kierunku Księżyca według rozdziału 53 Meeusa. Od kąta pozycyjnego bieguna odejmujemy kąt paralaktyczny. Obrót powierzchni jest niezależny od oświetlenia. Pominięto fizyczne drgania osi. Mapa 256×128 korzysta z kanału B atlasu szumu. Cielo zachowuje proceduralny wygląd. Źródło i warunki użycia opisuje [dokumentacja mapy](../experimental/assets/README.md).
+Physical Sky oblicza optyczną librację z topocentrycznego kierunku Księżyca według rozdziału 53 Meeusa. Od kąta pozycyjnego bieguna odejmujemy kąt paralaktyczny. Obrót powierzchni jest niezależny od oświetlenia. Pominięto fizyczne drgania osi. Mapa 256×208 korzysta z kanału B atlasu szumu. Cielo zachowuje proceduralny wygląd. Źródło i warunki użycia opisuje [dokumentacja mapy](../experimental/assets/README.md).
 
 ## Cienie terenu Księżyca
 
@@ -27,12 +27,14 @@ Kanał alfa atlasu szumu zawiera wysokości LOLA. Shader obraca kierunek świat�
 
 ## Gwiazdy i Droga Mleczna
 
-Physical Sky przelicza lokalny czas gwiazdowy i osie obserwatora do J2000 z precesją IAU 1976. Pomijamy m.in. ruchy własne, aberrację i refrakcję gwiazd. Tabela 1024×512 RGBA przechowuje przesunięcie do pobliskiej gwiazdy, jasność i barwę. Rozmiar punktu liczymy w pikselach po projekcji. Bardzo bliskie pary mogą zlać się w jeden punkt. Minimalna skala wysokości kadru zapobiega powtarzaniu nieba za zenitem. Zmienia też wysokość tarcz w kadrze przy wysokim położeniu Słońca. Cielo zachowuje dotychczasową kamerę.
+Physical Sky przelicza lokalny czas gwiazdowy i osie obserwatora do J2000 z precesją IAU 1976. Pomijamy m.in. ruchy własne, aberrację i refrakcję gwiazd. Tabela 1024×512 RGBA przechowuje przesunięcie do pobliskiej gwiazdy, jasność i barwę. Rozmiar punktu liczymy w pikselach po projekcji. Bardzo bliskie pary mogą zlać się w jeden punkt. W laboratorium kierunki ciał niebieskich obracają się razem z kamerą. Cielo zachowuje dotychczasową kamerę.
 
 Orientacja pasa i kierunek centrum wynikają z osi galaktycznych ICRS. Rozkład światła, pyłu i tłumienie przez blask Księżyca są umowne. Księżyc zasłania tło gwiezdne. Jasność i barwy nie są kalibrowaną fotometrią. [Pochodzenie i licencja danych](../experimental/assets/README.md).
 
 ## Kamera i oznaczenia Weather Lab
 
-Auto zachowuje kadr skierowany ku równikowi. Wybór N, NE, E, SE, S, SW, W, NW lub ruch suwaka włącza tryb ręczny. Azymut środka liczymy zgodnie z ruchem wskazówek zegara od północy (0° i 360°). FOV to poziomy zakres azymutów 20–160°. Wysokość środka 10–80° liczymy od horyzontu. Projekcja jest walcowa z pionową współrzędną tan(wysokość/2). Pionowy zakres zależy od proporcji ekranu i jest ograniczany symetrycznie, żeby uniknąć wyjścia poza horyzont lub zenit. To przybliżony widok nieba, bez kalibracji optyki konkretnego okna.
+Auto kieruje widok ku równikowi. Wybór N, NE, E, SE, S, SW, W, NW lub ruch suwaka ustala azymut od północy zgodnie z ruchem wskazówek zegara. FOV zależy od proporcji ekranu (66–129°). Pionowa współrzędna tan(wysokość/2) mieści sylwetki gór i większość nieba. Teren jest proceduralny, bez danych o okolicy. Podpisy 25 gwiazd są opcjonalne i mogą wskazywać obiekty przesłonięte przez chmury.
 
-Siatka co 15° i nazwy 25 wybranych gwiazd są niezależnymi opcjami, domyślnie wyłączonymi. Podpisy wykorzystują współrzędne HYG i tę samą projekcję co gwiazdy. W dzień znikają, w nocy mogą wskazywać również obiekty przesłonięte przez chmury. Przy kolizjach część nazw jest pomijana. Cielo wyłącza ręczną kamerę i nakładkę.
+Obrót do wybranego kierunku trwa od 0,8 do ok. 1,59 s i wybiera krótszy łuk. Suwak śledzi zmiany z wygładzeniem wykładniczym. Skala 1×, 3×, 6× lub 12× zmienia się przez 0,8 s przy nieruchomej kamerze. Wyłączenie pogody animowanej zachowuje krótkie przejścia, preferencja ograniczenia ruchu w systemie je wyłącza.
+
+Chmury i teren obracają się wraz z kierunkiem obserwacji. Rozkład światła na chmurach zależy od wysokości w warstwie, głębokości optycznej i położenia Słońca. Przybliżone ścinanie zmienia kształt chmur wraz z wysokością. Powyżej 6× nachylenie powierzchni Księżyca jest stopniowo liczone z mniejszym odstępem próbek (11 zamiast 22 km przy 12×). Rozdzielczość danych wysokościowych pozostaje bez zmian.

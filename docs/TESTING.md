@@ -37,7 +37,7 @@ Dla przybliżonego centrum Warszawy 17.12.2026 o 17:52 CET model dał 180,66° a
 
 ## Projekcja tarczy
 
-Uruchom `python3 scripts/test-disc.py`. Test zastępuje wyjście koloru maską Księżyca i mierzy położenie oraz średnicę w WebGL1 dla trzech proporcji i trzech skal. Sprawdza też wzór refrakcji i monotoniczność wysokości pozornej co 0,01° od −3° do 90°. W Weather Lab wybierz Physical Sky, pogodną noc i widoczny Księżyc. Przełącz 1×, 3× i 6×. Środek tarczy oraz odczyt średnicy w minutach łuku powinny pozostać stałe.
+Uruchom `python3 scripts/test-disc.py`. Test zastępuje wyjście koloru maską Księżyca i mierzy położenie oraz średnicę w WebGL1 dla trzech proporcji i czterech skal. Sprawdza też wzór refrakcji i monotoniczność wysokości pozornej co 0,01° od −3° do 90°. W Weather Lab wybierz Physical Sky, pogodną noc i widoczny Księżyc. Przełącz 1×, 3×, 6× i 12×. Środek tarczy oraz odczyt średnicy w minutach łuku powinny pozostać stałe.
 
 ## Mapa Księżyca
 
@@ -51,4 +51,4 @@ Uruchom `python3 scripts/test-stars.py zima.png lato.png` z PyEphem 4.2.1 i Play
 
 ## Kamera
 
-Uruchom `python3 scripts/test-camera.py` w środowisku testów WebGL. Test montuje kartę w lokalnym odpowiedniku hui-view, sprawdza osiem kierunków, przejście 359° → 360°, zgodność pikseli z etykietą Polarnej, sterowanie oznaczeniami, zmianę silnika, Auto i demontaż. W Weather Lab wybierz pogodną noc, N i wysokość równą szerokości geograficznej na półkuli północnej. Przy FOV 90° Polarna powinna znajdować się blisko środka. Po zmianie rozmiaru sprawdź pozycję etykiety ponownie.
+Uruchom `python3 scripts/test-camera.py`. Test karty w Chromium sprawdza pośrednie stany animacji na kontrolowanej osi czasu, w tym 6× → 1× i obrót przez północ. Podczas serii kroków rejestruje stan przekazany do renderera, następnie odczytuje piksele rzeczywistej klatki z Polarną. Sprawdza też 12×, obecność krajobrazu w ustawieniach, ograniczenie ruchu oraz powrót do Auto. Test nie mierzy płynności sprzętowej. W Weather Lab porównaj świt i południe przy częściowym zachmurzeniu, a dla tarczy wybierz pogodną noc i kwadrę.
