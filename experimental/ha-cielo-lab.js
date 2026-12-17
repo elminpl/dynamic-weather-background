@@ -1105,10 +1105,25 @@ void main() {
     col += moon.rgb * tint * moon.a * uMoonVis * transmission * contrast;
   }
   if (uSunVis > 0.001) {
-    float mu = dot(rd, uSunDir);
-    // Attenuate the solar disc under overcast skies while leaving a muted glow in fog.
-    float veil = (1.0 - smoothstep(0.7, 0.92, uCover)) * (1.0 - 0.7 * uFog);
-    col += uSunCol * smoothstep(0.9988, 0.99905, mu) * 9.0 * uSunVis * veil;
+    // Project the centre using the same camera as the sky; draw a circular
+    // disc in pixel space, independent of the camera's angular compression.
+    vec3 sd = normalize(uSunDir);
+    float sa = atan(sd.x,sd.z);
+    float sh = sd.y / max(length(sd.xz),0.0001);
+    vec2 center = vec2(0.5+(sa-uPar.x*0.015)/uHfov,
+                       (sh-uPar.y*0.012-uHMin)/(uHMax-uHMin));
+    float radius = 0.024;
+    vec2 q = (uv-center)*vec2(uRes.x/uRes.y,1.0)/radius;
+    float d = length(q);
+    float aa = max(0.015,0.65/(radius*uRes.y));
+    float disc = (1.0-smoothstep(1.0-aa,1.0+aa,d))*step(0.0,sd.z);
+    float limb = 0.65+0.35*sqrt(max(1.0-d*d,0.0));
+    // Approximate atmospheric extinction and wavelength-dependent scattering.
+    float elevation = max(sd.y,0.015);
+    float airMass = min(20.0,1.0/elevation);
+    vec3 transmittance = exp(-vec3(0.035,0.075,0.15)*airMass);
+    float veil = (1.0-smoothstep(0.7,0.92,uCover))*(1.0-0.7*uFog);
+    col += uSunCol * transmittance * disc * limb * 9.0 * uSunVis * veil;
   }
 
 #ifdef CLOUD_TEX
