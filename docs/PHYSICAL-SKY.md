@@ -70,7 +70,9 @@ Physical Sky odwraca pionową kompresję kamery przed pomiarem odległości kąt
 
 ## Automatyczna jakość i P30
 
-Domyślny tryb Auto startuje od low dla wskaźnika zgrubnego (np. dotyk) lub medium na pozostałych urządzeniach. Na ekranie dotykowym dochodzi do medium, na pozostałych do high. Osobny profil P30 wybiera się w polu jakości. Zaczyna od lite i celuje w 15 kl./s również po przejściu na low. Nie rozpoznajemy modelu urządzenia po nazwie. Cinema i stałe poziomy jakości pozostają do ręcznego wyboru.
+Domyślny tryb Auto startuje od low dla wskaźnika zgrubnego (np. dotyk) lub high przy 30 kl./s dla precyzyjnego wskaźnika. Na ekranie dotykowym dochodzi do medium. Osobny profil P30 wybiera się w polu jakości. Zaczyna od lite i celuje w 15 kl./s również po przejściu na low. Nie rozpoznajemy modelu urządzenia po nazwie. Cinema i stałe poziomy jakości pozostają do ręcznego wyboru.
+
+Tabela dotyczy urządzeń dotykowych i P30.
 
 | Poziom | Shader | Limit pikseli | Cel Auto w kl./s |
 | --- | --- | ---: | ---: |
@@ -80,7 +82,9 @@ Domyślny tryb Auto startuje od low dla wskaźnika zgrubnego (np. dotyk) lub med
 | 3 | medium | 480 000 | 30 |
 | 4 | high | 950 000 | 60 |
 
-Co około dwie sekundy kontroler sprawdza tempo zlecania klatek, opóźnienia i zajętość GPU. W WebGL2 pyta bez czekania o zakończenie poprzedniej klatki. W WebGL1 korzysta z zegara animacji. Spadek poniżej 82% celu, co najmniej trzy pominięcia przez zajęte GPU lub częste opóźnienia obniżają poziom. Awans wymaga sześciu stabilnych okien oraz upływu 30 s od ostatniej redukcji. Zmiana budżetu zachowuje stan kamery i wiatru.
+Na komputerze Auto używa osobnych limitów. Startuje z high i limitem 2,4 mln pikseli, po stabilizacji próbuje 60 kl./s. Przy spowolnieniu najpierw obniża tempo do 30 kl./s na high, potem wybiera medium (1,65 lub 1,1 mln pikseli) i ostatecznie low (720 tys. pikseli, 15 kl./s). Są to limity maksymalne zależne od rozmiaru okna i DPR. Rozmiar opadów Physical Sky uwzględnia wysokość w pikselach CSS.
+
+Co około dwie sekundy kontroler sprawdza tempo zlecania klatek, opóźnienia i zajętość GPU. W WebGL2 pyta bez czekania o zakończenie poprzedniej klatki. W WebGL1 korzysta z zegara animacji. Spadek poniżej 82% celu, ponad 18% pominięć przez zajęte GPU lub częste opóźnienia obniżają poziom. Na komputerze wymagane są dwa kolejne przeciążone okna. Awans wymaga sześciu stabilnych okien oraz upływu 30 s od ostatniej redukcji. Zmiana budżetu zachowuje stan kamery i wiatru.
 
 Przy programowym WebGL tryby Auto i P30 pokazują statyczną scenę. Ograniczenie ruchu zatrzymuje animację. Panel podaje aktywny shader, rozmiar bufora, tempo zlecania klatek i średni odstęp między nimi. Nie mierzy prezentacji obrazu przez ekran ani czasu wykonania samego shadera.
 
@@ -90,6 +94,12 @@ Build tworzy dwa lokalne moduły HA. `experimental/ha-cielo-lab.js` zawiera kart
 
 W lewym menu otwórz Weather Lab → Ustawienia. W sekcji tła wybierz silnik i animację. Wygląd kart ma osobną sekcję z podglądem, przezroczystością, połyskiem, cieniem, obramowaniem i rozmyciem. „Tylko wygląd kart” wyłącza warstwę pogody. „Bez zmian” pozostawia wygląd kart pod kontrolą HA. Na urządzeniach dotykowych limit rozmycia wynosi 8 px.
 
-Rozwiń dashboard, zaznacz zakładki i zapisz. Panel pobiera konfigurację zakładek przez połączenie HA tylko po rozwinięciu. Lista wybranych ścieżek i wspólny profil są lokalne dla użytkownika i przeglądarki. Ustawienia nie synchronizują się z innymi urządzeniami. Nowe zakładki trzeba zaznaczyć osobno. Na widokach bez karty profil tworzy tymczasowe tło. Widoki ze starszą kartą dynamic-weather-background są pomijane, aby nie dublować kontrolerów. Odznaczenie i zapis usuwa lokalne nadpisanie. Na zakładkach z kartą dwb-cielo-lab przywraca jej konfigurację. Rozpoznawanie widoku zależy od struktury hui-view w HA.
+Rozwiń dashboard, zaznacz zakładki i zapisz. Panel pobiera konfigurację zakładek przez połączenie HA tylko po rozwinięciu. Wspólny profil i lista ścieżek są zapisane na koncie HA. Nowe zakładki trzeba zaznaczyć osobno. Na widokach bez karty profil tworzy tymczasowe tło. Widoki ze starszą kartą dynamic-weather-background są pomijane, aby nie dublować kontrolerów. Odznaczenie i zapis usuwa nadpisanie profilu. Na zakładkach z kartą dwb-cielo-lab przywraca jej konfigurację. Rozpoznawanie widoku zależy od struktury hui-view w HA.
 
-Do trwałego ustawienia osobnej karty w konfiguracji HA służy jej edytor wizualny PL/EN. Lokalny profil ma pierwszeństwo na zaznaczonych ścieżkach. Panel testowy scen w Weather Lab pozostaje polski.
+Do trwałego ustawienia osobnej karty w konfiguracji HA służy jej edytor wizualny PL/EN. Profil konta ma pierwszeństwo na zaznaczonych ścieżkach. Panel testowy scen w Weather Lab pozostaje polski.
+
+### Synchronizacja przez Home Assistant
+
+W Weather Lab → Ustawienia wybierz „Zapisz w Home Assistant” na urządzeniu z preferowaną konfiguracją. Stary profil lokalny jest zachowany do pierwszego zapisu. Na pozostałych urządzeniach tego samego konta profil z HA ma pierwszeństwo. Przełączniki testowe bieżącej sceny pozostają tymczasowe. Automatyczna jakość dostosowuje się do urządzenia, a ręczny wybór profilu jakości jest wspólny.
+
+Moduł używa poleceń WebSocket frontend/get_user_data, frontend/set_user_data i frontend/subscribe_user_data z kluczem dwb_weather_lab_v1. Przy braku subskrypcji odpytywanie działa co 30 s na widocznej stronie. Pamięć lokalna przechowuje kopię. Zapis poprzedza kontrola konfliktu i kończy odczyt zwrotny. Jednoczesny zapis w dwóch klientach nie jest transakcją. Przy konflikcie „Wczytaj profil z HA” odrzuca niezapisane zmiany. Konfiguracje dashboardów nie są zapisywane tą drogą.

@@ -46,6 +46,7 @@ precision mediump float;
 // Uniforms and helpers shared by the sky shader and the cinema cloud pass.
 const SKY_COMMON = `
 uniform vec2 uRes;
+uniform float uCssHeight;
 uniform float uTime;
 uniform sampler2D uNoise;
 uniform vec3 uSunDir;

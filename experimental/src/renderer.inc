@@ -38,9 +38,19 @@ const SKY_BUDGETS=[
   {tier:'high',pixels:950000,fps:60}
 ];
 
+// Na desktopie utrzymujemy czytelność obrazu także przy wolniejszym GPU.
+const DESKTOP_BUDGETS=[
+  {tier:'low',pixels:720000,fps:15,cssScale:.72},
+  {tier:'medium',pixels:1100000,fps:24,cssScale:.84},
+  {tier:'medium',pixels:1650000,fps:30,cssScale:1},
+  {tier:'high',pixels:2400000,fps:30,cssScale:1},
+  {tier:'high',pixels:2400000,fps:60,cssScale:1}
+];
+
 class SkyPacing {
   constructor(mode,touch){
     this.mode=mode;
+    this.desktop=mode==='auto'&&!touch;
     this.ceiling=mode==='p30'?2:touch?3:4;
     this.level=mode==='p30'?1:touch?2:3;
     this.hold=0;
@@ -49,10 +59,10 @@ class SkyPacing {
   reset(){
     this.next=0;
     this.start=null;
-    this.stats='';
+    this.stats='';this.bad=0;
     this.stable=0;
   }
-  get budget(){return SKY_BUDGETS[this.level]}
+  get budget(){return (this.desktop?DESKTOP_BUDGETS:SKY_BUDGETS)[this.level]}
   get period(){return 1000/(this.mode==='p30'?15:this.budget.fps)}
   // Zachowaj fazę zegara na ekranach 60/90/120 Hz, bez nadrabiania zaległych klatek.
   due(now){
@@ -77,10 +87,13 @@ class SkyPacing {
     const fps=this.frames*1000/elapsed;
     this.stats=this.frames?fps.toFixed(1)+' kl./s · '+Math.round(elapsed/this.frames)+' ms':'GPU zajęte';
     const ratio=fps*this.period/1000;
-    const overloaded=ratio<.82 || this.blocked>=3 || this.late>this.frames*.22;
-    const smooth=ratio>.94 && !this.blocked && this.late<=1;
+    const misses=this.blocked/Math.max(1,this.frames+this.blocked);
+    const overloaded=ratio<.82 || misses>.18 || this.late>this.frames*.22;
+    this.bad=overloaded?this.bad+1:0;
+    const smooth=ratio>.94 && misses<.05 && this.late<=2;
     this.stable=smooth?this.stable+1:0;
-    if(overloaded && this.level>0){
+    if(this.bad>=(this.desktop?2:1) && this.level>0){
+      this.bad=0;
       this.level--;
       this.hold=now+30000;
       this.stable=0;
@@ -452,7 +465,7 @@ class SkyRenderer {
     const q = QUALITY[this.quality] || QUALITY.medium;
     const dpr = Math.min(window.devicePixelRatio || 1, q.dpr || 2);
     const pixelLimit=budget?.pixels;
-    const scale=dpr*q.scale*(budget?.scale??1);
+    const scale=budget?.cssScale ? Math.max(budget.cssScale,dpr*q.scale) : dpr*q.scale*(budget?.scale??1);
     const factor=pixelLimit?Math.min(scale,Math.sqrt(pixelLimit/(cssW*cssH))):scale;
     const round=pixelLimit?Math.floor:Math.round;
     const w=Math.max(1,round(cssW*factor));
@@ -471,6 +484,7 @@ class SkyRenderer {
     const f2 = (name, x, y) => u[name] && gl.uniform2f(u[name], x, y);
     const f3 = (name, a) => u[name] && gl.uniform3f(u[name], a[0], a[1], a[2]);
     f2("uRes", w, h);
+    f1("uCssHeight",this.cssH||h);
     f1("uTime", v.time);
     for (const k of SKY_VEC3) f3(`u${k[0].toUpperCase()}${k.slice(1)}`, s[k]);
     for (const k of SKY_FLOAT) f1(`u${k[0].toUpperCase()}${k.slice(1)}`, s[k]);

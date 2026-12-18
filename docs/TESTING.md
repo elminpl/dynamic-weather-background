@@ -78,3 +78,5 @@ Na fizycznym P30 wybierz profil P30, włącz animację i sprawdź kolejno pogodn
 ## Edytor i Classic
 
 Uruchom `python3 scripts/test-editor.py` po zbudowaniu obu modułów. Test Chromium na syntetycznym widoku sprawdza zmianę języka, zdarzenie config-changed, zachowanie obcych pól, obraz Canvas 2D, przejście do WebGL, Glass/Frosted, wyłączenie tła, przywrócenie właściwości stylu oraz listę zakładek i zmianę użytkownika. Na urządzeniu HA sprawdź edytor w trybie edycji karty oraz powrót z Ustawień do zaznaczonej zakładki. Po zmianie modułów odśwież całą stronę.
+
+Test `python3 scripts/test-sync.py` używa dwóch izolowanych kontekstów Chromium i symulacji WebSocket HA. Obejmuje synchronizację profilu, konflikt i błąd zapisu. Na fizycznych urządzeniach otwórz tę samą instancję i konto, zaznacz zakładkę testową w Weather Lab, zapisz i sprawdź odbiór bez przeładowania. Test pacing obejmuje również desktopowe Auto z krótkimi i długimi przeciążeniami.

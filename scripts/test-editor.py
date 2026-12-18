@@ -17,9 +17,14 @@ with sync_playwright() as pw:
       const check=(v,k)=>{if(!v)throw Error(k)};
       const ha=document.querySelector('home-assistant'),view=ha.firstElementChild,plate=view.firstElementChild;
       view.lovelace={config:{views:[{path:'classic',title:'Classic'},{path:'other'}]}};
+      let stored=null;
       const h=ha.hass={user:{id:'a'},language:'pl',config:{latitude:50,longitude:0,time_zone:'UTC'},
         states:{'weather.test':{state:'sunny',attributes:{}}},panels:{lab:{url_path:'weather-lab',component_name:'lovelace'}},
-        callWS:async()=>view.lovelace.config};
+        callWS:async msg=>{
+          if(msg.type==='lovelace/config')return view.lovelace.config;
+          if(msg.type==='frontend/set_user_data')stored=msg.value;
+          return {value:stored};
+        }};
       for(const src of sources)await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
       const Card=customElements.get('dwb-cielo-lab'),ed=await Card.getConfigElement();
       const cfg={type:'custom:dwb-cielo-lab',entity:'weather.test',engine:'classic',background:true,motion:false,other:23};
@@ -58,7 +63,7 @@ with sync_playwright() as pw:
       check(boxes.length===3,'zakładki');
       boxes[0].click();boxes[2].click();
       m.getElementById('engine').value='classic';m.getElementById('engine').onchange();
-      m.querySelector('.save').click();
+      await m.querySelector('.save').onclick();
       check(view.querySelector('dwb-cielo-lab')&&JSON.parse(localStorage['dwb.lab.v1.a']).paths.length===1,'montaż');
       history.pushState({},'','/weather-lab/other');dispatchEvent(new PopStateEvent('popstate'));
       check(!view.querySelector('dwb-cielo-lab'),'demontaż');

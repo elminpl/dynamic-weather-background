@@ -688,9 +688,56 @@ function classicHills(ctx,w,h,s){
   ctx.restore();
 }
 
+const profileKey='dwb_weather_lab_v1';
 const keyFor=h=>'dwb.lab.v1.'+h.user.id;
+let session;
+// Kolejność kluczy po zapisie w HA nie jest częścią ustawień.
+function signature(v){
+  if(!v)return 'null';
+  const options=v.options||{};
+  return JSON.stringify([Object.keys(options).sort().map(k=>[k,options[k]]),[...(v.paths||[])].sort()]);
+}
 function prefs(h){
+  if(session?.id===h.user?.id && session?.value)return session.value;
   try{return JSON.parse(localStorage.getItem(keyFor(h)))||{}}catch{return {}}
+}
+function receive(s,value){
+  if(session!==s)return;
+  if(value!=null && (!Array.isArray(value.paths)||!value.paths.every(p=>typeof p==='string')||
+     !value.options||typeof value.options!=='object'))return;
+  const changed=signature(s.value)!==signature(value);
+  s.value=value;
+  if(!changed)return;
+  if(value)try{localStorage.setItem(keyFor(s.h),JSON.stringify(value))}catch{}
+  window.dispatchEvent(new CustomEvent('dwb-profile',{detail:s.id}));
+  updateRoute();
+}
+async function readProfile(h){
+  const result=await h.callWS({type:'frontend/get_user_data',key:profileKey});
+  if(!result||!Object.hasOwn(result,'value'))throw Error('HA');
+  return result.value;
+}
+function syncProfile(h){
+  if(!h?.user?.id||!h.callWS)return;
+  if(session?.id===h.user.id&&session.connection===h.connection)return;
+  session?.stop?.();clearInterval(session?.timer);
+  const s=session={h,id:h.user.id,connection:h.connection};
+  const poll=async()=>{
+    if(document.hidden||s.reading)return;
+    s.reading=true;
+    try{receive(s,await readProfile(h))}catch{}finally{s.reading=false}
+  };
+  (async()=>{
+    try{
+      const stop=await h.connection.subscribeMessage(({value})=>receive(s,value),
+        {type:'frontend/subscribe_user_data',key:profileKey});
+      if(session===s)s.stop=stop;else stop();
+    }catch{
+      if(session!==s)return;
+      s.timer=setInterval(poll,30000);
+      poll();
+    }
+  })();
 }
 const hasType=(v,type)=>JSON.stringify(v).includes('"custom:'+type+'"');
 const route=()=>location.pathname.replace(/\/$/,'');
@@ -708,12 +755,15 @@ class LabEditor extends HTMLElement {
   set hass(h){
     const changed=!this.h||languageFor(h)!==languageFor(this.h)||h.user?.id!==this.h.user?.id;
     this.h=h;
+    if(this.manager)syncProfile(h);
     if(changed)this.render();
   }
   render(){
     if(!this.config||!this.h)return;
     const en=english(this.h), t=(pl,us)=>en?us:pl;
     const local=this.manager?prefs(this.h):{};
+    const baseline=signature(local);
+    this.edited=false;
     const c=this.manager?{entity:this.config.entity,...local.options}:{...this.config};
     const root=this.shadowRoot;
     root.innerHTML=`<style>
@@ -752,6 +802,7 @@ class LabEditor extends HTMLElement {
         const out=add(row,'output');input.oninput=()=>{out.value=input.value+(key==='glass_blur'?' px':'%');paint()};
       }
       input.onchange=()=>{
+        this.edited=true;
         c[key]=values?input.value:typeof def==='boolean'?input.checked:+input.value;
         paint();
         if(!this.manager)this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:{...c}},bubbles:true,composed:true}));
@@ -795,7 +846,7 @@ class LabEditor extends HTMLElement {
     for(const input of root.querySelectorAll('input[type=range]'))input.oninput();
     if(!this.manager)return;
     const scope=group(t('Dashboardy i zakładki','Dashboards and views'));
-    add(scope,'small',t('Ustawienia tylko dla tego użytkownika i przeglądarki. Odznaczenie przywraca ustawienia karty.','Only for this user and browser. Uncheck to restore the original card settings.'));
+    add(scope,'small',t('Profil konta HA na wszystkich urządzeniach. Odznaczenie przywraca ustawienia karty.','Your HA profile on all devices. Uncheck to restore the original card settings.'));
     const selected=new Set(local.paths||[]);
     for(const panel of Object.values(this.h.panels||{})){
       if(panel.component_name!=='lovelace'&&panel.component_name!=='lovelace-panel')continue;
@@ -819,27 +870,60 @@ class LabEditor extends HTMLElement {
             }
             const b=add(add(item,'label',v.title||url),'input');
             b.type='checkbox';b.checked=selected.has(url);boxes.push(b);
-            b.onchange=()=>{if(b.checked)selected.add(url);else selected.delete(url);sync()};
+            b.onchange=()=>{this.edited=true;if(b.checked)selected.add(url);else selected.delete(url);sync()};
           }
           all.onchange=()=>{const value=all.checked;for(const b of boxes){b.checked=value;b.onchange()}};
           all.disabled=!boxes.length;sync();
         }catch{msg.textContent=t('Nie udało się odczytać zakładek','Unable to read views')}
       };
     }
-    const save=add(box,'button',t('Zapisz w tej przeglądarce','Save in this browser'));save.className='save';
+    const save=add(box,'button',t('Zapisz w Home Assistant','Save to Home Assistant'));save.className='save';
+    const reload=add(box,'button',t('Wczytaj profil z HA','Reload HA profile'));
     const note=add(box,'div');note.setAttribute('role','status');
-    save.onclick=()=>{
+    const conflict=t('Profil zmieniono na innym urządzeniu. Wczytaj go ponownie.','Profile changed on another device. Reload it first.');
+    this.refresh=()=>{
+      if(this.saving)return;
+      if(this.edited)note.textContent=conflict;
+      else this.render();
+    };
+    reload.onclick=async()=>{
+      try{const s=session;const value=await readProfile(this.h);receive(s,value);this.render()}
+      catch{note.textContent=t('Odczyt HA niedostępny','HA read failed')}
+    };
+    save.onclick=async()=>{
+      const h=this.h,s=session;
+      const value={options:{...c},paths:[...selected].sort()};
+      this.saving=true;save.disabled=reload.disabled=true;
+      for(const field of box.querySelectorAll('fieldset'))field.disabled=true;
       try{
-        localStorage.setItem(keyFor(this.h),JSON.stringify({options:c,paths:[...selected]}));
-        note.textContent=t('Zapisano. Wybrane zakładki','Saved. Selected views')+' · '+selected.size;
-        updateRoute();
-      }catch{note.textContent=t('Zapis niedostępny','Storage unavailable')}
+        const previous=await readProfile(h);
+        if(session!==s||h.user.id!==this.h.user.id)return;
+        if(previous && signature(previous)!==baseline){
+          receive(s,previous);note.textContent=conflict;return;
+        }
+        await h.callWS({type:'frontend/set_user_data',key:profileKey,value});
+        const stored=await readProfile(h);
+        if(session!==s)return;
+        receive(s,stored);
+        if(signature(stored)!==signature(value)){note.textContent=conflict;return}
+        this.render();
+        this.shadowRoot.querySelector('[role=status]').textContent=t('Zapisano w HA','Saved to HA')+' · '+selected.size;
+      }catch{note.textContent=t('Nie potwierdzono zapisu w HA. Sprawdź połączenie.','HA save unconfirmed. Check connection.')}
+      finally{
+        this.saving=false;save.disabled=reload.disabled=false;
+        for(const field of box.querySelectorAll('fieldset'))field.disabled=false;
+      }
     };
   }
 }
 
 class LabSettings extends LabEditor {
-  constructor(){super();this.manager=true}
+  constructor(){
+    super();this.manager=true;
+    this.listener=e=>{if(e.detail===this.h?.user?.id)this.refresh?.()};
+  }
+  connectedCallback(){window.addEventListener('dwb-profile',this.listener)}
+  disconnectedCallback(){window.removeEventListener('dwb-profile',this.listener)}
   getCardSize(){return 9}
 }
 
@@ -850,6 +934,7 @@ function updateRoute(){
   injected?.remove();injected=null;
   const path=route(),ha=document.querySelector('home-assistant');
   if(!ha?.hass?.user){retry=setTimeout(updateRoute,1000);return}
+  syncProfile(ha.hass);
   const cfg=prefs(ha.hass);
   if(!cfg.paths?.includes(path))return;
   const view=activeTabView();
@@ -869,6 +954,7 @@ function updateRoute(){
   },1000);
 }
 function connect(card){
+  syncProfile(card._hass);
   const c=effective(card._hass,card.config);
   if(!card.$('engine').querySelector('[value=off]'))card.$('engine').add(new Option(english(card._hass)?'Cards only':'Tylko karty','off'));
   card.options=c;

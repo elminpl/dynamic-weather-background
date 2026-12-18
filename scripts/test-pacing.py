@@ -18,6 +18,21 @@ with sync_playwright() as pw:
         for(let i=0;i<hz*10;i++)if(p.due(i*1000/hz))count++;
         check(count===150,'dryf '+hz+' '+count);
       }
+      const desktop=new SkyPacing('auto',false);
+      const canvas=document.createElement('canvas');
+      const target={canvas,quality:'high'};
+      const dimensions=()=>{
+        target.quality=desktop.budget.tier;
+        SkyRenderer.prototype.resize.call(target,1956,1166,desktop.budget);
+        return [canvas.width,canvas.height];
+      };
+      const initial=dimensions();
+      check(initial[0]>=1956,'desktop start');
+      for(let i=0;i<=180;i++)desktop.sample(i*1000/30,i%20===1);
+      check(desktop.level===3,'krótkie zajęcie GPU');
+      for(let t=6100;t<27000;t+=100)desktop.sample(t,true);
+      const floor=dimensions();
+      check(desktop.level===0&&floor[0]>=1090&&target.quality==='low','dolna granica');
       const p=new SkyPacing('auto',true);
       check(p.level===2,'start');
       for(let t=0;t<=2100;t+=100)p.sample(t,false);
@@ -70,6 +85,6 @@ with sync_playwright() as pw:
         if(i)times.push(Math.round(performance.now()-t));
       }
       gpu.dispose();
-      return {start,dimensions:[c.width,c.height],ms:times};
+      return {initial,floor,start,dimensions:[c.width,c.height],ms:times};
     }""",source))
     browser.close()

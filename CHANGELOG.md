@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+Weather Lab synchronizuje profil i wybór zakładek przez konto HA. Desktopowe Auto utrzymuje wyższy budżet obrazu, a rozmiar opadów uwzględnia wysokość ekranu.
 Weather Lab udostępnia edytor PL/EN, profil zakładek w przeglądarce, oddzielne ustawienia wyglądu kart Glass/Frosted i wybór Classic lub WebGL. Classic w laboratorium ma nowe światło i warstwy terenu.
 Weather Lab domyślnie dobiera jakość automatycznie. Profil P30 ogranicza tempo do 15 kl./s. Panel pokazuje rozmiar bufora i tempo renderowania.
 Physical Sky pokazuje tęczę, halo słoneczne i księżycowe, nocną poświatę i bardziej szczegółowy teren. W Weather Lab dodano scenariusze „Deszcz ze słońcem” i „Chmury lodowe”.

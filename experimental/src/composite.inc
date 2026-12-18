@@ -396,6 +396,7 @@ float rainLayer(vec2 p, float scale, float speed, float amount, float px, float 
   float w = px * scale * width;
   float line = 1.0 - smoothstep(0.0, w, abs(f.x - x0));
   float len = 0.25 + 0.35 * hash12(id + 3.3);
+  len *= mix(1.0,clamp(470.0/uCssHeight,.34,.82),uPhysical);
   return line * (1.0 - smoothstep(0.0, len, f.y));
 }
 
@@ -674,7 +675,8 @@ void main() {
   if (uHaze > 0.001) col = mix(col, uHorizon * 1.05, uHaze * 0.3);
 
   vec2 sp = vec2(gl_FragCoord.x / uRes.y, uv.y);
-  float px = 1.0 / uRes.y;
+  // Rozmiar cząstek w pikselach CSS, z dolną granicą próbkowania.
+  float px = mix(1.0/uRes.y,max(.52/uRes.y,1.0/uCssHeight),uPhysical);
   if (uRain > 0.01) {
     float r = rainLayer(sp, 13.0, 2.1, uRain, px, 0.0, 1.6) * 0.6
             + rainLayer(sp, 23.0, 2.7, uRain, px, 1.7, 1.2) * 0.42
