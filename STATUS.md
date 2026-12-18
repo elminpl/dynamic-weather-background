@@ -104,3 +104,9 @@ Przeszły testy editor, sky, camera, pacing i context oraz kontrola buildu i sk�
 Weather Lab ma oba zasoby 8c4368f. Odczyt potwierdził SHA-256 WebGL e62ee755dd16fdb6c32ff26d90b6724c8c81590ebc10184ffe1d86bc81020424 (119 384 B) i edytora 5c2568eae78733c0702e724b2a020ed6d98108141ec8cd41ef74b747cb5e1c0c (59 244 B). Powrót przez oba moduły z afb38a1. Nie zapisano preferencji użytkownika w trakcie wdrożenia.
 
 Przeszły testy sync, editor, pacing, sky, camera, context i weather. W symulacji 1956×1166 przy DPR 2 desktopowe Auto zaczęło od 2006×1196 i przy trwałym przeciążeniu osiągnęło 1099×655. Nie jest to pomiar na komputerze użytkownika. Synchronizację sprawdzono na symulowanym API HA w dwóch kontekstach Chromium. Pozostaje weryfikacja rzeczywistej subskrypcji na dwóch urządzeniach po pierwszym zapisie.
+
+## Swipe i przejścia między zakładkami
+
+Weather Lab ma oba zasoby 64692ac. Odczyt po zapisie potwierdził SHA-256 WebGL f88fb82133a51278d76dd333739bb504b49a75e48ef62302b57ee75446d7a298 i edytora 496e1a7e4e13c2837c73847dbaf4267c8826d774e2a7017def63ecf9f520ca5d. Powrót przez oba zasoby z 7d5d1ea.
+
+Przeszły testy navigation, editor, sync, sky, camera, context i pacing. Na syntetycznym widoku w Chromium potwierdzono ponowne użycie Canvas 2D i WebGL, kontynuację czasu i wiatru, blokady gestów i zwolnienie renderera po zmianie dashboardu. Ocena płynności na fizycznym P30 i gestów w aplikacji HA pozostaje otwarta.
