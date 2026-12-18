@@ -58,3 +58,12 @@ Opcjonalne pola karty `visibility_entity` i `precipitation_rate_entity` wskazuj�
 Przy widoczności V w km przyjmujemy współczynnik ekstynkcji 3/V (próg kontrastu 5%, dolna granica V wynosi 50 m). Kontrast grzbietów maleje wykładniczo na umownych dystansach 0,45, 2 i 6 km. Bez pomiaru szacujemy wygląd zamglenia ze stanu pogody, wilgotności, różnicy temperatury i punktu rosy, zachmurzenia i wiatru. Panel oznacza źródło efektu. Model nie wyznacza rzeczywistej widoczności z wilgotności.
 
 Dodatkowe rozpraszanie księżycowe zależy od kierunku, widoczności i oświetlonej części tarczy. Najmocniej rozjaśnia półprzezroczyste chmury blisko Księżyca. To przybliżenie wizualne bez kalibracji fotometrycznej.
+
+## Tęcza, halo i panorama nocna
+
+Physical Sky odwraca pionową kompresję kamery przed pomiarem odległości kątowej na sferze. Powiększenie tarczy nie zmienia promienia halo. Na ekranie pierścienie podlegają projekcji nieba, dlatego mogą być spłaszczone.
+
+- Wybierz „Deszcz ze słońcem”, ustaw niskie Słońce nad horyzontem i skieruj kamerę przeciwnie do Słońca. Łuk pierwotny ma pasy około 40–42° od punktu antysłonecznego. Gęste zachmurzenie i mgła tłumią efekt. W trybie na żywo przy deszczu uwzględniamy rzeczywisty udział chmur, jeśli jest dostępny.
+- Wybierz „Chmury lodowe” i skieruj kamerę ku Słońcu albo jasnemu Księżycowi nocą. Halo około 22° zależy od kierunku, a nocą także od fazy. Bez informacji o kryształach lodu słabe halo przy częściowym zachmurzeniu to założenie wizualne. Preset wzmacnia efekt.
+- Nocą dwa symulowane skupiska świateł leżą w okolicach azymutów 127° i 286°. Poświata maleje z wysokością i odbija się od podstaw chmur. Pole karty `city_glow` przyjmuje wartości od 0 do 1 (domyślnie 0,65). Zero wyłącza nowe źródła miejskie.
+- Grzbiety mają proceduralne oświetlenie zboczy, iglaste zagajniki, domieszkę śniegu przy opadzie i fakturę łąki. Teren i światła obracają się z panoramą. Nie wykorzystują map miejsca obserwacji.

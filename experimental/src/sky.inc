@@ -101,6 +101,8 @@ uniform float uRain;
 uniform float uSnow;
 uniform float uHail;
 uniform float uFog;
+uniform float uIce;
+uniform float uCity;
 uniform float uExtinction;
 uniform float uHaze;
 uniform float uExposure;

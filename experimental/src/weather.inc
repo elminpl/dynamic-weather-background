@@ -31,6 +31,8 @@ SOFTWARE.
 // remaining fields encode normalized effect intensities [0, 1].
 var CONDITION_LOOK = {
   sunny: { cover: 0 },
+  sunshower: { cover: .43, rain: .42 },
+  cirrostratus: { cover: .29 },
   "clear-night": { cover: 0 },
   partlycloudy: { cover: 0.47 },
   cloudy: { cover: 0.9, dark: 0.25 },
@@ -165,7 +167,7 @@ function buildSkyTarget(o) {
   var cover = c.cover;
   if (o.cloud !== undefined) {
     cover = clamp(0.2 * c.cover + 0.8 * (o.cloud / 100), 0, 1);
-    if (wet) cover = Math.max(cover, 0.85);
+    if (wet && (!o.physical || c.lightning)) cover = Math.max(cover, 0.85);
   }
   // Explicit clear conditions take precedence over potentially stale cloud attributes.
   if (o.cond === "sunny" || o.cond === "clear-night") cover = 0;
@@ -305,6 +307,9 @@ function buildSkyTarget(o) {
     snow: snow,
     hail: hail,
     fog: c.fog, extinction,
+    city: o.physical ? clamp(o.city ?? .65,0,1) : 0,
+    ice: !o.physical ? 0 : o.cond==='cirrostratus' ? 1 :
+      .32*smooth(.12,.38,cover)*(1-smooth(.5,.78,cover))*(1-rain)*(1-snow),
     haze: c.haze,
     lightning: c.lightning,
     exposure: 1 + 0.7 * nightF,
@@ -317,7 +322,7 @@ function buildSkyTarget(o) {
 
 // Target keys interpolated per frame by the card renderer.
 var SKY_VEC3 = ["east", "north", "up", "framing", "sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
-var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonRadius", "moonPole", "moonLon", "moonLat", "discScale", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "extinction", "haze", "exposure"];
+var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonRadius", "moonPole", "moonLon", "moonLat", "discScale", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "ice", "city", "extinction", "haze", "exposure"];
 
 
 // Jeden impuls bez stroboskopu. Kanał pozostaje w miejscu podczas obrotu kamery.

@@ -349,13 +349,31 @@ float crestFront(vec2 x) {
   return uFront + 0.075 * (terrain(x * 1.6 + 41.0, 0.0) - 0.5);
 }
 
+float settlement(vec2 dir);
 vec3 ridgeColor(float c, float hh, float haze, vec3 hz, vec3 rd, float pxh) {
   float below = clamp((c - hh) * 5.0, 0.0, 1.0);
   float k = clamp(haze + below * 0.16 * (1.0 - haze) + uFog * 0.35 + uRain * 0.15 + uHaze * 0.15, 0.0, 0.97);
   // Umowne odległości kolejnych grzbietów w km.
   float rangeKm=haze>0.5?6.0:(haze>0.3?2.0:0.45);
   k=1.0-(1.0-k)*exp(-rangeKm*uExtinction);
-  vec3 col = mix(uRidge, hz, k);
+  vec3 rock=uRidge;
+  if(uPhysical>0.5 && hh<c+pxh){
+    vec2 dir=worldXZ(safeNorm2(rd.xz));
+    vec2 slope=dir*15.0*(1.0+below*.12);
+    float folds=noise3(vec3(slope,below*2.0+haze*17.0));
+    float detail=noise3(vec3(slope*4.0,below*6.0+folds));
+    float aspect=dot(worldXZ(uLightDir.xz),vec2(dir.y,-dir.x));
+    float sunlit=clamp(.45+aspect*(folds-.5)*2.0+.34*(detail-.5),0.0,1.0);
+    vec3 pine=vec3(.36,.64,.34)*(.6+.65*detail);
+    rock*=mix(pine,vec3(1.05,.95,.87),smoothstep(.3,.57,haze));
+    rock*=.62+sunlit*(.35+uSunVis*.75);
+    rock=mix(rock,uRidge*1.6,uSnow*smoothstep(.28,.65,folds));
+    if(haze>.25 && haze<.5 && uCity*uNight>0.0){
+      float lights=smoothstep(.84,.98,noise3(vec3(dir*180.0,hh*250.0)));
+      rock+=vec3(.7,.31,.09)*lights*settlement(dir)*uCity*uNight*smoothstep(.03,.13,below);
+    }
+  }
+  vec3 col = mix(rock, hz, k);
   vec2 a = safeNorm2(rd.xz);
   vec2 b = safeNorm2(uSunDir.xz);
   float side = clamp(dot(a, b), 0.0, 1.0);
@@ -455,6 +473,69 @@ vec3 upperSky(vec3 sky,vec3 rd,vec3 hz){
   return mix(sky,midLight,1.0-exp(-path*midTau*1.3/(0.35+rd.y)));
 }
 
+// Odwrócenie kompresji wysokości 1:2. Kąty optyczne są niezależne od zoomu tarcz.
+vec3 opticalRay(vec3 v){
+  if(v.y<=0.0) return v;
+  vec2 flatDir=safeNorm2(v.xz)*(1.0-2.0*v.y*v.y);
+  return vec3(flatDir.x,2.0*v.y*length(v.xz),flatDir.y);
+}
+
+vec3 iceRing(float mu){
+  if(mu<0.855 || mu>0.947) return vec3(0.0);
+  float d=degrees(acos(mu))-22.0;
+  vec3 edge=smoothstep(vec3(-0.65,-0.23,0.12),vec3(0.05,0.47,0.82),vec3(d));
+  return edge*exp(-max(0.0,d)*0.46);
+}
+
+vec3 skyOptics(vec3 rd){
+  if(uPhysical<0.5 || rd.y<=0.0) return vec3(0.0);
+  vec3 ray=opticalRay(rd);
+  vec3 sun=opticalRay(uSunDir);
+  float mu=dot(ray,sun);
+  vec3 light=vec3(0.0);
+  if(uIce>0.001){
+    light=iceRing(mu)*uSunVis*0.32;
+    if(uMoonVis*uNight>0.0){
+      vec3 ring=iceRing(dot(ray,opticalRay(uMoonDir)));
+      light+=mix(ring,vec3(ring.g),0.72)*vec3(.034,.04,.05)*uMoonVis*uNight*uMoonFrac*uMoonFrac;
+    }
+    vec2 icePos=worldXZ(rd.xz)*cloudRange(rd.y,9.0)*.18
+      +uWind*.75+vec2(-uWind.y,uWind.x)*.25;
+    light*=uIce*(.24+.74*noise3(vec3(icePos,31.0)));
+  }
+  if(uRain>0.001 && sun.y>0.0 && mu<-.68 && mu>-.83){
+    float angle=degrees(acos(-mu));
+    vec3 band=(vec3(angle)-vec3(42.15,41.25,40.45))/vec3(.59,.55,.61);
+    float beam=smoothstep(0.0,.07,sun.y)*(1.0-smoothstep(.57,.98,uCover));
+    light+=vec3(.64,.54,.59)*exp(-band*band)*beam*sqrt(uRain)*(1.0-uDark);
+  }
+  return light*(1.0-uFog)*smoothstep(0.0,.025,rd.y);
+}
+
+// Dwa umowne skupiska świateł przywiązane do panoramy.
+float settlement(vec2 dir){
+  float a=max(0.0,dot(dir,vec2(.8,-.6)));
+  float b=max(0.0,dot(dir,vec2(-.96,.28)));
+  return pow(a,8.0)+.57*pow(b,16.0);
+}
+vec3 skyglow(vec3 rd,float cloud){
+  if(uCity*uNight<=0.0) return vec3(0.0);
+  float h=max(0.0,rd.y);
+  float town=settlement(worldXZ(safeNorm2(rd.xz)));
+  float scatter=(.07+town)*exp(-8.0*h)*(1.0+.45*uFog);
+  float bounce=cloud*(.14+town)*exp(-3.5*h);
+  return uNight*uCity*(vec3(.048,.025,.013)*scatter+vec3(.065,.041,.028)*bounce);
+}
+
+// Drzewa o różnych wysokościach i zagęszczeniu, z ciągłością na północy.
+float treeline(float az,vec2 land,float pxh){
+  float cell=az*(768.0/6.2831853)+1.4*noise3(vec3(land*14.0,2.0));
+  float seed=hash11(mod(floor(cell),768.0));
+  float crown=1.0-abs(2.0*fract(cell)-1.0);
+  float grove=smoothstep(.32,.68,noise3(vec3(land*5.0,8.0)));
+  return grove*(.004+.022*seed)*(.24+.76*crown)*(1.0-smoothstep(.004,.012,pxh));
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   float azB = (uv.x - 0.5) * uHfov;
@@ -514,6 +595,7 @@ void main() {
   }
 
   col = upperSky(col,rd,hz);
+  col += skyOptics(rd);
 #ifdef CLOUD_TEX
   // Cinema: clouds arrive shaded and hazed from the cloud pass. Lightning lights them
   // here, so the accumulated layer stays steady while the flash stays instant.
@@ -541,6 +623,9 @@ void main() {
     col += vec3(0.8, 0.85, 1.0) * (exp(-dx * dx * 0.5) * 6.0 + exp(-dx * 0.25) * 0.25) * uBolt * fadeTop;
   }
 
+  vec3 cityLight=skyglow(rd,cl.a);
+  col+=cityLight;
+  hz+=cityLight;
   float cf = uFront;
   if (uScenery > 0.5) {
     float angle = azB + uFraming.x;
@@ -550,12 +635,18 @@ void main() {
     float c1 = crest1(land + uPar.x * 0.04);
     col = mix(col, ridgeColor(c1, hh, 0.4, hz, rd, pxh), 1.0 - smoothstep(c1 - pxh, c1 + pxh, hh));
     float c2 = crest2(land + uPar.x * 0.06);
+    if(uPhysical>0.5 && hh<.06) c2+=treeline(angle,land,pxh);
     col = mix(col, ridgeColor(c2, hh, 0.2, hz, rd, pxh), 1.0 - smoothstep(c2 - pxh, c2 + pxh, hh));
     cf = crestFront(land + uPar.x * 0.09);
   }
   if (uScenery > 0.5) {
     // Foreground meadow silhouette with directional solar rim lighting along the crest.
     vec3 g = mix(uRidge * 0.72, hz, 0.08 + uFog * 0.3 + uRain * 0.08);
+    if(uPhysical>0.5 && hh<cf+pxh){
+      vec2 ground=worldXZ(rd.xz)/max(.025,-hh);
+      float grass=noise3(vec3(ground*2.0,3.0))+.38*noise3(vec3(ground*11.0,9.0));
+      g*=mix(vec3(.48,.78,.28)*(.55+grass*.7),vec3(1.2),uSnow);
+    }
     g *= 0.8 + 0.2 * smoothstep(uHMin, cf, hh);
     vec2 ga = safeNorm2(rd.xz);
     vec2 gb = safeNorm2(uSunDir.xz);

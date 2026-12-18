@@ -57,7 +57,7 @@ with sync_playwright() as pw:
       card.$('reset').click();
       if (card.fixedDate || Math.abs(card.previewTime(loc,'live')-Date.now())>1000) throw Error('Reset daty');
       const conditions = Array.from(card.$('cond').options, o => o.value).slice(1);
-      if (conditions.length !== 15) throw Error('Lista pogody');
+      if (new Set(conditions).size !== 17 || !conditions.includes('sunshower') || !conditions.includes('cirrostratus')) throw Error('Lista pogody');
       const hashes = {}, frames = {};
       for (const webgl2 of [false,true]) {
         const canvas = document.createElement('canvas');
