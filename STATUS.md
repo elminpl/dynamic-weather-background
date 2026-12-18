@@ -78,3 +78,9 @@ Przeszły test-camera.py (wektor zachodniego wiatru, przesunięcie terenu przez 
 Weather Lab ma moduł bda44b5 (110 740 B, zapas 17 260 B). Odczyt po zapisie potwierdził SHA-256 4e8fe7e41434f10f40c3ac8fc6d6515807fdc8c9078a197dc9df8e07fead238e. Powrót przez zasób inline z ca1661e. W chwili sprawdzenia encja podawała wilgotność, temperaturę i punkt rosy, bez liczbowej widoczności i natężenia opadów. Działają oszacowanie zamglenia i opad według stanu pogody.
 
 Przeszły testy weather, camera, sky, clouds, context, atmosphere i disc oraz kontrola buildu i składni. W Chromium na SwiftShaderze suma pionowych różnic kanału czerwonego w dolnej części kadru spadła z 18 989 do 3064 przy zmianie widoczności z 30 do 0,3 km. Dodatkowe światło chmur nie zmieniło pikseli bezchmurnej nocy ani przy zerowej widoczności tarczy. Dane pomiarowe w testach były syntetyczne. Pozostaje ocena sprzętowa, w tym na telefonie i P30.
+
+## Optyka atmosferyczna i krajobraz
+
+Odczyt Weather Lab potwierdził wersję modułu 9b58348, 112 812 B, zapas 15 188 B, SHA-256 fa23b211d982945cdfc54447997ac4ed032c52e5aea616d252981651c1da93e5. Powrót przez zasób inline z eb5908a.
+
+W diagnostycznym przekroju WebGL1 maksima halo słonecznego i księżycowego wyniosły 22,16° i 22,55°, a tęczy RGB 42,16°, 41,38° i 40,60°. Obejrzano cztery lokalne rendery z syntetycznym kierunkiem źródła. Przeszły testy optics, sky, camera, weather, clouds, context, atmosphere, disc i lroc oraz sprawdzenie buildu i składni. Chromium ze SwiftShaderem, bez oceny sprzętowej. Światła i teren są symulowane. Nadal potrzebne są pomiary GPU na urządzeniach docelowych.
