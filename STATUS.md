@@ -72,3 +72,9 @@ Po wdrożeniu odczyt zasobu Weather Lab potwierdził SHA-256 c20e84d24108eb756bd
 W Weather Lab potwierdzono odczytem moduł 277dce5 o rozmiarze 107 944 B (zapas 20 056 B), SHA-256 99036cc422f1c9b8dbe99d772616e300c98724123019c0e27d5906903224f22a. Powrót przez zasób inline z 0d5ed88.
 
 Przeszły test-camera.py (wektor zachodniego wiatru, przesunięcie terenu przez północ, piksele kanału w obu burzach i blokady błysków), test-clouds.py, test-sky.py i test-context.py. Chromium ze SwiftShaderem, animacja wymuszona tylko w teście. Bez pomiarów sprzętowych ani kontroli wizualnej na urządzeniu HA.
+
+## Opady, widoczność i światło Księżyca
+
+Weather Lab ma moduł bda44b5 (110 740 B, zapas 17 260 B). Odczyt po zapisie potwierdził SHA-256 4e8fe7e41434f10f40c3ac8fc6d6515807fdc8c9078a197dc9df8e07fead238e. Powrót przez zasób inline z ca1661e. W chwili sprawdzenia encja podawała wilgotność, temperaturę i punkt rosy, bez liczbowej widoczności i natężenia opadów. Działają oszacowanie zamglenia i opad według stanu pogody.
+
+Przeszły testy weather, camera, sky, clouds, context, atmosphere i disc oraz kontrola buildu i składni. W Chromium na SwiftShaderze suma pionowych różnic kanału czerwonego w dolnej części kadru spadła z 18 989 do 3064 przy zmianie widoczności z 30 do 0,3 km. Dodatkowe światło chmur nie zmieniło pikseli bezchmurnej nocy ani przy zerowej widoczności tarczy. Dane pomiarowe w testach były syntetyczne. Pozostaje ocena sprzętowa, w tym na telefonie i P30.
