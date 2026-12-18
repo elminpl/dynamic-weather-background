@@ -90,3 +90,11 @@ W diagnostycznym przekroju WebGL1 maksima halo słonecznego i księżycowego wyn
 Odczyt Weather Lab potwierdził moduł 956e135 (116 682 B, zapas 11 318 B), SHA-256 332742bfc9bf18aa423e12df90f84373b472ece68e412bc223d35fdb5baad480. Powrót przez zasób inline z bc6b59c.
 
 Przeszły testy pacing, sky, camera, context, weather, optics i clouds. Wszystkie 12 referencyjnych buforów przy ręcznej jakości było zgodnych z bc6b59c. Zegar P30 wyznaczył 150 terminów w 10 s przy symulowanych 60, 90 i 120 Hz. W symulacji zajętego GPU bufor zmalał ze 147 456 do najwyżej 72 000 pikseli. W osobnym pomiarze WebGL2 na SwiftShaderze sześć klatek deszczu 180×390 po rozgrzewce zajęło 182, 196, 182, 195, 131 i 202 ms. Fizyczny P30 nie był dostępny. Cel 15 kl./s wymaga weryfikacji sprzętowej.
+
+## Edytor, Classic i wygląd kart
+
+Weather Lab ma trzy zakładki (cielo, classic, settings). W zakładce classic karta laboratorium używa silnika Classic i efektu Frosted z przezroczystością 50%. Pozostawiono prognozę i opis. Nie aktywowano lokalnych profili na innych dashboardach. Pozycja Weather Lab w menu bocznym zachowuje wymaganie administratora.
+
+Wdrożenie f6c480e potwierdzono ponownym odczytem dashboardu i obu zasobów. SHA-256 modułu WebGL (118 491 B) fd3ffb25bfc19f7dece552371d2b1abfcf814a1df0a7496d80e182dc2e9e9fda. SHA-256 edytora i Classic (55 610 B) 557b60493b2d17d62f36bd0ed35c134bbafd4d15a04ce1a48703c1c33638d01b. Wycofanie w Weather Lab wymaga usunięcia zakładki settings, przywrócenia w classic typu custom:dynamic-weather-background bez pól engine, background, hide_controls, card_effect, card_background_transparency, glass_blur, odtworzenia ha-cielo-lab.js z 6672ceb i usunięcia dodatkowego zasobu edytora.
+
+Przeszły testy editor, sky, camera, pacing i context oraz kontrola buildu i składni. Edytor i zakres sprawdzono w Chromium na syntetycznym widoku szerokości 390 px. Po demontażu nie pozostały aktywne właściwości stylu, w Chromium może pozostać pusty atrybut style. Weryfikacja HA obejmowała zasoby i konfigurację, bez oceny obrazu na rzeczywistym urządzeniu.
