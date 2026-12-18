@@ -84,3 +84,9 @@ Przeszły testy weather, camera, sky, clouds, context, atmosphere i disc oraz ko
 Odczyt Weather Lab potwierdził wersję modułu 9b58348, 112 812 B, zapas 15 188 B, SHA-256 fa23b211d982945cdfc54447997ac4ed032c52e5aea616d252981651c1da93e5. Powrót przez zasób inline z eb5908a.
 
 W diagnostycznym przekroju WebGL1 maksima halo słonecznego i księżycowego wyniosły 22,16° i 22,55°, a tęczy RGB 42,16°, 41,38° i 40,60°. Obejrzano cztery lokalne rendery z syntetycznym kierunkiem źródła. Przeszły testy optics, sky, camera, weather, clouds, context, atmosphere, disc i lroc oraz sprawdzenie buildu i składni. Chromium ze SwiftShaderem, bez oceny sprzętowej. Światła i teren są symulowane. Nadal potrzebne są pomiary GPU na urządzeniach docelowych.
+
+## Auto i P30
+
+Odczyt Weather Lab potwierdził moduł 956e135 (116 682 B, zapas 11 318 B), SHA-256 332742bfc9bf18aa423e12df90f84373b472ece68e412bc223d35fdb5baad480. Powrót przez zasób inline z bc6b59c.
+
+Przeszły testy pacing, sky, camera, context, weather, optics i clouds. Wszystkie 12 referencyjnych buforów przy ręcznej jakości było zgodnych z bc6b59c. Zegar P30 wyznaczył 150 terminów w 10 s przy symulowanych 60, 90 i 120 Hz. W symulacji zajętego GPU bufor zmalał ze 147 456 do najwyżej 72 000 pikseli. W osobnym pomiarze WebGL2 na SwiftShaderze sześć klatek deszczu 180×390 po rozgrzewce zajęło 182, 196, 182, 195, 131 i 202 ms. Fizyczny P30 nie był dostępny. Cel 15 kl./s wymaga weryfikacji sprzętowej.
