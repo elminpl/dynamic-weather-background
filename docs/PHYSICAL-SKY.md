@@ -83,3 +83,13 @@ Domyślny tryb Auto startuje od low dla wskaźnika zgrubnego (np. dotyk) lub med
 Co około dwie sekundy kontroler sprawdza tempo zlecania klatek, opóźnienia i zajętość GPU. W WebGL2 pyta bez czekania o zakończenie poprzedniej klatki. W WebGL1 korzysta z zegara animacji. Spadek poniżej 82% celu, co najmniej trzy pominięcia przez zajęte GPU lub częste opóźnienia obniżają poziom. Awans wymaga sześciu stabilnych okien oraz upływu 30 s od ostatniej redukcji. Zmiana budżetu zachowuje stan kamery i wiatru.
 
 Przy programowym WebGL tryby Auto i P30 pokazują statyczną scenę. Ograniczenie ruchu zatrzymuje animację. Panel podaje aktywny shader, rozmiar bufora, tempo zlecania klatek i średni odstęp między nimi. Nie mierzy prezentacji obrazu przez ekran ani czasu wykonania samego shadera.
+
+## Edytor i zakres Weather Lab
+
+Build tworzy dwa lokalne moduły HA. `experimental/ha-cielo-lab.js` zawiera kartę i silniki WebGL. `experimental/ha-lab-ui.js` rejestruje edytor, panel ustawień oraz obsługę Canvas 2D i wyglądu kart. Oba zasoby mają typ module. Kod Classic i obsługa stylów pochodzą z dist, bez rejestracji drugiej kopii produkcyjnej karty Classic. Nowe warstwy światła oraz cztery plany krajobrazu dotyczą Classic w laboratorium.
+
+W lewym menu otwórz Weather Lab → Ustawienia. W sekcji tła wybierz silnik i animację. Wygląd kart ma osobną sekcję z podglądem, przezroczystością, połyskiem, cieniem, obramowaniem i rozmyciem. „Tylko wygląd kart” wyłącza warstwę pogody. „Bez zmian” pozostawia wygląd kart pod kontrolą HA. Na urządzeniach dotykowych limit rozmycia wynosi 8 px.
+
+Rozwiń dashboard, zaznacz zakładki i zapisz. Panel pobiera konfigurację zakładek przez połączenie HA tylko po rozwinięciu. Lista wybranych ścieżek i wspólny profil są lokalne dla użytkownika i przeglądarki. Ustawienia nie synchronizują się z innymi urządzeniami. Nowe zakładki trzeba zaznaczyć osobno. Na widokach bez karty profil tworzy tymczasowe tło. Widoki ze starszą kartą dynamic-weather-background są pomijane, aby nie dublować kontrolerów. Odznaczenie i zapis usuwa lokalne nadpisanie. Na zakładkach z kartą dwb-cielo-lab przywraca jej konfigurację. Rozpoznawanie widoku zależy od struktury hui-view w HA.
+
+Do trwałego ustawienia osobnej karty w konfiguracji HA służy jej edytor wizualny PL/EN. Lokalny profil ma pierwszeństwo na zaznaczonych ścieżkach. Panel testowy scen w Weather Lab pozostaje polski.

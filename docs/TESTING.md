@@ -74,3 +74,7 @@ Uruchom `python3 scripts/test-optics.py`. Test diagnostyczny mierzy maksima kana
 Uruchom `python3 scripts/test-pacing.py`. Test oddziela symulację zegara 60/90/120 Hz i przeciążenia karty od pomiaru WebGL2 na SwiftShaderze. W drugiej części czeka na zakończenie poleceń GPU, pomija rozgrzewkę i wypisuje sześć czasów w ms. Obejmują one narzut przeglądarki oraz odpytywania. Nie są wynikiem z P30.
 
 Na fizycznym P30 wybierz profil P30, włącz animację i sprawdź kolejno pogodną noc, deszcz i burzę. Po rozgrzewce obserwuj przez minutę liczbę klatek, odstęp w ms i rozmiar bufora, również podczas obrotu kamery. Porównaj z Auto i uzyskaj ślad prezentacji klatek w narzędziach wydajności przeglądarki. Sprawdź powrót po ukryciu strony i zmianie orientacji.
+
+## Edytor i Classic
+
+Uruchom `python3 scripts/test-editor.py` po zbudowaniu obu modułów. Test Chromium na syntetycznym widoku sprawdza zmianę języka, zdarzenie config-changed, zachowanie obcych pól, obraz Canvas 2D, przejście do WebGL, Glass/Frosted, wyłączenie tła, przywrócenie właściwości stylu oraz listę zakładek i zmianę użytkownika. Na urządzeniu HA sprawdź edytor w trybie edycji karty oraz powrót z Ustawień do zaznaczonej zakładki. Po zmianie modułów odśwież całą stronę.

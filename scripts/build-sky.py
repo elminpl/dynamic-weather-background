@@ -56,3 +56,24 @@ if args.check:
 else:
     target.write_bytes(bundle)
 print(hashlib.sha256(bundle).hexdigest())
+
+# Oddzielna rejestracja laboratorium. Bez uruchamiania kontrolera produkcyjnego.
+classic = (base.parent / 'dist/dynamic-weather-background.js').read_text()
+def section(start, end):
+    return classic[classic.index(start):classic.index(end, classic.index(start))]
+core = section('/* Dynamic Weather', 'const owners =') + section('function activeTabView()', 'function globalTabConfig(')
+core = core.replace('entity: "weather.forecast_dom"', 'entity: ""')
+core = core.replace('el.localName === "dynamic-weather-background"', '["dynamic-weather-background","dwb-cielo-lab","dwb-lab-settings"].includes(el.localName)')
+core = core.replace('el.querySelector?.("dynamic-weather-background")','el.querySelector?.("dynamic-weather-background,dwb-cielo-lab,dwb-lab-settings")')
+core = core.replace('    const darkness = scene.coverage', '    classicLight(ctx,w,h,scene);\n    const darkness = scene.coverage')
+core = core.replace('    this._precipitation(scene, c, q, seconds);','    classicHills(ctx,w,h,scene);\n    this._precipitation(scene, c, q, seconds);')
+ui = ('/*\n'+(base.parent/'LICENSE').read_text()+'*/\n'+core+(base/'src/lab-ui.inc').read_text()).encode()
+ui_file = base/'ha-lab-ui.js'
+if len(ui)>LIMIT:
+    raise SystemExit("Przekroczony limit edytora")
+if args.check:
+    if ui_file.read_bytes()!=ui:
+        raise SystemExit("Przebuduj edytor")
+else:
+    ui_file.write_bytes(ui)
+print('Edytor i Classic',len(ui),hashlib.sha256(ui).hexdigest())

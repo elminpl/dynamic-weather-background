@@ -1,0 +1,283 @@
+
+// Dodatkowe warstwy Classic są rysowane przed chmurami i przed opadami.
+function classicLight(ctx,w,h,s){
+  if(s.storm)return;
+  const night=s.time==='night', low=['dawn','dusk'].includes(s.time);
+  const x=w*(s.time==='dawn'?.29:.71),y=h*(low?.77:.23),r=Math.min(w,h);
+  const light=ctx.createRadialGradient(x,y,0,x,y,r*.54);
+  light.addColorStop(0,night?'#bfdaff99':low?'#ffbf6ee0':'#fffadfce');
+  light.addColorStop(1,night?'#7798ff00':'#ffeccd00');
+  ctx.globalAlpha=1-s.coverage*.009;
+  ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle=night?'#e7f2ff':'#fff8df';
+  ctx.beginPath();ctx.arc(x,y,r*(night?.021:.033),0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;
+}
+function classicHills(ctx,w,h,s){
+  const dark=s.time==='night'||s.storm;
+  ctx.save();
+  for(let j=0;j<4;j++){
+    ctx.beginPath();ctx.moveTo(0,h);
+    for(let i=0;i<=256;i++){
+      const a=i/256*(6+j*2)+j*17;
+      const ridge=.046*Math.sin(a)+.019*Math.sin(a*2.7)+.008*Math.cos(a*7)+.004*Math.sin(a*29);
+      ctx.lineTo(i*w/256,h*(.808+j*.046+ridge));
+    }
+    ctx.lineTo(w,h);ctx.closePath();
+    ctx.fillStyle=(dark?['#273751','#192c42','#102335','#091827']:['#728da4','#4d7082','#295362','#173d47'])[j];
+    ctx.globalAlpha=.48+j*.16;ctx.fill();
+  }
+  ctx.restore();
+}
+
+const keyFor=h=>'dwb.lab.v1.'+h.user.id;
+function prefs(h){
+  try{return JSON.parse(localStorage.getItem(keyFor(h)))||{}}catch{return {}}
+}
+const hasType=(v,type)=>JSON.stringify(v).includes('"custom:'+type+'"');
+const route=()=>location.pathname.replace(/\/$/,'');
+function effective(h,config){
+  const local=prefs(h);
+  return local.paths?.includes(route())?{...config,...local.options}:config;
+}
+const english=h=>languageFor(h)==='en';
+const renderers={physical:'WebGL · Physical Sky',classic:'Classic · Canvas 2D',cielo:'WebGL · Cielo'};
+const choice=(obj,tag)=>Object.hasOwn(obj,tag)?tag:Object.keys(obj)[0];
+
+class LabEditor extends HTMLElement {
+  constructor(){super();this.attachShadow({mode:'open'})}
+  setConfig(config){this.config={...config};this.render()}
+  set hass(h){
+    const changed=!this.h||languageFor(h)!==languageFor(this.h)||h.user?.id!==this.h.user?.id;
+    this.h=h;
+    if(changed)this.render();
+  }
+  render(){
+    if(!this.config||!this.h)return;
+    const en=english(this.h), t=(pl,us)=>en?us:pl;
+    const local=this.manager?prefs(this.h):{};
+    const c=this.manager?{entity:this.config.entity,...local.options}:{...this.config};
+    const root=this.shadowRoot;
+    root.innerHTML=`<style>
+      :host{display:block;color:var(--primary-text-color,#213547);font:inherit}
+      article{display:grid;gap:14px;padding:16px;background:var(--card-background-color,#fff);border-radius:18px}
+      fieldset{margin:0;min-width:0;padding:14px;border:1px solid var(--divider-color,#8294ab55);border-radius:14px;display:grid;gap:12px}
+      legend{font-weight:600;padding:0 6px;color:var(--primary-color,#126791)}
+      label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+      select,button{font:inherit;padding:9px;max-width:100%;border-radius:9px;color:inherit;background:var(--secondary-background-color,#eef4fa);border:1px solid #8798ae70}
+      input{accent-color:var(--primary-color,#126791)} input[type=checkbox]{width:19px;height:19px}
+      button{cursor:pointer}button.save{background:var(--primary-color,#126791);color:var(--text-primary-color,#fff)}
+      [hidden]{display:none}output{min-width:3em}summary{cursor:pointer}details label{margin:9px 0}
+      .sample{padding:18px;border-radius:12px;background:linear-gradient(125deg,#203952,#608fae 46%,#eca676 48%,#69483c)}
+      .sample div{padding:12px;color:white;border-radius:10px}
+    </style><article></article>`;
+    const box=root.querySelector('article');
+    const add=(parent,tag,text='')=>{
+      const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
+    };
+    const group=title=>{const el=add(box,'fieldset');add(el,'legend',title);return el};
+    if(this.manager)add(box,'strong',t('Weather Lab · Ustawienia','Weather Lab · Settings'));
+    const sky=group(t('Tło pogodowe','Weather background'));
+    const controls={};
+    const field=(parent,key,label,def,values)=>{
+      const row=add(parent,'label',label);
+      const input=add(row,values?'select':'input');controls[key]=row;input.id=key;
+      const val=c[key]??def;
+      if(values){
+        for(const [k,v] of Object.entries(values))input.add(new Option(v,k));
+        input.value=choice(values,val);
+      }else if(typeof def==='boolean'){
+        input.type='checkbox';input.checked=val;
+      }else{
+        input.type='range';input.min=0;input.max=key==='glass_blur'?24:100;
+        input.value=val;
+        const out=add(row,'output');input.oninput=()=>{out.value=input.value+(key==='glass_blur'?' px':'%');paint()};
+      }
+      input.onchange=()=>{
+        c[key]=values?input.value:typeof def==='boolean'?input.checked:+input.value;
+        paint();
+        if(!this.manager)this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:{...c}},bubbles:true,composed:true}));
+      };
+    };
+    const entities=Object.keys(this.h.states).filter(k=>k.startsWith('weather.'));
+    if(c.entity&&!entities.includes(c.entity))entities.unshift(c.entity);
+    field(sky,'entity',t('Pogoda','Weather'),entities[0],Object.fromEntries(entities.map(k=>[k,k])));
+    field(sky,'engine',t('Silnik','Renderer'),'physical',{...renderers,off:t('Tylko wygląd kart','Card appearance only')});
+    field(sky,'quality',t('Jakość','Quality'),'auto',Object.fromEntries(['auto','p30','lite','low','medium','high','cinema'].map(k=>[k,k.toUpperCase()])));
+    field(sky,'motion',t('Animacja','Animation'),true);
+    if(!this.manager){
+      field(sky,'background',t('Cała zakładka','Full view'),false);
+      field(sky,'hide_controls',t('Ukryj panel testowy','Hide test controls'),false);
+    }
+    const look=group(t('Wygląd kart','Card appearance'));
+    field(look,'card_effect',t('Powierzchnia','Surface'),'none',{none:t('Bez zmian','Unchanged'),soft:t('Przezroczystość','Transparency'),glass:'Glass',frosted:'Frosted'});
+    field(look,'card_background_transparency',t('Przezroczystość tła','Background transparency'),55);
+    field(look,'glass_blur',t('Rozmycie','Blur'),6);
+    field(look,'glass_shine',t('Połysk','Shine'),35);
+    field(look,'card_shadow',t('Cień','Shadow'),35);
+    field(look,'card_border',t('Obramowanie','Border'),true);
+    const sample=add(look,'div');sample.className='sample';
+    const plate=add(sample,'div',t('Podgląd karty','Card preview'));
+    const paint=()=>{
+      const get=k=>root.getElementById(k).value;
+      if(!this.manager)controls.hide_controls.hidden=!root.getElementById('background').checked;
+      controls.quality.hidden=['classic','off'].includes(get('engine'));
+      controls.motion.hidden=get('engine')==='off';
+      const effect=get('card_effect'), none=effect==='none', glass=['glass','frosted'].includes(effect);
+      for(const row of look.querySelectorAll('label'))row.hidden=none&&row!==controls.card_effect;
+      controls.glass_blur.hidden=controls.glass_shine.hidden=!glass;
+      const alpha=none?1:Math.max(.15,1-get('card_background_transparency')/100);
+      plate.style.background='rgba(21,40,59,'+alpha+')';
+      if(glass)plate.style.backgroundImage='linear-gradient(145deg,rgba(255,255,255,'+get('glass_shine')*.0028+'),transparent)';
+      plate.style.backdropFilter=glass?'blur('+glassBlur({card_effect:effect,glass_blur:+get('glass_blur')},matchMedia('(pointer:coarse)').matches)+'px)':'none';
+      plate.style.border=!none&&root.getElementById('card_border').checked?'1px solid #ffffff66':'none';
+      plate.style.boxShadow=none?'none':'0 5px 16px rgba(0,0,0,'+get('card_shadow')/100+')';
+    };
+    paint();
+    for(const input of root.querySelectorAll('input[type=range]'))input.oninput();
+    if(!this.manager)return;
+    const scope=group(t('Dashboardy i zakładki','Dashboards and views'));
+    add(scope,'small',t('Ustawienia tylko dla tego użytkownika i przeglądarki. Odznaczenie przywraca ustawienia karty.','Only for this user and browser. Uncheck to restore the original card settings.'));
+    const selected=new Set(local.paths||[]);
+    for(const panel of Object.values(this.h.panels||{})){
+      if(panel.component_name!=='lovelace'&&panel.component_name!=='lovelace-panel')continue;
+      const path=panel.url_path;
+      const item=add(scope,'details');
+      add(item,'summary',panel.title||path);
+      item.ontoggle=async()=>{
+        if(!item.open||item.childElementCount>1)return;
+        const msg=add(item,'small','…');
+        try{
+          const data=await this.h.callWS({type:'lovelace/config',url_path:path==='lovelace'?null:path});
+          const views=data.views.map((v,i)=>[v,'/'+path+'/'+(v.path||i)]).filter(([v])=>!hasType(v,'dwb-lab-settings'));
+          msg.remove();
+          const boxes=[];
+          const all=add(add(item,'label',t('Wszystkie zakładki','All views')),'input');all.type='checkbox';
+          const sync=()=>{all.checked=boxes.every(b=>b.checked);all.indeterminate=!all.checked&&boxes.some(b=>b.checked)};
+          for(const [v,url] of views){
+            if(hasType(v,'dynamic-weather-background')){
+              add(item,'p',(v.title||url)+t(' · starsza karta Classic',' · legacy Classic card'));
+              continue;
+            }
+            const b=add(add(item,'label',v.title||url),'input');
+            b.type='checkbox';b.checked=selected.has(url);boxes.push(b);
+            b.onchange=()=>{if(b.checked)selected.add(url);else selected.delete(url);sync()};
+          }
+          all.onchange=()=>{const value=all.checked;for(const b of boxes){b.checked=value;b.onchange()}};
+          all.disabled=!boxes.length;sync();
+        }catch{msg.textContent=t('Nie udało się odczytać zakładek','Unable to read views')}
+      };
+    }
+    const save=add(box,'button',t('Zapisz w tej przeglądarce','Save in this browser'));save.className='save';
+    const note=add(box,'div');note.setAttribute('role','status');
+    save.onclick=()=>{
+      try{
+        localStorage.setItem(keyFor(this.h),JSON.stringify({options:c,paths:[...selected]}));
+        note.textContent=t('Zapisano. Wybrane zakładki','Saved. Selected views')+' · '+selected.size;
+        updateRoute();
+      }catch{note.textContent=t('Zapis niedostępny','Storage unavailable')}
+    };
+  }
+}
+
+class LabSettings extends LabEditor {
+  constructor(){super();this.manager=true}
+  getCardSize(){return 9}
+}
+
+// Poza wybranymi ścieżkami nie szukamy widoku ani nie tworzymy tła.
+let injected, retry, watch;
+function updateRoute(){
+  clearTimeout(retry);clearInterval(watch);
+  injected?.remove();injected=null;
+  const path=route(),ha=document.querySelector('home-assistant');
+  if(!ha?.hass?.user){retry=setTimeout(updateRoute,1000);return}
+  const cfg=prefs(ha.hass);
+  if(!cfg.paths?.includes(path))return;
+  const view=activeTabView();
+  if(!view||!customElements.get('dwb-cielo-lab')){retry=setTimeout(updateRoute,400);return}
+  const tabs=view.lovelace?.config?.views;
+  const current=tabs?.find((v,i)=>String(v.path||i)===path.split('/').pop());
+  if(!current){retry=setTimeout(updateRoute,500);return}
+  if(/"custom:(dwb-cielo-lab|dynamic-weather-background|dwb-lab-settings)"/.test(JSON.stringify(current)))return;
+  const card=document.createElement('dwb-cielo-lab');
+  card.setConfig({...cfg.options,background:true,hide_controls:true});
+  card.hass=ha.hass;
+  (view.shadowRoot||view).append(card);
+  injected=card;
+  watch=setInterval(()=>{
+    if(!card.isConnected||route()!==path||!prefs(ha.hass).paths?.includes(path))updateRoute();
+    else card.hass=ha.hass;
+  },1000);
+}
+function connect(card){
+  const c=effective(card._hass,card.config);
+  if(!card.$('engine').querySelector('[value=off]'))card.$('engine').add(new Option(english(card._hass)?'Cards only':'Tylko karty','off'));
+  card.options=c;
+  for(const key of ['engine','quality','motion']){
+    const el=card.$(key);
+    if(key==='motion')el.checked=c.motion!==false;
+    else el.value=c[key]??(key==='engine'?'physical':'auto');
+  }
+  card.$('engine').onchange=()=>{
+    const mode=card.$('engine').value;
+    for(const id of ['scale','quality','date','hour','period','motion','cond']){
+      card.$(id).closest('label').style.display=mode==='off'||(mode==='classic'&&['scale','quality','date','hour'].includes(id))?'none':'';
+    }
+    card.$('period').querySelector('[value=custom]').disabled=mode==='classic';
+    if(mode==='classic'&&card.$('period').value==='custom')card.$('period').value='auto';
+    if(mode==='off')card.$('status').textContent=english(card._hass)?'Cards only':'Tylko wygląd kart';
+  };
+  card.$('engine').dispatchEvent(new Event('change'));
+  const panel=card.shadowRoot.querySelector('ha-card');
+  panel.hidden=!!c.hide_controls&&!!card.portal;
+  card.style.display=panel.hidden?'none':'block';
+  card.surface?.restore();card.surface=null;
+  if(card.portal){
+    card.surface=new ViewCardStyles(card.view);
+    card.surface.apply({...DEFAULTS,card_background_transparency:55,glass_blur:6,...c});
+  }
+  const controls=card.shadowRoot.querySelector('.controls');
+  const glass=['glass','frosted'].includes(c.card_effect);
+  controls.style.backdropFilter=glass?'blur('+glassBlur({...DEFAULTS,glass_blur:6,...c},matchMedia('(pointer:coarse)').matches)+'px)':'';
+  controls.style.background=c.card_effect&&c.card_effect!=='none'?'rgba(16,34,56,'+Math.max(.15,1-(c.card_background_transparency??55)/100)+')':'';
+}
+function classic(card,rect,now){
+  if(!card.flat){
+    const canvas=card.canvas.cloneNode();
+    card.canvas.after(canvas);
+    card.flat=new SkyRenderer(canvas);
+  }
+  const r=card.flat;
+  r.canvas.hidden=false;card.canvas.hidden=true;card.overlay.hidden=true;
+  card.overlay.style.display='none';
+  const moving=card.$('motion').checked&&!card.media.matches;
+  const key=[rect.width,rect.height,moving,card.$('quality').value].join();
+  if(!card.dirty&&key===card.flatKey&&now-card.flatAt<(moving?50:60000))return;
+  card.flatKey=key;card.flatAt=now;
+  const h=card._hass,cond=card.$('cond').value,period=card.$('period').value;
+  const c={...DEFAULTS,lightning:true,...card.options,animation:moving?'auto':'off',
+    preview_weather:cond==='live'?'off':cond==='sunshower'?'rainy':cond,
+    preview_cloud_coverage:({sunny:0,'clear-night':0,sunshower:35,partlycloudy:45,cirrostratus:28})[cond]??90,
+    preview_time:['day','dusk','dawn','night'].includes(period)?period:'auto'};
+  const s=deriveScene(c,h.states,Date.now());
+  const q=quality(c,!moving,rect.width<768);
+  if(r.w!==rect.width||r.h!==rect.height)r.resize(rect.width,rect.height,q.dpr);
+  if(moving)card.flatSeconds=(card.flatSeconds||0)+Math.min(.1,(now-(card.prevFlat||now))/1000);
+  card.prevFlat=now;
+  r.draw(s,c,q,card.flatSeconds||0);
+  card.$('status').textContent='Classic · Canvas 2D · '+s.condition+' · '+s.time;
+  card.dirty=false;
+}
+Object.assign(LabEditor,{connect,classic,effective});
+if(!customElements.get('dwb-lab-editor')){
+  customElements.define('dwb-lab-editor',LabEditor);
+  customElements.define('dwb-lab-settings',LabSettings);
+  window.addEventListener('location-changed',()=>{
+    injected?.remove();injected=null;clearInterval(watch);
+    clearTimeout(retry);retry=setTimeout(updateRoute,180);
+  });
+  window.addEventListener('popstate',updateRoute);
+  window.addEventListener('storage',e=>{if(e.key?.startsWith('dwb.lab.'))updateRoute()});
+  if(document.querySelector('home-assistant'))updateRoute();
+}
