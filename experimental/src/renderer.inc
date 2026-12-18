@@ -28,6 +28,71 @@ SOFTWARE.
 // upscaling to keep fill-rate cost low. Cinema quality switches to WebGL 2, accumulating a
 // reduced-resolution volumetric cloud pass in an RGBA16F history buffer before compositing.
 
+// Poziomy Auto ograniczają jednocześnie liczbę próbek chmur i rozmiar bufora.
+// Nie wybieramy automatycznie Cinema (dodatkowy przebieg i bufory historii).
+const SKY_BUDGETS=[
+  {tier:'lite',pixels:72000,fps:15,scale:.72},
+  {tier:'lite',pixels:148000,fps:15},
+  {tier:'low',pixels:245000,fps:30},
+  {tier:'medium',pixels:480000,fps:30},
+  {tier:'high',pixels:950000,fps:60}
+];
+
+class SkyPacing {
+  constructor(mode,touch){
+    this.mode=mode;
+    this.ceiling=mode==='p30'?2:touch?3:4;
+    this.level=mode==='p30'?1:touch?2:3;
+    this.hold=0;
+    this.reset();
+  }
+  reset(){
+    this.next=0;
+    this.start=null;
+    this.stats='';
+    this.stable=0;
+  }
+  get budget(){return SKY_BUDGETS[this.level]}
+  get period(){return 1000/(this.mode==='p30'?15:this.budget.fps)}
+  // Zachowaj fazę zegara na ekranach 60/90/120 Hz, bez nadrabiania zaległych klatek.
+  due(now){
+    if(now+.5<this.next)return false;
+    this.next=this.next && now-this.next<this.period ? this.next+this.period : now+this.period;
+    return true;
+  }
+  sample(now,busy){
+    if(this.start===null || now-this.previous>1500){
+      this.start=this.previous=now;
+      this.frames=this.late=this.blocked=0;
+      this.stable=0;
+      return;
+    }
+    const gap=now-this.previous;
+    this.previous=now;
+    if(busy)this.blocked++;
+    else this.frames++;
+    if(gap>this.period*1.45)this.late++;
+    const elapsed=now-this.start;
+    if(elapsed<2000)return;
+    const fps=this.frames*1000/elapsed;
+    this.stats=this.frames?fps.toFixed(1)+' kl./s · '+Math.round(elapsed/this.frames)+' ms':'GPU zajęte';
+    const ratio=fps*this.period/1000;
+    const overloaded=ratio<.82 || this.blocked>=3 || this.late>this.frames*.22;
+    const smooth=ratio>.94 && !this.blocked && this.late<=1;
+    this.stable=smooth?this.stable+1:0;
+    if(overloaded && this.level>0){
+      this.level--;
+      this.hold=now+30000;
+      this.stable=0;
+    }else if(this.stable>=6 && now>=this.hold && this.level<this.ceiling){
+      this.level++;
+      this.stable=0;
+    }
+    this.start=now;
+    this.frames=this.late=this.blocked=0;
+  }
+}
+
 const QUALITY = {
   lite: { scale: 0.25, steps: 12, light: 1, fps: 15 },
   low: { scale: 0.34, steps: 16, light: 2, fps: 24 },
@@ -80,6 +145,7 @@ class SkyRenderer {
     this._onLost = (ev) => {
       ev.preventDefault();
       this.lost = true;
+      this.fence = null;
       this._onLostCb?.();
     };
     this._onRestored = () => {
@@ -367,12 +433,30 @@ class SkyRenderer {
     this.histW = this.histH = 0;
   }
 
-  resize(cssW, cssH) {
+  // Nie kolejkuj kolejnej klatki na zajętym GPU. WebGL1 korzysta z czasu klatek.
+  pending(){
+    if(!this.fence)return false;
+    const gl=this.gl;
+    if(gl.clientWaitSync(this.fence,0,0)===gl.TIMEOUT_EXPIRED)return true;
+    this.clearFence();
+    return false;
+  }
+
+  clearFence(){
+    if(this.fence)this.gl.deleteSync(this.fence);
+    this.fence=null;
+  }
+
+  resize(cssW, cssH, budget) {
     if (this.failed) return;
     const q = QUALITY[this.quality] || QUALITY.medium;
     const dpr = Math.min(window.devicePixelRatio || 1, q.dpr || 2);
-    const w = Math.max(1, Math.round(cssW * dpr * q.scale));
-    const h = Math.max(1, Math.round(cssH * dpr * q.scale));
+    const pixelLimit=budget?.pixels;
+    const scale=dpr*q.scale*(budget?.scale??1);
+    const factor=pixelLimit?Math.min(scale,Math.sqrt(pixelLimit/(cssW*cssH))):scale;
+    const round=pixelLimit?Math.floor:Math.round;
+    const w=Math.max(1,round(cssW*factor));
+    const h=Math.max(1,round(cssH*factor));
     this.cssW = cssW;
     this.cssH = cssH;
     if (this.canvas.width !== w || this.canvas.height !== h) {
@@ -523,6 +607,8 @@ class SkyRenderer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.clearFence();
+    if(v.trackGPU && this.gl2)this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
   }
 
   dispose() {
@@ -530,6 +616,7 @@ class SkyRenderer {
     this.canvas.removeEventListener("webglcontextrestored", this._onRestored);
     const gl = this.gl;
     if (gl && !gl.isContextLost()) {
+      this.clearFence();
       if (this.program) gl.deleteProgram(this.program);
       if (this.cloud) gl.deleteProgram(this.cloud.prog);
       if (this.texture) gl.deleteTexture(this.texture);

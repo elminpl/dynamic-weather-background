@@ -68,3 +68,9 @@ Przed zmianą buildu zapisz wzorzec poleceniem `python3 scripts/test-sky.py --sa
 Uruchom `python3 scripts/test-weather.py` dla jednostek HA, brakujących danych, opadów, kontrastu grzbietów i dodatkowego światła księżycowego. Test przełącza wyłącznie badany składnik światła w diagnostycznej kopii shadera. Test karty `python3 scripts/test-camera.py` sprawdza aktualizację pomiarów bez zmiany stanu pogody i niezależność scenariusza ręcznego.
 
 Uruchom `python3 scripts/test-optics.py`. Test diagnostyczny mierzy maksima kanałów na pionowym przekroju przez środek łuków w WebGL1, przy syntetycznej wysokości źródła 10°. Sprawdza wygaszanie optyki oraz zmianę poświaty z wysokością, azymutem, zachmurzeniem i porą doby. Weryfikacja dotyczy geometrii i reakcji modelu, bez kalibracji jasności względem pomiarów terenowych.
+
+## Budżet GPU i P30
+
+Uruchom `python3 scripts/test-pacing.py`. Test oddziela symulację zegara 60/90/120 Hz i przeciążenia karty od pomiaru WebGL2 na SwiftShaderze. W drugiej części czeka na zakończenie poleceń GPU, pomija rozgrzewkę i wypisuje sześć czasów w ms. Obejmują one narzut przeglądarki oraz odpytywania. Nie są wynikiem z P30.
+
+Na fizycznym P30 wybierz profil P30, włącz animację i sprawdź kolejno pogodną noc, deszcz i burzę. Po rozgrzewce obserwuj przez minutę liczbę klatek, odstęp w ms i rozmiar bufora, również podczas obrotu kamery. Porównaj z Auto i uzyskaj ślad prezentacji klatek w narzędziach wydajności przeglądarki. Sprawdź powrót po ukryciu strony i zmianie orientacji.

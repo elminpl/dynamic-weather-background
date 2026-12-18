@@ -67,3 +67,19 @@ Physical Sky odwraca pionową kompresję kamery przed pomiarem odległości kąt
 - Wybierz „Chmury lodowe” i skieruj kamerę ku Słońcu albo jasnemu Księżycowi nocą. Halo około 22° zależy od kierunku, a nocą także od fazy. Bez informacji o kryształach lodu słabe halo przy częściowym zachmurzeniu to założenie wizualne. Preset wzmacnia efekt.
 - Nocą dwa symulowane skupiska świateł leżą w okolicach azymutów 127° i 286°. Poświata maleje z wysokością i odbija się od podstaw chmur. Pole karty `city_glow` przyjmuje wartości od 0 do 1 (domyślnie 0,65). Zero wyłącza nowe źródła miejskie.
 - Grzbiety mają proceduralne oświetlenie zboczy, iglaste zagajniki, domieszkę śniegu przy opadzie i fakturę łąki. Teren i światła obracają się z panoramą. Nie wykorzystują map miejsca obserwacji.
+
+## Automatyczna jakość i P30
+
+Domyślny tryb Auto startuje od low dla wskaźnika zgrubnego (np. dotyk) lub medium na pozostałych urządzeniach. Na ekranie dotykowym dochodzi do medium, na pozostałych do high. Osobny profil P30 wybiera się w polu jakości. Zaczyna od lite i celuje w 15 kl./s również po przejściu na low. Nie rozpoznajemy modelu urządzenia po nazwie. Cinema i stałe poziomy jakości pozostają do ręcznego wyboru.
+
+| Poziom | Shader | Limit pikseli | Cel Auto w kl./s |
+| --- | --- | ---: | ---: |
+| 0 | lite ze skalą liniową zmniejszoną o 28% | 72 000 | 15 |
+| 1 | lite | 148 000 | 15 |
+| 2 | low | 245 000 | 30 |
+| 3 | medium | 480 000 | 30 |
+| 4 | high | 950 000 | 60 |
+
+Co około dwie sekundy kontroler sprawdza tempo zlecania klatek, opóźnienia i zajętość GPU. W WebGL2 pyta bez czekania o zakończenie poprzedniej klatki. W WebGL1 korzysta z zegara animacji. Spadek poniżej 82% celu, co najmniej trzy pominięcia przez zajęte GPU lub częste opóźnienia obniżają poziom. Awans wymaga sześciu stabilnych okien oraz upływu 30 s od ostatniej redukcji. Zmiana budżetu zachowuje stan kamery i wiatru.
+
+Przy programowym WebGL tryby Auto i P30 pokazują statyczną scenę. Ograniczenie ruchu zatrzymuje animację. Panel podaje aktywny shader, rozmiar bufora, tempo zlecania klatek i średni odstęp między nimi. Nie mierzy prezentacji obrazu przez ekran ani czasu wykonania samego shadera.

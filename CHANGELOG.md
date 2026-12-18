@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+Weather Lab domyślnie dobiera jakość automatycznie. Profil P30 ogranicza tempo do 15 kl./s. Panel pokazuje rozmiar bufora i tempo renderowania.
 Physical Sky pokazuje tęczę, halo słoneczne i księżycowe, nocną poświatę i bardziej szczegółowy teren. W Weather Lab dodano scenariusze „Deszcz ze słońcem” i „Chmury lodowe”.
 Physical Sky reaguje na widoczność i natężenie opadów z HA, pokazuje zamglenie przy gruncie i rozjaśnia chmury światłem Księżyca. Błyskawice działają automatycznie podczas animowanej burzy.
 Physical Sky uwzględnia wiatr z HA, obraca panoramę 360° i pokazuje opcjonalne błyskawice w obu wariantach burzy.

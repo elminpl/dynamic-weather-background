@@ -627,7 +627,7 @@ void main() {
   col+=cityLight;
   hz+=cityLight;
   float cf = uFront;
-  if (uScenery > 0.5) {
+  if (uScenery > 0.5 && hh < 0.16 + pxh) {
     float angle = azB + uFraming.x;
     vec2 land = 3.2 * vec2(sin(angle),cos(angle));
     float c0 = crest0(land + uPar.x * 0.025);
@@ -639,7 +639,7 @@ void main() {
     col = mix(col, ridgeColor(c2, hh, 0.2, hz, rd, pxh), 1.0 - smoothstep(c2 - pxh, c2 + pxh, hh));
     cf = crestFront(land + uPar.x * 0.09);
   }
-  if (uScenery > 0.5) {
+  if (uScenery > 0.5 && hh < 0.16 + pxh) {
     // Foreground meadow silhouette with directional solar rim lighting along the crest.
     vec3 g = mix(uRidge * 0.72, hz, 0.08 + uFog * 0.3 + uRain * 0.08);
     if(uPhysical>0.5 && hh<cf+pxh){
