@@ -98,3 +98,9 @@ Weather Lab ma trzy zakładki (cielo, classic, settings). W zakładce classic ka
 Wdrożenie f6c480e potwierdzono ponownym odczytem dashboardu i obu zasobów. SHA-256 modułu WebGL (118 491 B) fd3ffb25bfc19f7dece552371d2b1abfcf814a1df0a7496d80e182dc2e9e9fda. SHA-256 edytora i Classic (55 610 B) 557b60493b2d17d62f36bd0ed35c134bbafd4d15a04ce1a48703c1c33638d01b. Wycofanie w Weather Lab wymaga usunięcia zakładki settings, przywrócenia w classic typu custom:dynamic-weather-background bez pól engine, background, hide_controls, card_effect, card_background_transparency, glass_blur, odtworzenia ha-cielo-lab.js z 6672ceb i usunięcia dodatkowego zasobu edytora.
 
 Przeszły testy editor, sky, camera, pacing i context oraz kontrola buildu i składni. Edytor i zakres sprawdzono w Chromium na syntetycznym widoku szerokości 390 px. Po demontażu nie pozostały aktywne właściwości stylu, w Chromium może pozostać pusty atrybut style. Weryfikacja HA obejmowała zasoby i konfigurację, bez oceny obrazu na rzeczywistym urządzeniu.
+
+## Synchronizacja konta HA i desktopowe Auto
+
+Weather Lab ma oba zasoby 8c4368f. Odczyt potwierdził SHA-256 WebGL e62ee755dd16fdb6c32ff26d90b6724c8c81590ebc10184ffe1d86bc81020424 (119 384 B) i edytora 5c2568eae78733c0702e724b2a020ed6d98108141ec8cd41ef74b747cb5e1c0c (59 244 B). Powrót przez oba moduły z afb38a1. Nie zapisano preferencji użytkownika w trakcie wdrożenia.
+
+Przeszły testy sync, editor, pacing, sky, camera, context i weather. W symulacji 1956×1166 przy DPR 2 desktopowe Auto zaczęło od 2006×1196 i przy trwałym przeciążeniu osiągnęło 1099×655. Nie jest to pomiar na komputerze użytkownika. Synchronizację sprawdzono na symulowanym API HA w dwóch kontekstach Chromium. Pozostaje weryfikacja rzeczywistej subskrypcji na dwóch urządzeniach po pierwszym zapisie.
