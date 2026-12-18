@@ -122,10 +122,23 @@ with sync_playwright() as pw:
         if(!view.bolt||!view.flash) throw Error(cond);
         const lit=readFrame(view), dark=readFrame({...view,bolt:0});
         if(lit.filter((n,i)=>n-dark[i]>35).length<20) throw Error('Brak kanału');
-        set('bolts',false);draw(100);
+        set('motion',false);draw(100);
         if(view.flash||view.bolt) throw Error('Wyłącznik');
-        card.media={matches:true};set('bolts',true);
+        card.media={matches:true};set('motion',true);
       }
+      if($('bolts'))throw Error('Przełącznik');
+      set('cond','live');set('motion',false);
+      const update=(visibility,rate)=>{
+        card.hass={config:card._hass.config,states:{'weather.test':{state:'rainy',
+          attributes:{visibility,visibility_unit:'km',precipitation_rate:rate,precipitation_rate_unit:'mm/h'}}}};
+        draw();
+        return frame;
+      };
+      const wet=update(12,5), dry=update(.5,0);
+      if(!wet.rain||dry.rain||dry.extinction<=wet.extinction||!$('status').textContent.includes('0.5 km'))
+        throw Error('Aktualizacja pomiarów HA');
+      set('cond','rainy');draw();
+      if(!frame.rain||frame.extinction===dry.extinction) throw Error('Scenariusz ręczny');
       card.remove();
       if(card.overlay.parentNode.localName!=='ha-card') throw Error('Demontaż');
       return polar;

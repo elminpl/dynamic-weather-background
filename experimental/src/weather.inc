@@ -172,13 +172,34 @@ function buildSkyTarget(o) {
   var rain = c.rain;
   var snow = c.snow;
   var hail = c.hail;
-  if (o.precip !== undefined && wet) {
+  if (o.physical && Number.isFinite(o.precip) && o.precip>=0) {
+    // Mieszanka zachowuje udział śniegu i gradu. Jawne zero zatrzymuje opad.
+    const strength=1-Math.exp(-Math.sqrt(o.precip/4));
+    const total=rain+snow+hail;
+    rain=total ? strength*rain/total : strength;
+    snow=total ? strength*snow/total : 0;
+    hail=total ? strength*hail/total : 0;
+  } else if (o.precip !== undefined && wet) {
     var k = clamp(0.45 + o.precip / 3, 0.45, 1.25);
     rain = clamp(rain * k * 1.3, 0, 1);
     snow = clamp(snow * k * 1.3, 0, 1);
     hail = clamp(hail * k * 1.3, 0, 1);
   }
 
+  // MOR przy progu kontrastu 5%. Bez pomiaru modelujemy tylko efekt wizualny.
+  let extinction=0;
+  if(o.physical){
+    if(Number.isFinite(o.visibilityKm) && o.visibilityKm>=0){
+      extinction=3/Math.max(.05,o.visibilityKm);
+      c.fog=1-Math.exp(-.32*extinction);
+    }else{
+      const damp=o.humidity===undefined?0:smooth(85,100,o.humidity);
+      const nearDew=o.spread===undefined?damp:1-smooth(.2,3,o.spread);
+      const calm=1-smooth(1,7,o.windMs??3);
+      c.fog=Math.max(c.fog,(.12*damp+.34*nearDew*calm)*(.5+.5*cover));
+      extinction=1.6*c.fog+.28*rain+.65*snow+.2*hail;
+    }
+  }
   var dayF = smooth(-8, 8, altDeg);
   var nightF = 1 - dayF;
   var overcast = smooth(0.55, 1, cover) * (0.75 + 0.25 * c.dark);
@@ -283,7 +304,7 @@ function buildSkyTarget(o) {
     rain: rain,
     snow: snow,
     hail: hail,
-    fog: c.fog,
+    fog: c.fog, extinction,
     haze: c.haze,
     lightning: c.lightning,
     exposure: 1 + 0.7 * nightF,
@@ -296,7 +317,7 @@ function buildSkyTarget(o) {
 
 // Target keys interpolated per frame by the card renderer.
 var SKY_VEC3 = ["east", "north", "up", "framing", "sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
-var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonRadius", "moonPole", "moonLon", "moonLat", "discScale", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "haze", "exposure"];
+var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonRadius", "moonPole", "moonLon", "moonLat", "discScale", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "extinction", "haze", "exposure"];
 
 
 // Jeden impuls bez stroboskopu. Kanał pozostaje w miejscu podczas obrotu kamery.

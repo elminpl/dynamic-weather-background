@@ -92,3 +92,24 @@ function mulberry32(seed) {
   };
 }
 
+
+// Wyłącznie pomiary bieżące. Suma dobowa i prawdopodobieństwo nie są strumieniem opadu.
+function labObservations(h,config,a){
+  function convert(value,unit,units){
+    if(typeof value!=='number' && !(typeof value==='string' && value.trim())) return;
+    const v=num(value), factor=units[String(unit).trim().toLowerCase()];
+    if(v>=0 && Number.isFinite(factor)) return v*factor;
+  }
+  const vis=h.states[config.visibility_entity], rate=h.states[config.precipitation_rate_entity];
+  const distance={km:1,m:.001,mi:1.609344,ft:.0003048};
+  const rates={'mm/h':1,'mm/hr':1,'in/h':25.4,'in/hr':25.4,'cm/h':10};
+  const visibilityKm=convert(vis?.state,vis?.attributes?.unit_of_measurement,distance)
+    ?? convert(a.visibility,a.visibility_unit,distance);
+  const precip=convert(rate?.state,rate?.attributes?.unit_of_measurement,rates)
+    ?? convert(a.precipitation_rate,a.precipitation_rate_unit??a.precipitation_unit,rates)
+    ?? convert(a.precipitation,a.precipitation_unit,rates);
+  const temp=num(a.temperature), dew=num(a.dew_point), humidity=num(a.humidity);
+  const spread=temp!==undefined && dew!==undefined && ['°F','°C'].includes(a.temperature_unit)
+    ? Math.max(0,temp-dew)*(a.temperature_unit==='°F'?5/9:1) : undefined;
+  return {visibilityKm,precip,spread,humidity:humidity>=0&&humidity<=100?humidity:undefined};
+}

@@ -352,6 +352,9 @@ float crestFront(vec2 x) {
 vec3 ridgeColor(float c, float hh, float haze, vec3 hz, vec3 rd, float pxh) {
   float below = clamp((c - hh) * 5.0, 0.0, 1.0);
   float k = clamp(haze + below * 0.16 * (1.0 - haze) + uFog * 0.35 + uRain * 0.15 + uHaze * 0.15, 0.0, 0.97);
+  // Umowne odległości kolejnych grzbietów w km.
+  float rangeKm=haze>0.5?6.0:(haze>0.3?2.0:0.45);
+  k=1.0-(1.0-k)*exp(-rangeKm*uExtinction);
   vec3 col = mix(uRidge, hz, k);
   vec2 a = safeNorm2(rd.xz);
   vec2 b = safeNorm2(uSunDir.xz);
@@ -379,7 +382,7 @@ float rainLayer(vec2 p, float scale, float speed, float amount, float px, float 
 }
 
 float flakeLayer(vec2 p, float scale, float speed, float amount, float px, float seed, float size, float sway) {
-  p.x += p.y * uSlant * 0.6;
+  p.x += p.y * uSlant * mix(0.6, sway>0.1?1.6:0.42,uPhysical);
   vec2 q = p * scale;
   q.y += uTime * speed;
   vec2 id = floor(q);
@@ -403,12 +406,19 @@ float bank(vec2 p){
         +noise3(vec3(p*4.0,17.1))*0.17;
 }
 
+// Rozpraszanie na kroplach w stronę obserwatora, wygaszane przez grubą warstwę.
+vec3 lunarCloud(vec3 rd){
+  float mu=max(0.0,dot(rd,uMoonDir));
+  float flux=uPhysical*uNight*uMoonVis*uMoonFrac*uMoonFrac*(1.0-0.8*uDark);
+  return vec3(0.68,0.79,1.0)*flux*(0.012+0.12*pow(mu,18.0)+0.13*pow(mu,96.0));
+}
+
 vec3 upperSky(vec3 sky,vec3 rd,vec3 hz){
   if(uPhysical<=0.0||rd.y<=0.025||uCover<=0.0)return sky;
   vec2 dir=worldXZ(rd.xz);
   float path=uPhysical*smoothstep(0.025,0.19,rd.y)*smoothstep(0.0,0.32,uCover);
   float mu=max(0.0,dot(rd,uLightDir));
-  vec3 beam=uLightCol*(0.24+0.36*pow(mu,8.0));
+  vec3 beam=lunarCloud(rd)+uLightCol*(0.24+0.36*pow(mu,8.0));
 
   // Cirrus: szeroka wstęga, deformacja poprzeczna i dwa pasma włókien.
   // Okres przesunięć jest zgodny z zawijaniem wiatru co 4096 jednostek.
@@ -519,6 +529,9 @@ void main() {
   col = col * (1.0 - cl.a) + cl.rgb;
 #endif
 
+  if(uPhysical>0.5 && uNight>0.0 && cl.a>0.0)
+    col+=lunarCloud(rd)*cl.a*(1.0-0.94*cl.a);
+
   col += vec3(0.55, 0.6, 0.8) * uFlash * 0.1 * exp(-abs(az - uFlashAz) * 2.0) * smoothstep(-0.1, 0.3, hh);
 
   if (uBolt > 0.001 && hh < 0.32 && hh > -0.12) {
@@ -556,9 +569,15 @@ void main() {
   vec3 fogc = mix(hz, vec3(dot(hz, vec3(0.3, 0.55, 0.15))), 0.4) * 1.08 + uAmbTop * 0.1;
   if (uFog > 0.001) {
     float fn = noise3(vec3(azB * 2.5 + uTime * 0.015, hh * 9.0, uTime * 0.01));
+    if(uPhysical>0.5){
+      vec2 bankPos=worldXZ(vec2(sin(az),cos(az)))*3.0+uWind*.25;
+      fn=noise3(vec3(bankPos,hh*15.0+uTime*.008));
+    }
     float fb = uFog * exp(-max(hh + 0.02, 0.0) * 6.0) * (0.65 + 0.35 * fn);
     col = mix(col, fogc, clamp(fb, 0.0, 0.95));
-    col = mix(col, fogc, uFog * 0.25);
+    float pathKm=.09/(.04+max(0.0,hh));
+    float veil=1.0-exp(-uExtinction*pathKm*(.65+.5*fn));
+    col = mix(col, fogc, mix(uFog*.25,veil*smoothstep(-.14,.0,hh),uPhysical));
   }
   col = mix(col, hz * 0.9, uRain * 0.25 * exp(-max(hh, 0.0) * 5.0));
   if (uHaze > 0.001) col = mix(col, uHorizon * 1.05, uHaze * 0.3);
@@ -570,6 +589,11 @@ void main() {
             + rainLayer(sp, 23.0, 2.7, uRain, px, 1.7, 1.2) * 0.42
             + rainLayer(sp, 38.0, 3.3, uRain, px, 3.3, 1.0) * 0.3;
     vec3 rc = mix(uHorizon, vec3(0.9), 0.55) * 0.8 + uAmbTop + vec3(0.6, 0.65, 0.8) * uFlash * 0.5;
+    if(uPhysical>0.5){
+      float sheet=noise3(vec3(worldXZ(rd.xz)*4.0+uWind,hh*2.0+uTime*.15));
+      r*=.58+.65*sheet;
+      rc*=.35+.65*(1.0-uNight)+.55*uFlash;
+    }
     col = mix(col, rc, clamp(r, 0.0, 1.0) * 0.55);
   }
   if (uSnow > 0.01) {

@@ -101,6 +101,7 @@ uniform float uRain;
 uniform float uSnow;
 uniform float uHail;
 uniform float uFog;
+uniform float uExtinction;
 uniform float uHaze;
 uniform float uExposure;
 uniform vec2 uWind;

@@ -49,4 +49,12 @@ Wysokości, udział pięter i ścinanie wiatru są założeniami wizualnymi. HA 
 
 Kierunek HA oznacza stronę, z której wieje. Próbki szumu przesuwają się przeciwnie do widocznego ruchu chmur. Wiatr zachodni niesie niskie chmury na wschód, a górne piętra zachowują modelowane ścinanie. Przy 0 m/s ustaje dryf, pozostaje ewolucja kształtów. Przy braku danych przyjmujemy do wizualizacji zachód i 3 m/s (9 m/s dla wariantów wietrznych). Prędkość wizualna jest ograniczona przy 20 m/s.
 
-Każdy grzbiet próbkuje szum na okręgu według azymutu świata. Błyskawice są symulowane w widocznym wycinku burzy po 1,2 s animacji, potem co 6–13 s. Wyłącza je przełącznik Błyskawice, zatrzymanie animacji lub systemowe ograniczenie ruchu.
+Każdy grzbiet próbkuje szum na okręgu według azymutu świata. Błyskawice są symulowane w widocznym wycinku burzy po 1,2 s animacji, potem co 6–13 s. Zatrzymanie animacji lub systemowe ograniczenie ruchu wyłącza błyski.
+
+## Opad i widoczność w trybie na żywo
+
+Opcjonalne pola karty `visibility_entity` i `precipitation_rate_entity` wskazują czujniki z jednostką `unit_of_measurement`. Poprawne pomiary mają pierwszeństwo przed atrybutami encji pogody. Widoczność przyjmujemy w km, m, mi lub ft. Dla `precipitation_rate` i `precipitation` obsługujemy mm/h, mm/hr, in/h, in/hr i cm/h. Suma w mm oraz prawdopodobieństwo opadu nie wyznaczają natężenia. Zero wyłącza opad. Rodzaj cząstek wynika ze stanu pogody, przy dodatnim odczycie bez rodzaju przyjmujemy deszcz. Scenariusze ręczne pomijają te pomiary.
+
+Przy widoczności V w km przyjmujemy współczynnik ekstynkcji 3/V (próg kontrastu 5%, dolna granica V wynosi 50 m). Kontrast grzbietów maleje wykładniczo na umownych dystansach 0,45, 2 i 6 km. Bez pomiaru szacujemy wygląd zamglenia ze stanu pogody, wilgotności, różnicy temperatury i punktu rosy, zachmurzenia i wiatru. Panel oznacza źródło efektu. Model nie wyznacza rzeczywistej widoczności z wilgotności.
+
+Dodatkowe rozpraszanie księżycowe zależy od kierunku, widoczności i oświetlonej części tarczy. Najmocniej rozjaśnia półprzezroczyste chmury blisko Księżyca. To przybliżenie wizualne bez kalibracji fotometrycznej.

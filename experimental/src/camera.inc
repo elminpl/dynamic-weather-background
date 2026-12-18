@@ -103,7 +103,9 @@ function cameraState(card,s,view,now){
   c.scale=k===1?scale:lerp(c.initial,scale,k);
   const a=Math.cos(c.yaw), b=Math.sin(c.yaw);
   const rotate=([x,y,z])=>[a*x-b*z,y,b*x+a*z];
-  return {...s,framing:[c.yaw,1,.5],discScale:c.scale,
+  // Wiatr meteorologiczny wskazuje źródło. Składowa poprzeczna zmienia znak po obrocie.
+  const slant=-(a*s.windDir[0]-b*s.windDir[1])*Math.min(1,s.windSpeed/.308)*.45;
+  return {...s,slant,framing:[c.yaw,1,.5],discScale:c.scale,
     sunDir:rotate(s.sunDir),moonDir:rotate(s.moonDir),lightDir:rotate(s.lightDir)};
 }
 
