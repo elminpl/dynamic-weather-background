@@ -89,7 +89,9 @@ class DwbCieloLab extends HTMLElement {
    window.addEventListener('dwb-profile',this.refreshProfile);
    document.addEventListener('visibilitychange',this.wake);
    this.last=0;this.dirty=true;this.raf=requestAnimationFrame(this.tick)}
- disconnectedCallback(){window.removeEventListener('dwb-profile',this.refreshProfile);document.removeEventListener("visibilitychange",this.wake);cancelAnimationFrame(this.raf);this.surface?.restore();this.surface=null;this.boundUI=false;this.flat?.canvas.remove();this.flat=null;this.canvas.hidden=false;this.unmountBackground();this.renderer?.dispose();this.renderer=null;this.current=null;this.camera=null;this.travel=false;const c=this.canvas.cloneNode();this.canvas.replaceWith(c);this.canvas=c}
+ disconnectedCallback(){window.removeEventListener('dwb-profile',this.refreshProfile);document.removeEventListener("visibilitychange",this.wake);cancelAnimationFrame(this.raf);this.surface?.restore();this.surface=null;this.boundUI=false;
+ customElements.get('dwb-lab-editor')?.park?.(this);
+ this.flat?.canvas.remove();this.flat=null;this.canvas.hidden=false;this.unmountBackground();this.renderer?.dispose();this.renderer=null;this.current=null;this.camera=null;this.travel=false;const c=this.canvas.cloneNode();this.canvas.replaceWith(c);this.canvas=c}
  tick(now){
    this.raf=requestAnimationFrame(this.tick);
    if(document.hidden||!this._hass||!this.config){

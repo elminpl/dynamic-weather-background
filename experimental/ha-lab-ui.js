@@ -818,6 +818,13 @@ class LabEditor extends HTMLElement {
       field(sky,'background',t('Cała zakładka','Full view'),false);
       field(sky,'hide_controls',t('Ukryj panel testowy','Hide test controls'),false);
     }
+    if(this.manager){
+      const navigation=group(t('Nawigacja','Navigation'));
+      field(navigation,'view_swipe',t('Przesuwanie zakładek','Swipe between views'),true);
+      field(navigation,'view_transition',t('Przejście','Transition'),'fade_slide',{
+        fade_slide:t('Przesunięcie i zanikanie','Slide and fade'),fade:t('Zanikanie','Fade'),
+        slide:t('Przesunięcie','Slide'),off:t('Wyłączone','Off')});
+    }
     const look=group(t('Wygląd kart','Card appearance'));
     field(look,'card_effect',t('Powierzchnia','Surface'),'none',{none:t('Bez zmian','Unchanged'),soft:t('Przezroczystość','Transparency'),glass:'Glass',frosted:'Frosted'});
     field(look,'card_background_transparency',t('Przezroczystość tła','Background transparency'),55);
@@ -941,7 +948,8 @@ function updateRoute(){
   if(!view||!customElements.get('dwb-cielo-lab')){retry=setTimeout(updateRoute,400);return}
   const tabs=view.lovelace?.config?.views;
   const current=tabs?.find((v,i)=>String(v.path||i)===path.split('/').pop());
-  if(!current){retry=setTimeout(updateRoute,500);return}
+  if(!current)return;
+  if(tabs[view.index]&&tabs[view.index]!==current){retry=setTimeout(updateRoute,80);return}
   if(/"custom:(dwb-cielo-lab|dynamic-weather-background|dwb-lab-settings)"/.test(JSON.stringify(current)))return;
   const card=document.createElement('dwb-cielo-lab');
   card.setConfig({...cfg.options,background:true,hide_controls:true});
@@ -964,6 +972,7 @@ function connect(card){
     else el.value=c[key]??(key==='engine'?'physical':'auto');
   }
   card.$('engine').onchange=()=>{
+    card.endFade?.();
     const mode=card.$('engine').value;
     for(const id of ['scale','quality','date','hour','period','motion','cond']){
       card.$(id).closest('label').style.display=mode==='off'||(mode==='classic'&&['scale','quality','date','hour'].includes(id))?'none':'';
@@ -973,6 +982,7 @@ function connect(card){
     if(mode==='off')card.$('status').textContent=english(card._hass)?'Cards only':'Tylko wygląd kart';
   };
   card.$('engine').dispatchEvent(new Event('change'));
+  resume(card);
   const panel=card.shadowRoot.querySelector('ha-card');
   panel.hidden=!!c.hide_controls&&!!card.portal;
   card.style.display=panel.hidden?'none':'block';
@@ -988,7 +998,7 @@ function connect(card){
 }
 function classic(card,rect,now){
   if(!card.flat){
-    const canvas=card.canvas.cloneNode();
+    const canvas=document.createElement("canvas");
     card.canvas.after(canvas);
     card.flat=new SkyRenderer(canvas);
   }
@@ -1013,13 +1023,163 @@ function classic(card,rect,now){
   card.$('status').textContent='Classic · Canvas 2D · '+s.condition+' · '+s.time;
   card.dirty=false;
 }
-Object.assign(LabEditor,{connect,classic,effective});
+// Jedna sesja tła na użytkownika i dashboard. Bez drugiej pętli animacji.
+let parked;
+function discard(){
+  if(!parked)return;
+  clearTimeout(parked.timeout);
+  parked.state.renderer?.dispose();
+  parked=null;
+}
+const sharedKeys=['renderer','canvas','flat','t','wind','flatSeconds','prevFlat',
+  'current','camera','strike','mode','pacing','cameraTime'];
+function park(card){
+  if(!card.portal||!card.labKey||(!card.renderer&&!card.flat))return;
+  discard();
+  card.endFade?.();
+  const state={};
+  for(const key of sharedKeys)state[key]=card[key];
+  const placeholder=card.canvas.cloneNode();
+  placeholder.hidden=false;
+  card.canvas.replaceWith(placeholder);
+  card.flat?.canvas.remove();
+  card.canvas=placeholder;
+  card.renderer=card.flat=card.pacing=card.mode=null;
+  card.wind=[0,0];card.t=card.flatSeconds=0;card.strike=null;
+  parked={state,key:card.labKey,at:performance.now(),engine:card.$('engine').value,
+    moving:card.$('motion').checked,timeout:setTimeout(discard,60000)};
+}
+function resume(card){
+  if(!card.portal||!card._hass?.user?.id)return;
+  card.labKey=JSON.stringify([card._hass.user.id,route().split('/')[1]]);
+  if(!parked||card.renderer||card.flat)return;
+  if(parked.key!==card.labKey){discard();return}
+  const {state,at,engine,moving}=parked;
+  clearTimeout(parked.timeout);parked=null;
+  card.canvas.replaceWith(state.canvas);
+  Object.assign(card,state);
+  if(card.flat)card.canvas.after(card.flat.canvas);
+  if(card.renderer)card.renderer._onLostCb=card.renderer._onRestoredCb=card.wake;
+  const dt=Math.max(0,(performance.now()-at)/1000);
+  if(moving&&!card.media.matches&&dt<2){
+    if(engine==='classic')card.flatSeconds=(card.flatSeconds||0)+dt;
+    else if(engine!=='off'&&card.current){
+      card.t+=dt;
+      card.wind=card.wind.map((v,i)=>(v+card.current.windDir[i]*card.current.windSpeed*dt)%4096);
+    }
+  }
+  card.prevFlat=undefined;
+  card.last=0;card.dirty=true;
+  const next=card.$('engine').value;
+  if(engine!==next&&next!=='off'&&engine!=='off'&&dt<2&&!card.media.matches&&prefs(card._hass).options?.view_transition!=='off'){
+    const old=engine==='classic'?card.flat?.canvas:card.canvas;
+    if(old){
+      // Używamy istniejącej powierzchni. Odczyt bufora WebGL po prezentacji
+      // przy preserveDrawingBuffer=false zwróciłby pustą klatkę.
+      old.style.setProperty('display','block','important');
+      old.style.zIndex='2';
+      const fade=old.animate([{opacity:1},{opacity:0}],{duration:350,easing:'ease-out'});
+      card.endFade=()=>{
+        fade.onfinish=fade.oncancel=null;
+        fade.cancel();
+        old.style.removeProperty('display');old.style.removeProperty('z-index');
+        card.endFade=null;
+      };
+      fade.onfinish=fade.oncancel=card.endFade;
+    }
+  }
+}
+
+function navConfig(view){
+  const h=view?.hass||document.querySelector('home-assistant')?.hass;
+  const views=view?.lovelace?.config?.views;
+  if(!h?.user||!views||view.lovelace.editMode)return;
+  const profile=prefs(h),path=route(),lab=path.startsWith('/weather-lab/');
+  if(!lab&&!profile.paths?.includes(path))return;
+  const tabs=views.map((v,i)=>({v,path:String(v.path??i)}))
+    .filter(({v})=>!v.subview&&v.visible!==false&&(!Array.isArray(v.visible)||v.visible.some(e=>e.user===h.user.id)));
+  const index=tabs.findIndex(t=>t.path===path.split('/')[2]);
+  if(index<0||hasType(tabs[index].v,'dynamic-weather-background'))return;
+  const options=profile.options||{};
+  return {tabs,index,swipe:options.view_swipe??true,mode:options.view_transition??'fade_slide'};
+}
+let gesture;
+const touchOptions={capture:true,passive:true};
+window.addEventListener('touchstart',e=>{
+  gesture=null;
+  if(e.touches.length!==1||e.defaultPrevented)return;
+  const path=e.composedPath(),view=path.find(el=>el.localName==='hui-view');
+  if(!navConfig(view)?.swipe)return;
+  const t=e.touches[0];
+  if(t.clientX<24||t.clientX>innerWidth-24)return;
+  for(const el of path){
+    if(el===view)break;
+    if(!el.matches)continue;
+    if(el.matches('input,textarea,button,select,a,summary,label,[contenteditable],[role=slider],[role=dialog],[role=button],ha-dialog,ha-slider,ha-switch,ha-chart-base,ha-history-graph,ha-control-slider,ha-map,[data-no-swipe]'))return;
+    if(el.scrollWidth>el.clientWidth+4&&/auto|scroll/.test(getComputedStyle(el).overflowX))return;
+  }
+  gesture={view,path:route(),x:t.clientX,y:t.clientY,id:t.identifier,time:performance.now()};
+},touchOptions);
+window.addEventListener('touchcancel',()=>{gesture=null},touchOptions);
+window.addEventListener('touchmove',e=>{
+  if(!gesture)return;
+  const t=e.touches[0];
+  if(e.touches.length!==1||t.identifier!==gesture.id||
+     Math.abs(t.clientY-gesture.y)>Math.max(20,Math.abs(t.clientX-gesture.x)*.8))gesture=null;
+},touchOptions);
+window.addEventListener('touchend',e=>{
+  const g=gesture;gesture=null;
+  if(!g||e.touches.length||e.defaultPrevented||!g.view.isConnected||route()!==g.path||performance.now()-g.time>1100)return;
+  const t=Array.from(e.changedTouches).find(x=>x.identifier===g.id);
+  if(!t)return;
+  const dx=t.clientX-g.x,dy=t.clientY-g.y;
+  if(Math.abs(dx)<Math.max(48,Math.min(90,innerWidth*.12),Math.abs(dy)*1.6))return;
+  const cfg=navConfig(g.view);
+  if(!cfg?.swipe)return;
+  const next=cfg.tabs[cfg.index+(dx<0?1:-1)];
+  if(!next||next.path==='..'||next.path==='.'||!next.path||/[/?#]/.test(next.path))return;
+  const dest='/'+g.path.split('/')[1]+'/'+next.path;
+  history.pushState(null,'',dest);
+  window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));
+},touchOptions);
+
+let previous=route(),transitionId=0;
+function transition(){
+  const from=previous,to=route();
+  if(to===from)return;
+  previous=to;gesture=null;
+  const id=++transitionId;
+  if(from.split('/')[1]!==to.split('/')[1]){discard();return}
+  const h=document.querySelector('home-assistant')?.hass;
+  if(!h||(!to.startsWith('/weather-lab/')&&!prefs(h).paths?.includes(to)))return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const start=performance.now();
+  function enter(){
+    if(id!==transitionId||performance.now()-start>1200)return;
+    const view=activeTabView(),cfg=navConfig(view);
+    const layout=(view?.shadowRoot||view)?.querySelector('hui-sections-view,hui-masonry-view,hui-panel-view,hui-sidebar-view');
+    const actual=view?.lovelace?.config?.views?.[view.index];
+    if(!cfg||!layout||(actual&&actual!==cfg.tabs[cfg.index].v)){
+      requestAnimationFrame(enter);return;
+    }
+    const before=cfg.tabs.findIndex(tab=>tab.path===from.split('/')[2]);
+    if(before<0||cfg.mode==='off')return;
+    const first={};
+    if(cfg.mode!=='slide')first.opacity=0;
+    if(cfg.mode!=='fade')first.translate=(before<cfg.index?32:-32)+'px 0';
+    layout.animate([first,{opacity:1,translate:'0px 0'}],{duration:350,easing:'cubic-bezier(.2,.7,.2,1)'});
+  }
+  requestAnimationFrame(()=>requestAnimationFrame(enter));
+}
+window.addEventListener('location-changed',transition);
+window.addEventListener('popstate',transition);
+Object.assign(LabEditor,{connect,classic,effective,park,resume});
 if(!customElements.get('dwb-lab-editor')){
   customElements.define('dwb-lab-editor',LabEditor);
   customElements.define('dwb-lab-settings',LabSettings);
   window.addEventListener('location-changed',()=>{
     injected?.remove();injected=null;clearInterval(watch);
-    clearTimeout(retry);retry=setTimeout(updateRoute,180);
+    clearTimeout(retry);retry=setTimeout(updateRoute,32);
   });
   window.addEventListener('popstate',updateRoute);
   window.addEventListener('storage',e=>{if(e.key?.startsWith('dwb.lab.'))updateRoute()});
