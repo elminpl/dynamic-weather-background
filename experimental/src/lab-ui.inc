@@ -568,7 +568,7 @@ window.addEventListener('touchend',e=>{
   window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));
 },touchOptions);
 
-let previous=route(),transitionId=0,arrival;
+let previous=route(),transitionId=0,arrival=[];
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function capture(view){
   const cfg=navConfig(view);
@@ -593,7 +593,8 @@ function transition(){
   if(to===from)return;
   previous=to;gesture=null;
   const id=++transitionId;
-  arrival?.cancel();
+  for(const a of arrival)a.cancel();
+  arrival=[];
   if(from.split('/')[1]!==to.split('/')[1]){clearOutgoingTab();discard();return}
   const h=document.querySelector('home-assistant')?.hass;
   if(!h||reduceMotion()||(!to.startsWith('/weather-lab/')&&!prefs(h).paths?.includes(to))){
@@ -613,15 +614,27 @@ function transition(){
     }
     const before=cfg.tabs.findIndex(tab=>tab.path===from.split('/')[2]);
     if(before<0||cfg.mode==='off'){clearOutgoingTab();return}
-    const distance=(before<cfg.index?1:-1)*Math.min(112,innerWidth*.16);
-    const edge=sign=>({opacity:cfg.mode==='slide'?1:0,translate:cfg.mode==='fade'?'0px 0':sign*distance+'px 0'});
-    const center={opacity:1,translate:'0px 0'};
-    const timing={duration:480,easing:'cubic-bezier(.22,.68,.23,1)'};
+    // Jak w Classic, ruch i krycie mają osobne zegary.
+    const distance=(before<cfg.index?1:-1)*Math.max(1,Math.round(view.getBoundingClientRect().width));
+    function move(node,exit){
+      const animations=[];
+      const play=(key,edge,center,duration,easing)=>{
+        const frames=[{[key]:edge},{[key]:center}];
+        animations.push(node.animate(exit?frames.reverse():frames,
+          {duration,easing,fill:exit?'forwards':'none'}));
+      };
+      if(cfg.mode!=='fade')play('translate',(exit?-distance:distance)+'px 0','0px 0',800,'cubic-bezier(.42,0,.58,1)');
+      if(cfg.mode!=='slide')play('opacity',0,1,1300,'linear');
+      return animations;
+    }
     const surface=getComputedStyle(layout).display==='contents'?view:layout;
-    arrival=surface.animate([edge(1),center],timing);
+    arrival=move(surface,false);
     if(old&&old===outgoingTab){
-      const exit=old.sheet.animate([center,{...edge(-1),opacity:0}],{...timing,fill:'forwards'});
-      exit.onfinish=exit.oncancel=()=>{if(old===outgoingTab)clearOutgoingTab()};
+      clearTimeout(old.timer);
+      const finish=()=>{if(old===outgoingTab)clearOutgoingTab()};
+      old.timer=setTimeout(finish,1450);
+      const last=move(old.sheet,true).at(-1);
+      last.onfinish=last.oncancel=finish;
     }
   }
   requestAnimationFrame(enter);

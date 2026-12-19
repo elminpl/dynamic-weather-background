@@ -131,3 +131,7 @@ W desktopowym Auto zabrakło próbek do obliczenia P95. Wyniki służą sprawdze
 Auto i P30 w oknach dwusekundowych liczą P95 odstępów między zleceniami rysowania. Silne przeciążenie powoduje redukcję po jednym oknie, umiarkowane po dwóch. Powrót wymaga sześciu stabilnych okien i upływu 30 s od redukcji. Światła skupiają się w pasmach, z różną barwą i łagodnym wygaszaniem zależnym od rozdzielczości.
 
 W tle pełnoekranowym płótna były ułożone pionowo. Teraz nakładają się, a zanikanie przez 480 ms rusza po narysowaniu nowej sceny. Test navigation mierzy położenie i krycie obu silników w obu kierunkach. Przeszły też tab-swap, pacing, sky, optics, context, editor i diagnostyka Telefon. Chromium ze SwiftShaderem w oknie 390×844 uzyskał 10,4 FPS, P95 133,4 ms i 56 pominięć GPU. Auto zmniejszyło bufor z 195×422 do 140×303. To test reakcji na obciążenie. Do sprawdzenia na sprzęcie pozostają wygląd świateł, przejścia w HA i płynność. Powrót przez oba moduły z 0be0f61.
+
+## Przejście jak w Classic
+
+Odczyt konfiguracji Weather Lab z HA potwierdził dwa widoki sections. Przywrócono pełną szerokość ruchu w 800 ms i niezależną zmianę krycia w 1300 ms. Test tab-swap w Chromium sprawdził oba kierunki i cztery punkty czasu. Test navigation potwierdził zachowanie kontekstu. Bezpośredni podgląd HA z chmury zatrzymał błąd połączenia ERR_TUNNEL_CONNECTION_FAILED. Zrzuty HA są wyłączone. Wycofanie przez moduł ha-lab-ui.js z aee4f11.

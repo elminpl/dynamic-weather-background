@@ -50,7 +50,7 @@ with sync_playwright() as pw:
       view.index=3;mount('classic');
       check(card.flat===classic&&card.flatSeconds>=t&&t>0,'ciągłość Classic '+[card.flat===classic,card.flatSeconds,t,card.labKey]);
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-      check(layout.getAnimations().length===1&&!card.portal.getAnimations().length,'animacja treści');
+      check(layout.getAnimations().length===2&&!card.portal.getAnimations().length,'animacja treści');
       swipe(60,200);view.index=4;mount('physical');
       function overlap(old){
         const a=old.getAnimations()[0];

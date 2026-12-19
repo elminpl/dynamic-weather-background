@@ -19,7 +19,7 @@ with sync_playwright() as pw:
       const views=lovelace.config.views.map((v,i)=>{
         const view=document.createElement('hui-view');
         Object.assign(view,{index:i,lovelace,hass:ha.hass});
-        const layout=document.createElement(i?'hui-masonry-view':'hui-sections-view');
+        const layout=document.createElement('hui-sections-view');
         layout.style.background=i?'blue':'red';
         layout.textContent=i?'Zakładka B':'Zakładka A';
         view.append(layout);
@@ -38,17 +38,24 @@ with sync_playwright() as pw:
     for path in ['b','a']:
         page.click(f'[data-path="{path}"]')
         page.wait_for_function("document.querySelector('hui-view')?.firstElementChild.getAnimations().length")
-        report=page.evaluate("""()=>{
+        report=page.evaluate("""direction=>{
           const node=document.querySelector('hui-view').firstElementChild;
           const old=document.querySelector('body > [inert]');
           if(!old||old.style.visibility!=='visible')throw Error('brak starego widoku');
-          const a=node.getAnimations()[0],b=old.getAnimations({subtree:true})[0];
-          const samples=[0,95,250,460].map(ms=>{
-            a.pause();b.pause();a.currentTime=b.currentTime=ms;
+          const [slide,a]=node.getAnimations(),[out,b]=old.getAnimations({subtree:true});
+          const all=[slide,a,out,b];
+          const width=node.getBoundingClientRect().width;
+          const samples=[0,400,800,1250].map(ms=>{
+            for(const anim of all){anim.pause();anim.currentTime=ms}
+            const x=el=>parseFloat(getComputedStyle(el).translate)||0;
+            const expected=direction*width*Math.min(ms/800,1);
+            if(Math.abs(x(node)-(direction*width-expected))>1||
+               Math.abs(x(out.effect.target)+expected)>1)throw Error('dystans '+ms);
+            if(Math.abs(+getComputedStyle(node).opacity-ms/1300)>.001)throw Error('czas zanikania');
             return [+getComputedStyle(node).opacity,+getComputedStyle(b.effect.target).opacity];
           });
-          a.finish();b.finish();return samples;
-        }""")
+          all.forEach(anim=>anim.finish());return samples;
+        }""",1 if path=='b' else -1)
         print(path,report)
         assert all(x[0]<y[0] and x[1]>y[1] for x,y in zip(report,report[1:]))
         page.wait_for_function("!document.querySelector('body > [inert]')")
