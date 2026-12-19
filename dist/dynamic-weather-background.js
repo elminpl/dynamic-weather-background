@@ -663,7 +663,7 @@ function rememberTabView(view){
 function noteTabNavigation(){
   const n=tabNavigation,path=location.pathname.replace(/\/$/,"");
   if(path===n.path)return;
-  const oldPath=n.path;const from=oldPath.split("/"),to=path.split("/");if(!outgoingTab&&n.view?.isConnected&&n.layout?.isConnected&&n.config?.mode!=="off"&&from[1]===to[1]&&from[2]!==to[2]&&!matchMedia("(prefers-reduced-motion: reduce)").matches){try{captureOutgoingTab(n.view);if(outgoingTab)outgoingTab.path=oldPath;}catch(_){}}n.path=path;
+  const oldPath=n.path;const from=oldPath.split("/"),to=path.split("/");if(!outgoingTab&&n.view?.isConnected&&n.layout?.isConnected&&n.config&&n.config.mode!=="off"&&from[1]===to[1]&&from[2]!==to[2]&&!matchMedia("(prefers-reduced-motion: reduce)").matches){try{captureOutgoingTab(n.view);if(outgoingTab)outgoingTab.path=oldPath;}catch(_){}}n.path=path;
   const serial=++n.serial;
   for(const a of n.active)a.cancel();n.active=[];
   if(!from[1]||from[1]!==to[1]||from[2]===to[2]||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
@@ -683,7 +683,7 @@ function noteTabNavigation(){
     if(targets[0]===oldLayout&&performance.now()-started<85){requestAnimationFrame(findDestination);return;}
     const cfg=globalTabConfig(view)||previous;
     rememberTabView(view);
-    if(!cfg||cfg.mode==="off")return;
+    if(!cfg||cfg.mode==="off"){clearOutgoingTab();return;}
     const order=cfg.views||views,idx=p=>order.findIndex((v,i)=>String(v.path??i)===p);
     const a=idx(from[2]||String(0)),b=idx(to[2]||String(0)),direction=a>=0&&b>=0&&b<a?-1:1;
     const distance=Math.max(1,Math.round(view.getBoundingClientRect().width)),slide=Math.max(100,Math.min(2000,cfg.slide)),fade=Math.max(100,Math.min(2500,cfg.fade)),ease="cubic-bezier(.42,0,.58,1)";

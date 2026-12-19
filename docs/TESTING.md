@@ -3,7 +3,7 @@
 - Referencja użytkownika: Warszawa 17.12.2026 17:52 CET: Księżyc 54,8%, azymut 180,76°, wysokość 40,52°, odległość 387300 km (zrzut timeanddate, niezależnie zweryfikować). Prototyp pokazywał 56,7% o 18:16; nie uznawać za dokładny. Sprawdzić również nów, pełnię, kwadry.
 - Wizualnie: słoneczny letni dzień, świt/zmierzch 17.12.2026, noc bez chmur (bez plam), zachmurzenie, mgła, deszcz, śnieg, grad, burza; test wszystkich 17 opcji pogody i trybów czasu. Tarcze okrągłe w różnych proporcjach, brak sztucznej ziemi, ciemna część Księżyca zlewa się z jasnym niebem. Użytkownik chce panel na dole, bez kart zasłaniających niebo w laboratorium.
 - Testy przeglądarkowe: zrzuty, konsola, context loss, zmiana rozmiaru, widoczność, reduced motion, przejścia około 8 s, brak restartu przy zmianie pogody. Rejestrować realne FPS i czas klatki, nie tylko liczbę wywołań. P30/telefon/PC: cele orientacyjne 15/30/60 FPS, bez przycinania UI; nie deklarować osiągnięcia bez pomiaru. Sprawdzić brak komunikacji zewnętrznej.
-- Wdrożenie tylko do Weather Lab po uzgodnieniu; produkcyjny DOM i main bez zmian. Udokumentować rollback i hash artefaktu.
+- Wdrożenie wymaga uzgodnionego zakresu. Użytkownik zatwierdził globalną naprawę kolizji kopii przejścia, również na DOM. Treść dashboardów i main pozostają bez zmian. Dokumentuj rollback i hash artefaktu.
 
 ## Lokalna kontrola prototypu HA
 
@@ -113,6 +113,10 @@ Test layer-visibility obserwuje każdą klatkę requestAnimationFrame przez 1,4 
 W Weather Lab wpis canvas pokazuje kolejno widoczność według CSS, rozmiar bufora oraz położenie x i y. canvas audit podsumowuje wszystkie próbki RAF w czasie przejścia. hidden liczy wykryte ukrycia, resizes zmiany rozmiaru bufora, moved zmiany rodzica płótna, a max-gap najdłuższy odstęp próbek. Zerowe liczniki nie potwierdzają braku zasłonięcia innym elementem ani prezentacji każdej klatki przez ekran. Diagnostyka przeglądarki nie odczytuje bufora GPU.
 
 ### Wspólne zasoby Classic i Weather Lab
-Uruchom python3 scripts/test-shared-navigation.py. Test ładuje produkcyjny moduł Classic oraz moduł interfejsu laboratorium w kolejności odpowiadającej zasobom HA. Odtwarza sześć przełączeń bez przeładowania. Sprawdza liczbę kopii starego widoku, piksel tła i położenie rzeczywistej karty w połowie ruchu. Powtarza scenariusz na symulowanej ścieżce DOM, gdzie zachowuje działanie modułu Classic. Kontrolny element inert innego komponentu pozostaje na stronie.
+Uruchom python3 scripts/test-shared-navigation.py. Test ładuje produkcyjny moduł Classic oraz moduł interfejsu laboratorium w kolejności odpowiadającej zasobom HA. Odtwarza sześć przełączeń bez przeładowania. Sprawdza liczbę kopii starego widoku, piksel tła i położenie rzeczywistej karty w połowie ruchu. Powtarza scenariusze na symulowanej ścieżce DOM z profilem konta, własną konfiguracją Classic, wyłączonymi animacjami i brakiem konfiguracji. Kontrolny element inert innego komponentu pozostaje na stronie.
 
 Przed poprawką drugie przejście tworzyło dwie kopie. Nieruchoma kopia Classic z czarnym tłem pozostawała nad animacją laboratorium do upływu 1900 ms. Wpis compat removed legacy replica oznacza usunięcie tej konkretnej kopii przez moduł Weather Lab. Nie oznacza restartu WebGL.
+
+
+### Globalna poprawka przejść
+Moduł Classic tworzy kopię starej zakładki tylko przy istniejącej konfiguracji przejścia. Przy braku konfiguracji lub opcji off usuwa własną pozostałą kopię. Współdziałanie obu modułów sprawdza test-shared-navigation w pięciu wariantach, po sześć zmian w każdym. Profil z modułu Weather Lab może sterować animacją również na dashboardzie DOM. Dashboard bez animacji pozostaje bez animacji.

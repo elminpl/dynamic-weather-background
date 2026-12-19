@@ -1,4 +1,6 @@
 # Stan przekazania — 17.12.2026
+Aktualny zakres naprawy przejść. Użytkownik zezwolił na poprawkę globalnego modułu Classic i wdrożenie jej również w DOM. Zgoda dotyczy kolizji kopii przejścia. Treść widoków i gałąź main pozostają bez zmian.
+
 Gałąź feature/cielo-renderer; punkt kodu przed dokumentacją: 0d16e75790ebab1f94e878021bb6e8c576693beb. Główny prototyp: experimental/ha-cielo-lab.js (samodzielny moduł HA, ~90 KB). experimental/cielo-engine.js i index.html to starsze demo, nie są synchronizowane z najnowszym adapterem. Produkcyjny dist pozostaje oddzielny. Weather Lab /weather-lab/cielo korzysta z inline resource, nie automatycznie z GitHub; wdrożenia wykonujemy osobno. Dashboard DOM ma pozostać nietknięty.
 
 Potwierdzone zrzutami użytkownika: tło całego widoku, WebGL2 Cinema, panel na dole, symulacja czasu i pogody, wybór Cielo/Physical Sky, brak ziemi, bezchmurna noc po poprawce. Ostatnie uwagi: noc za pusta, chmury świtu zbyt jednolicie czerwone, Księżyc nadal sztuczny, niewielka różnica silników. Płynność przejść i wydajność nie zmierzone. Brak automatycznej walidacji shaderów po dotychczasowych zmianach.
@@ -199,3 +201,12 @@ Nowy test sześciu pełnych przejść zebrał 516 próbek RAF i 319 klatek kompo
 Nagranie użytkownika około 3,5–5 s pokazuje nieruchomą kopię Pogody z błędnym układem tekstu, mimo aktywnej zakładki Słońce. Raport laboratoryjny poprawnie rejestrował animację, która odbywała się pod dodatkową warstwą. W zasobach HA równocześnie działa starszy moduł Classic. Jego warunek n.config?.mode !== "off" przepuszcza brak konfiguracji. Moduł tworzy wtedy własną kopię z nieprzezroczystym bridge, po czym kończy obsługę bez animacji i pozostawia kopię na 1900 ms.
 
 Test ze wspólnie załadowanymi modułami odtworzył objaw. Pierwsze przejście miało jedną kopię i widoczne tło, drugie dwie kopie i piksel (17,17,17). W Weather Lab dodatkowa kopia starszego modułu jest teraz usuwana po rozpoznaniu jej struktury. Własne kopie mają jawny znacznik. Po poprawce sześć przejść miało po jednej kopii, niezmienny piksel tła i właściwe położenie karty w połowie animacji. Sześć przejść kontrolnych na ścieżce DOM zachowało dotychczasowe działanie. Inne elementy inert pozostają nietknięte. Produkcyjnego zasobu ani dashboardu DOM nie zmieniono. Wcześniejsze testy nie ładowały obu modułów razem i pomijały tę kolizję. Powrót przez ha-lab-ui.js z 2cecffc.
+
+
+## Globalna naprawa kolizji kopii przejścia
+
+Za zgodą użytkownika przeniesiono naprawę do źródła błędu w dist/dynamic-weather-background.js. Moduł Classic wymaga teraz istniejącej konfiguracji przed przechwyceniem starego widoku, a przy braku ustawień lub opcji off usuwa własną zbędną kopię. Obejmuje to wszystkie dashboardy, w tym DOM korzystający z profilu WebGL. Dotychczasowe ustawienia wyboru dashboardów i zakładek pozostają zachowane.
+
+Test na profilu DOM odtworzył błąd przed poprawką przy drugiej zmianie, z dwiema kopiami i czarnym tłem. Po zmianie przeszło sześć przejść dla każdego z pięciu wariantów. Test obejmuje Weather Lab, profil DOM, sterowanie Classic, opcję off i brak konfiguracji. Produkcyjny zasób HA otrzymuje wyłącznie dwie poprawki logiki. Zachowano jego dotychczasowe metadane wersji 1.3.9. Oczekiwany SHA-256 po zapisie wynosi 3785afd20f2472154f894d30b4c5cbf799c64f347882d90bf064afb6f501dcea. Hash pliku repozytorium z metadanymi 1.4.0 wynosi 48f6d33c4445d821d57de43cff157aad28a45271e25eb680accdc5ad5861df54.
+
+Powrót przez odwrócenie dwóch zmian w produkcyjnym zasobie do wersji logiki z 3a589f2. Treść dashboardów pozostaje bez zmian. Nie publikowano wydania HACS. Test w odtworzonej przeglądarce nie zastępuje potwierdzenia na urządzeniu użytkownika.

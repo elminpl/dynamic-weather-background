@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Przejścia na wszystkich dashboardach. Globalny moduł Classic nie tworzy zbędnej kopii bez konfiguracji animacji, także przy profilu WebGL w DOM.
+
 - Weather Lab. Usunięto kolizję kopii przejścia ze starszym globalnym modułem Classic.
 - Weather Lab. Płótno poza kontenerem przebudowywanych widoków oraz diagnostyka widoczności przez całe przejście.
 - Weather Lab. Naprawiono zasłanianie stałego płótna przez natywne tło HA. Dodano test widoczności pikseli i przywracanie stylów warstw.
