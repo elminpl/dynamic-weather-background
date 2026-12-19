@@ -52,6 +52,15 @@ with sync_playwright() as pw:
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       check(layout.getAnimations().length===1&&!card.portal.getAnimations().length,'animacja treści');
       swipe(60,200);view.index=4;mount('physical');
+      function overlap(old){
+        const a=old.getAnimations()[0];
+        check(a,'brak przejścia');
+        a.pause();a.currentTime=240;
+        const x=card.canvas.getBoundingClientRect(),y=card.flat.canvas.getBoundingClientRect();
+        check(x.height>0&&x.height===y.height&&x.top===y.top&&x.left===y.left&&x.width===y.width,'rozłączne warstwy');
+        check(Math.abs(+getComputedStyle(old).opacity-.5)<.05,'krycie');
+      }
+      overlap(classic.canvas);
       const renderer=card.renderer,canvas=card.canvas,gl=renderer.gl;
       renderer.software=false;frame();frame();
       const seconds=card.t,wind=card.wind[0];
@@ -62,6 +71,7 @@ with sync_playwright() as pw:
         card.t>seconds&&Math.abs(card.wind[0])>=Math.abs(wind),'ciągłość WebGL');
       swipe(360,200);view.index=0;mount('classic');
       check(card.flat===classic&&card.flatSeconds>=t,'powrót Classic');
+      overlap(canvas);
       check(!gl.isContextLost()&&gl.getError()===gl.NO_ERROR,'kontekst przed opuszczeniem');
       check(card.endFade&&canvas.getAnimations().length===1,'zanikanie WebGL');
       localStorage.setItem('dwb.lab.v1.a',JSON.stringify({options:{view_swipe:false}}));

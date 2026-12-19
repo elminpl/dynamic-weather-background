@@ -369,8 +369,17 @@ vec3 ridgeColor(float c, float hh, float haze, vec3 hz, vec3 rd, float pxh) {
     rock*=.62+sunlit*(.35+uSunVis*.75);
     rock=mix(rock,uRidge*1.6,uSnow*smoothstep(.28,.65,folds));
     if(haze>.25 && haze<.5 && uCity*uNight>0.0){
-      float lights=smoothstep(.84,.98,noise3(vec3(dir*180.0,hh*250.0)));
-      rock+=vec3(.7,.31,.09)*lights*settlement(dir)*uCity*uNight*smoothstep(.03,.13,below);
+      // Pasma zabudowy w dolinach, drobne punkty o zmiennej temperaturze.
+      float valley=hh+.014*folds;
+      float cluster=smoothstep(.47,.78,noise3(vec3(dir*32.0,valley*105.0)));
+      vec2 cell=vec2(atan(dir.y,dir.x)*190.986,hh*190.0);
+      vec2 id=floor(cell);
+      float seed=hash12(id);
+      vec2 delta=fract(cell)-.25-.5*vec2(hash12(id+4.1),hash12(id+9.7));
+      float radius=clamp(pxh*150.0,.11,.29);
+      float r2=dot(delta,delta)/(radius*radius);
+      float lights=cluster*(.012+step(.46,seed)*(.28*exp(-r2*2.0)+.035*exp(-r2*.32))*.11/radius);
+      rock+=mix(vec3(1.,.47,.19),vec3(.85,.76,.59),seed*seed)*lights*settlement(dir)*uCity*uNight*smoothstep(.04,.16,below);
     }
   }
   vec3 col = mix(rock, hz, k);

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Weather Lab. Auto uwzględnia P95 i pominięcia GPU. Classic i WebGL przenikają się po pierwszej klatce. Światła w dolinach są drobniejsze i mniej jednolite.
 Weather Lab mierzy płynność sceny w Classic i WebGL. Przejście między zakładkami obejmuje znikającą treść i widok docelowy.
 Weather Lab obsługuje gesty poziome i animowane przejścia między zakładkami. Classic i WebGL zachowują czas animacji i powierzchnie renderowania przy zmianie widoku.
 Weather Lab synchronizuje profil i wybór zakładek przez konto HA. Desktopowe Auto utrzymuje wyższy budżet obrazu, a rozmiar opadów uwzględnia wysokość ekranu.

@@ -71,38 +71,45 @@ class SkyPacing {
     return true;
   }
   sample(now,busy){
-    if(this.start===null || now-this.previous>1500){
-      this.start=this.previous=now;
-      this.frames=this.late=this.blocked=0;
+    if(this.start===null || now-this.previous>5000){
+      this.bad=0;this.start=this.previous=now;this.drawn=busy?null:now;
+      this.frames=this.blocked=0;this.gaps=[];
       this.stable=0;
       return;
     }
-    const gap=now-this.previous;
+
     this.previous=now;
     if(busy)this.blocked++;
-    else this.frames++;
-    if(gap>this.period*1.45)this.late++;
+    else {
+      this.frames++;
+      if(this.drawn!=null)this.gaps.push(now-this.drawn);
+      this.drawn=now;
+    }
     const elapsed=now-this.start;
     if(elapsed<2000)return;
     const fps=this.frames*1000/elapsed;
-    this.stats=this.frames?fps.toFixed(1)+' kl./s · '+Math.round(elapsed/this.frames)+' ms':'GPU zajęte';
+    const gaps=this.gaps.sort((a,b)=>a-b);
+    const p95=gaps[Math.ceil(gaps.length*.95)-1]||0;
+    const late=gaps.filter(ms=>ms>this.period*1.5+.5).length;
+    this.stats=this.frames?fps.toFixed(1)+' kl./s · '+Math.round(elapsed/this.frames)+' ms'+(p95?' · P95 '+Math.round(p95)+' ms':''):'GPU zajęte';
     const ratio=fps*this.period/1000;
     const misses=this.blocked/Math.max(1,this.frames+this.blocked);
-    const overloaded=ratio<.82 || misses>.18 || this.late>this.frames*.22;
+    const overloaded=ratio<.82 || misses>.18 || (late>=3 && late>gaps.length*.12);
     this.bad=overloaded?this.bad+1:0;
-    const smooth=ratio>.94 && misses<.05 && this.late<=2;
+    const smooth=ratio>.94 && misses<.05 && late<=1 && p95<=this.period*1.5+.5;
     this.stable=smooth?this.stable+1:0;
-    if(this.bad>=(this.desktop?2:1) && this.level>0){
+    if(this.bad>=(ratio<.6||misses>.4?1:2) && this.level>0){
       this.bad=0;
-      this.level--;
+      this.level--;this.next=now+this.period;this.drawn=null;
       this.hold=now+30000;
       this.stable=0;
     }else if(this.stable>=6 && now>=this.hold && this.level<this.ceiling){
-      this.level++;
+      this.level++;this.next=now+this.period;this.drawn=null;
       this.stable=0;
     }
+
     this.start=now;
-    this.frames=this.late=this.blocked=0;
+    this.frames=this.blocked=0;this.gaps=[];
   }
 }
 

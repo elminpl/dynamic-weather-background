@@ -1172,6 +1172,7 @@ function classic(card,rect,now){
   if(moving)card.flatSeconds=(card.flatSeconds||0)+Math.min(.1,(now-(card.prevFlat||now))/1000);
   card.prevFlat=now;
   r.draw(s,c,q,card.flatSeconds||0);
+  card.startFade?.();
   card.measure?.(now);
   card.$('status').textContent='Classic · Canvas 2D · '+s.condition+' · '+s.time;
   card.dirty=false;
@@ -1231,8 +1232,12 @@ function resume(card){
       // przy preserveDrawingBuffer=false zwróciłby pustą klatkę.
       old.style.setProperty('display','block','important');
       old.style.zIndex='2';
-      const fade=old.animate([{opacity:1},{opacity:0}],{duration:350,easing:'ease-out'});
+      const fade=old.animate([{opacity:1},{opacity:0}],{duration:480,easing:'ease-in-out'});
+      // Czekamy na pierwszą klatkę nowego silnika, także po kompilacji GLSL.
+      fade.pause();
+      card.startFade=()=>{card.startFade=null;fade.play()};
       card.endFade=()=>{
+        card.startFade=null;
         fade.onfinish=fade.oncancel=null;
         fade.cancel();
         old.style.removeProperty('display');old.style.removeProperty('z-index');
@@ -1311,7 +1316,7 @@ function capture(view){
 // Przechwyć wygląd przed odłączeniem przez HA. Nie blokuj obsługi kliknięcia.
 window.addEventListener('click',e=>{
   if(e.button||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
-  const tab=e.composedPath().find(n=>n.matches?.('ha-tab-group-tab[data-path],ha-tab[data-path]'));
+  const tab=e.composedPath().find(n=>n.matches?.('ha-tab-group-tab,ha-tab,ha-tab-group [role=tab]'));
   if(!tab||tab.dataset.path===route().split('/')[2])return;
   const h=document.querySelector('home-assistant')?.hass;
   if(!h||(!route().startsWith('/weather-lab/')&&!prefs(h).paths?.includes(route())))return;

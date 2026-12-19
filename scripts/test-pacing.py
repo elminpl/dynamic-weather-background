@@ -18,6 +18,15 @@ with sync_playwright() as pw:
         for(let i=0;i<hz*10;i++)if(p.due(i*1000/hz))count++;
         check(count===150,'dryf '+hz+' '+count);
       }
+      const jitter=new SkyPacing('auto',false);
+      jitter.sample(0,false);
+      for(let i=1;i<=60;i++)jitter.sample(i*34,i%7===0);
+      check(jitter.stats.includes('P95 68 ms')&&jitter.level===3,'pojedyncze okno');
+      for(let i=61;i<=120;i++)jitter.sample(i*34,i%7===0);
+      check(jitter.level===2,'regularne przerwy GPU');
+      const slow=new SkyPacing('auto',false);
+      slow.sample(0,false);slow.sample(2100,false);
+      check(slow.level===2,'bardzo wolne GPU');
       const desktop=new SkyPacing('auto',false);
       const canvas=document.createElement('canvas');
       const target={canvas,quality:'high'};
