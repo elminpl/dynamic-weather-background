@@ -83,4 +83,14 @@ with sync_playwright() as pw:
             .getAnimations().some(a=>a.currentTime>170&&a.currentTime<800)""",timeout=2000)
         assert page.locator('body > [inert]').count()==1
     page.wait_for_function("!document.querySelector('body > [inert]')",timeout=2500)
+    panel=page.locator('#dwb-transition-log')
+    panel.locator('summary').click()
+    page.wait_for_function("document.querySelector('#dwb-transition-log textarea').value.includes('#10 finish')",timeout=3000)
+    log=panel.locator('textarea').input_value()
+    assert 'layout replaced' in log and 'sample' in log and '#10 finish' in log, log
+    assert 'snapshot=true' in log and 'cancel' in log and 'timeout' not in log
+    panel.locator('button').last.click()
+    assert panel.locator('textarea').input_value()==''
+    page.evaluate("history.pushState(null,'','/other/a');dispatchEvent(new PopStateEvent('popstate'))")
+    assert panel.count()==0
     browser.close()

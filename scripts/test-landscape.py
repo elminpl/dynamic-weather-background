@@ -1,0 +1,37 @@
+"""Porównanie dolnej części kadru obu silników z włączonym i wyłączonym terenem."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+base=Path(__file__).resolve().parents[1]/'experimental'
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+    page=browser.new_page(viewport={'width':600,'height':360})
+    page.set_content('<style>body{margin:0}canvas{display:block}</style><canvas width="600" height="360"></canvas>')
+    page.evaluate("""async ([ui,sky])=>{
+      const load=s=>import(URL.createObjectURL(new Blob([s],{type:'text/javascript'})));
+      const {classicHills}=await load(ui+'\\nexport {classicHills}');
+      const {SkyRenderer,buildSkyTarget}=await load(sky);
+      const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+      ctx.fillStyle='#aacde4';ctx.fillRect(0,0,600,360);
+      classicHills(ctx,600,360,{time:'day'});
+      if(new Set(ctx.getImageData(0,280,600,80).data).size<30)throw Error('Classic');
+      const c=document.createElement('canvas'),r=new SkyRenderer(c,{webgl2:true});
+      r.setQuality('high');r.resize(600,360);
+      const s=buildSkyTarget({t:Date.UTC(2026,5,21,12),lat:0,lon:0,hfov:1.8,physical:true,cond:'sunny'});
+      function draw(scenery){
+        r.draw(s,{time:0,wind:[0,0],flash:0,flashAz:0,bolt:0,boltSeed:0,
+          hfov:1.8,hMin:-.145,hMax:.94,front:-.1,par:[0,0],scenery,snap:true});
+        ctx.drawImage(c,0,0,600,360);
+        return ctx.getImageData(0,300,600,60).data;
+      }
+      const hill=ctx.getImageData(0,260,600,100);
+      const off=draw(0),on=draw(1);
+      if(r.failed||r.gl.getError()||on.filter((x,i)=>x!==off[i]).length<5000)throw Error('Physical '+[r.failed,c.width,c.height,on.filter((x,i)=>x!==off[i]).length]);
+      ctx.putImageData(hill,0,150);
+      r.dispose();
+    }""",[(base/f).read_text() for f in ['ha-lab-ui.js','ha-cielo-lab.js']])
+    print("Classic i Physical Sky OK")
+    import sys
+    if len(sys.argv)>1:
+        page.screenshot(path=sys.argv[1],clip={'x':0,'y':150,'width':600,'height':210})
+    browser.close()

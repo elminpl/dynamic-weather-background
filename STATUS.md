@@ -139,3 +139,7 @@ Odczyt konfiguracji Weather Lab z HA potwierdził dwa widoki sections. Przywróc
 ## Kolejne zmiany zakładek
 
 W Chromium test z opóźnioną wymianą układu po zmianie indeksu przerywał się na drugim przejściu w wersji c552b48. Po zmianie animacja wejścia zachowuje czas startu po wymianie układu. Navigation API uzupełnia brakujące powiadomienia HA. Przeszło sześć przełączeń i cztery szybkie powroty w testowym układzie, a także navigation, editor, sync i kontrola buildu. Brak podglądu lokalnej sesji HA. Powrót przez ha-lab-ui.js z c552b48.
+
+## Diagnostyka przejść i krajobraz
+
+Po zgłoszeniu, że w HA przesuwa się tylko pierwsza zakładka, dodano niezależny panel z lokalną historią przejść. Instrukcja w docs/TESTING.md. Przyczyna w sesji użytkownika pozostaje do ustalenia. W Classic geometria wzgórz korzysta z pamięci podręcznej, w Physical Sky zmieniono wysokości grzbietów i korony drzew. Obejrzano próbkę dzienną w Chromium. Przeszły tab-swap (w tym odczyt, czyszczenie i zakres dziennika), navigation, editor, sync, sky, camera, landscape i kontrola buildu. WebGL testowano programowo. Powrót przez oba moduły z 41eb75a.

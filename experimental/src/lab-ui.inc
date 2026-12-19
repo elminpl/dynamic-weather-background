@@ -13,23 +13,47 @@ function classicLight(ctx,w,h,s){
   ctx.beginPath();ctx.arc(x,y,r*(night?.021:.033),0,Math.PI*2);ctx.fill();
   ctx.globalAlpha=1;
 }
+// Geometria jest stała dla danego rozmiaru. Zmienia się tylko oświetlenie.
+let hillCache;
+function hillPaths(w,h){
+  if(hillCache?.w===w&&hillCache.h===h)return hillCache.paths;
+  const paths=[];
+  const hash=i=>((Math.imul(i^(i>>>13),1597334677)>>>0)/4294967296);
+  function noise(x,seed){
+    const i=Math.floor(x),f=x-i,t=f*f*(3-2*f);
+    const value=n=>hash(Math.imul(n+seed,7919)^Math.imul(n+seed,n+seed));
+    return value(i)*(1-t)+value(i+1)*t-.5;
+  }
+  for(let j=0;j<4;j++){
+    const path=new Path2D(),seed=123+j*83;
+    path.moveTo(0,h);
+    const steps=Math.min(1800,Math.ceil(w));
+    for(let i=0;i<=steps;i++){
+      const x=i/steps*w/h;
+      let y=[.843,.881,.921,.975][j];
+      for(let k=0;k<6;k++)y+=noise(x*(1.9+j*.45)*2**k,seed+k*31)*(.094-.012*j)*.49**k;
+      if(j===2)y-=Math.max(0,.45+noise(x*7,seed+15))*(.011+.014*noise(x*183,seed+22));
+      path.lineTo(x*h,y*h);
+    }
+    path.lineTo(w,h);path.closePath();paths.push(path);
+  }
+  hillCache={w,h,paths};
+  return paths;
+}
 function classicHills(ctx,w,h,s){
   const dark=s.time==='night'||s.storm;
+  const low=['dawn','dusk'].includes(s.time);
+  const colors=dark?['#394357','#2c3747','#182633','#101c23']:
+    low?['#a98e89','#776974','#475259','#303f40']:['#889ba3','#667f85','#405d59','#354d36'];
   ctx.save();
-  for(let j=0;j<4;j++){
-    ctx.beginPath();ctx.moveTo(0,h);
-    for(let i=0;i<=256;i++){
-      const a=i/256*(6+j*2)+j*17;
-      const ridge=.046*Math.sin(a)+.019*Math.sin(a*2.7)+.008*Math.cos(a*7)+.004*Math.sin(a*29);
-      ctx.lineTo(i*w/256,h*(.808+j*.046+ridge));
-    }
-    ctx.lineTo(w,h);ctx.closePath();
-    ctx.fillStyle=(dark?['#273751','#192c42','#102335','#091827']:['#728da4','#4d7082','#295362','#173d47'])[j];
-    ctx.globalAlpha=.48+j*.16;ctx.fill();
-  }
+  hillPaths(w,h).forEach((path,j)=>{
+    const shade=ctx.createLinearGradient(0,h*(.78+j*.045),0,h);
+    shade.addColorStop(0,colors[j]);
+    shade.addColorStop(1,j===3?(dark?'#09111a':'#202f27'):colors[j+1]);
+    ctx.fillStyle=shade;ctx.globalAlpha=[.43,.64,.86,1][j];ctx.fill(path);
+  });
   ctx.restore();
 }
-
 const profileKey='dwb_weather_lab_v1';
 const keyFor=h=>'dwb.lab.v1.'+h.user.id;
 let session;
@@ -378,6 +402,10 @@ function diagnostics(card){
 }
 
 function connect(card){
+  if(route().startsWith('/weather-lab/')){
+    tracePanel();
+    traceTab('connect '+route().split('/')[2]+' index='+card.view?.index+' engine='+(card.config.engine||'physical'));
+  }
   syncProfile(card._hass);
   card.stopTest?.();
   const c=effective(card._hass,card.config);
@@ -454,6 +482,7 @@ function discard(){
 const sharedKeys=['renderer','canvas','flat','t','wind','flatSeconds','prevFlat',
   'current','camera','strike','mode','pacing','cameraTime'];
 function park(card){
+  traceTab('park index='+card.view?.index+' engine='+card.$('engine')?.value);
   if(!card.portal||!card.labKey||(!card.renderer&&!card.flat))return;
   discard();
   card.endFade?.();
@@ -563,11 +592,51 @@ window.addEventListener('touchend',e=>{
   const next=cfg.tabs[cfg.index+(dx<0?1:-1)];
   if(!next||next.path==='..'||next.path==='.'||!next.path||/[/?#]/.test(next.path))return;
   const dest='/'+g.path.split('/')[1]+'/'+next.path;
+  traceTab('swipe');
   capture(g.view);
   history.pushState(null,'',dest);
   window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));
 },touchOptions);
 
+// Poza hui-view, żeby wynik przetrwał wymianę karty i układu.
+let traceBox,traceOutput;
+const traceLines=[];
+function traceTab(message){
+  if(!route().startsWith('/weather-lab/'))return;
+  traceLines.push(Math.round(performance.now())+' '+message);
+  if(traceLines.length>120)traceLines.shift();
+  if(traceBox?.open)showTrace();
+}
+function showTrace(){
+  traceOutput.value=traceLines.join('\n');
+  traceOutput.scrollTop=traceOutput.scrollHeight;
+}
+function tracePanel(){
+  if(!route().startsWith('/weather-lab/')){
+    traceBox?.remove();traceBox=null;traceOutput=null;traceLines.length=0;return;
+  }
+  if(traceBox||!document.body)return;
+  const en=english(document.querySelector('home-assistant')?.hass||{language:navigator.language});
+  traceBox=document.createElement('details');
+  traceBox.id='dwb-transition-log';
+  traceBox.dataset.noSwipe='';
+  traceBox.style.cssText='position:fixed;top:calc(64px + env(safe-area-inset-top));right:10px;z-index:90;background:#122137ed;color:white;border-radius:10px;padding:8px 12px;font:14px/1.5 sans-serif;max-width:calc(100vw - 48px)';
+  traceBox.innerHTML=`<summary style="cursor:pointer">${en?'Tab diagnostics':'Diagnostyka przejść'}</summary>
+    <textarea readonly aria-label="Weather Lab log" style="display:block;width:min(510px,78vw);height:32vh;font:12px/1.5 monospace"></textarea>
+    <button>${en?'Copy':'Kopiuj'}</button> <button>${en?'Clear':'Wyczyść'}</button> <span role="status"></span>`;
+  traceOutput=traceBox.querySelector('textarea');
+  const [copy,clear]=traceBox.querySelectorAll('button'),status=traceBox.querySelector('span');
+  traceBox.ontoggle=()=>{if(traceBox?.open)showTrace()};
+  copy.onclick=async()=>{
+    showTrace();
+    try{await navigator.clipboard.writeText(traceOutput.value);status.textContent=en?'Copied':'Skopiowano'}
+    catch{traceOutput?.select();status.textContent=en?'Copy selection':'Skopiuj zaznaczenie'}
+  };
+  clear.onclick=()=>{traceLines.length=0;status.textContent='';showTrace()};
+  document.body.append(traceBox);
+  traceTab('Weather Lab · ms · '+route().split('/')[2]);
+}
+tracePanel();
 let previous=route(),transitionId=0,arrival=[];
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function capture(view){
@@ -586,35 +655,44 @@ window.addEventListener('click',e=>{
   if(!tab||tab.dataset.path===route().split('/')[2])return;
   const h=document.querySelector('home-assistant')?.hass;
   if(!h||(!route().startsWith('/weather-lab/')&&!prefs(h).paths?.includes(route())))return;
+  traceTab('click '+tab.localName);
   capture(activeTabView());
 },true);
-function transition(){
+function transition(event){
+  tracePanel();
+  traceTab(event?.type||'history');
   const from=previous,to=route();
   if(to===from)return;
   previous=to;gesture=null;
   const id=++transitionId;
+  const log=msg=>traceTab('#'+id+' '+msg);
+  if(from.startsWith('/weather-lab/'))log(from.split('/')[2]+' → '+to.split('/')[2]);
   for(const a of arrival)a.cancel();
   arrival=[];
   if(from.split('/')[1]!==to.split('/')[1]){clearOutgoingTab();discard();return}
   const h=document.querySelector('home-assistant')?.hass;
   if(!h||reduceMotion()||(!to.startsWith('/weather-lab/')&&!prefs(h).paths?.includes(to))){
+    log(!h?'no hass':'reduced motion / scope');
     clearOutgoingTab();return;
   }
   const old=outgoingTab?.path===from?outgoingTab:null;
+  log('snapshot='+!!old);
   if(old)old.layer.style.visibility='visible';
   const start=performance.now();
-  let started;
+  let started,waiting;
   function enter(){
     if(id!==transitionId)return;
-    if(performance.now()-start>1600){clearOutgoingTab();return}
+    if(performance.now()-start>1600){log('timeout');clearOutgoingTab();return}
     const view=activeTabView(),cfg=navConfig(view);
     const layout=view&&(tabLayouts(view)[0]||view.querySelector(tabTypes.join(',')));
     const actual=view?.lovelace?.config?.views?.[view.index];
     if(!cfg||!layout||layout.hidden||view.hidden||(actual&&String(actual.path??view.index)!==to.split('/')[2])){
+      const reason='wait view='+view?.index+' cfg='+!!cfg+' layout='+layout?.localName+' hidden='+!!(view?.hidden||layout?.hidden);
+      if(reason!==waiting)log(waiting=reason);
       requestAnimationFrame(enter);return;
     }
     const before=cfg.tabs.findIndex(tab=>tab.path===from.split('/')[2]);
-    if(before<0||cfg.mode==='off'){clearOutgoingTab();return}
+    if(before<0||cfg.mode==='off'){log('skip '+cfg.mode+' from='+before);clearOutgoingTab();return}
     // Jak w Classic, ruch i krycie mają osobne zegary.
     const distance=(before<cfg.index?1:-1)*Math.max(1,Math.round(view.getBoundingClientRect().width));
     function move(node,exit){
@@ -629,7 +707,12 @@ function transition(){
       return animations;
     }
     const surface=getComputedStyle(layout).display==='contents'?view:layout;
+    log('start '+cfg.mode+' '+surface.localName+' index='+view.index+' dx='+distance);
     arrival=move(surface,false);
+    const lastIn=arrival.at(-1);
+    lastIn.onfinish=()=>log('finish connected='+surface.isConnected);
+    lastIn.oncancel=()=>log('cancel');
+    let sampled=false;
     // HA może wymienić układ po aktualizacji indeksu. Kontynuuj od tej
     // samej klatki, bez ponownego uruchamiania animacji wyjścia.
     const first=started===undefined;
@@ -637,7 +720,13 @@ function transition(){
     if(!first)for(const a of arrival)a.startTime=started;
     function follow(){
       if(id!==transitionId||document.timeline.currentTime-started>=1300)return;
+      if(!sampled&&document.timeline.currentTime-started>=380&&traceBox){
+        sampled=true;
+        const css=getComputedStyle(surface),rect=surface.getBoundingClientRect();
+        log('sample '+lastIn.playState+' x='+css.translate+' opacity='+css.opacity+' size='+Math.round(rect.width)+'x'+Math.round(rect.height)+' visible='+css.visibility);
+      }
       if(!layout.isConnected||layout.hidden||view.hidden){
+        log('layout replaced');
         for(const a of arrival)a.cancel();
         enter();
         return;

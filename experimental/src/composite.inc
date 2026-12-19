@@ -334,14 +334,17 @@ vec3 shafts(vec2 uv, vec3 rd, float jit, float cover, float hh) {
 // Terrain silhouettes (uScenery: 0 = none, 1 = mountains, 2 = hills)
 
 float crest0(vec2 x) {
+  if(uPhysical>.5 && uScenery<1.5) return .012+.145*(terrain(x*1.05+3.,.22)-.48);
   if (uScenery < 1.5) return 0.035 + 0.2 * (terrain(x * 1.3 + 3.0, 0.7) - 0.45);
   return 0.012 + 0.06 * (terrain(x * 1.1 + 3.0, 0.0) - 0.5);
 }
 float crest1(vec2 x) {
+  if(uPhysical>.5 && uScenery<1.5) return -.025+.116*(terrain(x*1.52+11.,.12)-.5);
   if (uScenery < 1.5) return -0.005 + 0.13 * (terrain(x * 2.2 + 11.0, 0.5) - 0.45);
   return -0.012 + 0.05 * (terrain(x * 1.7 + 11.0, 0.0) - 0.5);
 }
 float crest2(vec2 x) {
+  if(uPhysical>.5 && uScenery<1.5) return -.062+.096*(terrain(x*2.35+23.,.06)-.49);
   if (uScenery < 1.5) return -0.045 + 0.075 * (terrain(x * 3.6 + 23.0, 0.25) - 0.45);
   return -0.04 + 0.04 * (terrain(x * 2.6 + 23.0, 0.0) - 0.5);
 }
@@ -543,7 +546,9 @@ float treeline(float az,vec2 land,float pxh){
   float seed=hash11(mod(floor(cell),768.0));
   float crown=1.0-abs(2.0*fract(cell)-1.0);
   float grove=smoothstep(.32,.68,noise3(vec3(land*5.0,8.0)));
-  return grove*(.004+.022*seed)*(.24+.76*crown)*(1.0-smoothstep(.004,.012,pxh));
+  float canopy=noise3(vec3(land*42.,4.));
+  float rounded=sqrt(max(0.,crown*(2.-crown)));
+  return grove*(.004+.012*seed+.008*canopy)*(.42+.58*mix(rounded,crown,smoothstep(.35,.8,seed)))*(1.0-smoothstep(.004,.012,pxh));
 }
 
 void main() {
@@ -655,7 +660,7 @@ void main() {
     if(uPhysical>0.5 && hh<cf+pxh){
       vec2 ground=worldXZ(rd.xz)/max(.025,-hh);
       float grass=noise3(vec3(ground*2.0,3.0))+.38*noise3(vec3(ground*11.0,9.0));
-      g*=mix(vec3(.48,.78,.28)*(.55+grass*.7),vec3(1.2),uSnow);
+      g*=mix(vec3(.65,.82,.46)*(.58+grass*.53),vec3(1.2),uSnow);
     }
     g *= 0.8 + 0.2 * smoothstep(uHMin, cf, hh);
     vec2 ga = safeNorm2(rd.xz);

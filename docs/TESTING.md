@@ -88,3 +88,10 @@ Uruchom `python3 scripts/test-navigation.py`. Test Chromium używa syntetycznych
 - `python3 scripts/test-tab-swap.py` klika zakładki w Chromium, usuwa poprzedni hui-view i po 80 ms montuje nowy lub poprzednio używany widok. Sprawdza przesunięcie i krycie obu warstw w 0, 400, 800 i 1250 ms oraz sprzątanie kopii.
 - `python3 scripts/test-diagnostics.py` wykonuje pomiary deszczu w emulowanych oknach 360×780 (P30), 390×844 (Auto) i 1920×1080 (lite i Classic). Włączenie animacji programowego WebGL jest wymuszone wyłącznie w teście. To sprawdzenie instrumentacji, nie porównanie wydajności urządzeń.
 - Na każdym fizycznym urządzeniu uruchom pomiar dla pogodnej nocy, deszczu i burzy. Zachowaj silnik, jakość, rozmiar bufora, FPS, P95 i liczbę opóźnień. Dla Auto powtórz po stabilizacji jakości. Ocenę przejść wykonaj oddzielnie przy kliknięciu i swipe, również z ograniczeniem ruchu.
+
+### Raport przejść na urządzeniu
+W Weather Lab rozwiń „Diagnostyka przejść” (Tab diagnostics) w prawym górnym rogu i wybierz „Wyczyść”. Bez odświeżania przejdź z Cielo WebGL do Klasycznego i z powrotem trzy razy. Za pierwszym razem odczekaj dwie sekundy po każdym kliknięciu, potem spróbuj szybkiego powrotu i swipe. Użyj „Kopiuj”. W razie braku dostępu do schowka skopiuj zaznaczony tekst ręcznie.
+
+Czas w ms liczony jest od uruchomienia strony. Numer po # łączy wpisy danego przejścia. Porównaj click lub swipe, zdarzenia historii, snapshot (kopia treści), park i connect (cykl karty), wait (oczekiwanie na zgodny widok), start, sample (rzeczywisty styl i rozmiar elementu), layout replaced, cancel, finish oraz timeout. Anulowanie przy szybkiej zmianie jest oczekiwane. Samo finish nie gwarantuje widoczności na ekranie. Ostatnie 120 wpisów zostaje w pamięci strony do wyjścia z laboratorium lub przeładowania. Raport nie jest wysyłany automatycznie.
+
+Test python3 scripts/test-landscape.py sprawdza zróżnicowanie kolorów Classic i różnicę między kadrami Physical Sky z terenem i bez niego. Opcjonalny argument to ścieżka PNG do porównania obu pasm krajobrazu.
