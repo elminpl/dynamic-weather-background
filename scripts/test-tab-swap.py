@@ -26,18 +26,35 @@ with sync_playwright() as pw:
         return view;
       });
       ha.append(views[0]);
+      let turn=0;
       ha.addEventListener('click',e=>{
         const path=e.target.dataset.path;
         history.pushState(null,'','/weather-lab/'+path);
-        window.dispatchEvent(new CustomEvent('location-changed'));
+        turn++;
+        if(turn!==3)window.dispatchEvent(new CustomEvent('location-changed'));
+        if(turn===2){
+          // HA zmienia indeks przed wymianą układu w tym samym hui-view.
+          const view=ha.lastElementChild;
+          view.index=0;
+          setTimeout(()=>{
+            view.replaceChildren(views[0].firstElementChild.cloneNode(true));
+            view.dataset.ready='yes';
+            views[0]=view;
+            views[1]=Object.assign(view.cloneNode(true),{index:1,lovelace,hass:ha.hass});
+            views[1].firstElementChild.textContent='Zakładka B';
+          },100);
+          return;
+        }
         ha.lastElementChild.remove();
         setTimeout(()=>ha.append(views[path==='b'?1:0]),80);
       });
       await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
     }""",(base/'ha-lab-ui.js').read_text())
-    for path in ['b','a']:
+    for turn,path in enumerate(['b','a']*3,1):
         page.click(f'[data-path="{path}"]')
-        page.wait_for_function("document.querySelector('hui-view')?.firstElementChild.getAnimations().length")
+        if turn==2:
+            page.wait_for_selector('hui-view[data-ready]')
+        page.wait_for_function("document.querySelector('hui-view')?.firstElementChild.getAnimations().length",timeout=2200)
         report=page.evaluate("""direction=>{
           const node=document.querySelector('hui-view').firstElementChild;
           const old=document.querySelector('body > [inert]');
@@ -59,4 +76,11 @@ with sync_playwright() as pw:
         print(path,report)
         assert all(x[0]<y[0] and x[1]>y[1] for x,y in zip(report,report[1:]))
         page.wait_for_function("!document.querySelector('body > [inert]')")
+    # Powroty przed końcem poprzedniej animacji, bez finish().
+    for path in ['b','a','b','a']:
+        page.click(f'[data-path="{path}"]')
+        page.wait_for_function("""()=>document.querySelector('hui-view')?.firstElementChild
+            .getAnimations().some(a=>a.currentTime>170&&a.currentTime<800)""",timeout=2000)
+        assert page.locator('body > [inert]').count()==1
+    page.wait_for_function("!document.querySelector('body > [inert]')",timeout=2500)
     browser.close()

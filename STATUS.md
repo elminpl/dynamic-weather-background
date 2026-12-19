@@ -135,3 +135,7 @@ W tle pełnoekranowym płótna były ułożone pionowo. Teraz nakładają się, 
 ## Przejście jak w Classic
 
 Odczyt konfiguracji Weather Lab z HA potwierdził dwa widoki sections. Przywrócono pełną szerokość ruchu w 800 ms i niezależną zmianę krycia w 1300 ms. Test tab-swap w Chromium sprawdził oba kierunki i cztery punkty czasu. Test navigation potwierdził zachowanie kontekstu. Bezpośredni podgląd HA z chmury zatrzymał błąd połączenia ERR_TUNNEL_CONNECTION_FAILED. Zrzuty HA są wyłączone. Wycofanie przez moduł ha-lab-ui.js z aee4f11.
+
+## Kolejne zmiany zakładek
+
+W Chromium test z opóźnioną wymianą układu po zmianie indeksu przerywał się na drugim przejściu w wersji c552b48. Po zmianie animacja wejścia zachowuje czas startu po wymianie układu. Navigation API uzupełnia brakujące powiadomienia HA. Przeszło sześć przełączeń i cztery szybkie powroty w testowym układzie, a także navigation, editor, sync i kontrola buildu. Brak podglądu lokalnej sesji HA. Powrót przez ha-lab-ui.js z c552b48.

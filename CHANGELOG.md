@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Weather Lab. Trwające przesunięcie przechodzi na nowy układ po opóźnionej wymianie zawartości zakładki.
 - Weather Lab. Przywrócono ruch o szerokość widoku przez 800 ms i liniowe przenikanie przez 1300 ms z Classic.
 - Weather Lab. Auto uwzględnia P95 i pominięcia GPU. Classic i WebGL przenikają się po pierwszej klatce. Światła w dolinach są drobniejsze i mniej jednolite.
 Weather Lab mierzy płynność sceny w Classic i WebGL. Przejście między zakładkami obejmuje znikającą treść i widok docelowy.

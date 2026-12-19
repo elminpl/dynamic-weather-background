@@ -603,13 +603,14 @@ function transition(){
   const old=outgoingTab?.path===from?outgoingTab:null;
   if(old)old.layer.style.visibility='visible';
   const start=performance.now();
+  let started;
   function enter(){
     if(id!==transitionId)return;
     if(performance.now()-start>1600){clearOutgoingTab();return}
     const view=activeTabView(),cfg=navConfig(view);
     const layout=view&&(tabLayouts(view)[0]||view.querySelector(tabTypes.join(',')));
     const actual=view?.lovelace?.config?.views?.[view.index];
-    if(!cfg||!layout||(actual&&String(actual.path??view.index)!==to.split('/')[2])){
+    if(!cfg||!layout||layout.hidden||view.hidden||(actual&&String(actual.path??view.index)!==to.split('/')[2])){
       requestAnimationFrame(enter);return;
     }
     const before=cfg.tabs.findIndex(tab=>tab.path===from.split('/')[2]);
@@ -629,7 +630,22 @@ function transition(){
     }
     const surface=getComputedStyle(layout).display==='contents'?view:layout;
     arrival=move(surface,false);
-    if(old&&old===outgoingTab){
+    // HA może wymienić układ po aktualizacji indeksu. Kontynuuj od tej
+    // samej klatki, bez ponownego uruchamiania animacji wyjścia.
+    const first=started===undefined;
+    started??=document.timeline.currentTime;
+    if(!first)for(const a of arrival)a.startTime=started;
+    function follow(){
+      if(id!==transitionId||document.timeline.currentTime-started>=1300)return;
+      if(!layout.isConnected||layout.hidden||view.hidden){
+        for(const a of arrival)a.cancel();
+        enter();
+        return;
+      }
+      requestAnimationFrame(follow);
+    }
+    requestAnimationFrame(follow);
+    if(first&&old&&old===outgoingTab){
       clearTimeout(old.timer);
       const finish=()=>{if(old===outgoingTab)clearOutgoingTab()};
       old.timer=setTimeout(finish,1450);
@@ -639,6 +655,8 @@ function transition(){
   }
   requestAnimationFrame(enter);
 }
+// Zmiana historii może nastąpić bez zdarzenia HA. transition pomija duplikaty.
+window.navigation?.addEventListener('currententrychange',()=>queueMicrotask(transition));
 window.addEventListener('location-changed',transition);
 window.addEventListener('popstate',transition);
 Object.assign(LabEditor,{connect,classic,effective,park,resume});
