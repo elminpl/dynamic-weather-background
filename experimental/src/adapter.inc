@@ -81,7 +81,11 @@ class DwbCieloLab extends HTMLElement {
  if(!existing)root.append(this.canvas,this.overlay);
  if(lab){
    this.portal.dataset.dwbPersistent='';
-   if(!existing)v.parentNode.prepend(this.portal);
+   if(!existing){
+     const container=v.parentElement;
+     const owner=container?.localName==='hui-view-container'?container.parentNode:v.parentNode;
+     owner.prepend(this.portal);
+   }
    this.releaseLayerView=customElements.get('dwb-lab-editor')?.layerStack(this.portal,v);
  }else (v.shadowRoot||v).prepend(this.portal);
  this.shadowRoot.querySelector('ha-card').style.minHeight='0';

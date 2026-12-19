@@ -1323,7 +1323,29 @@ function layerStyles(){
     }
   };
 }
+// Tło i kontener HA mogą być tworzone ponownie niezależnie od hui-view.
+function styleViewContainer(portal,container){
+  if(container?.localName==='hui-view-container'){
+    portal.dwbContainers??=new WeakSet();
+    if(!portal.dwbContainers.has(container)){
+      portal.dwbContainers.add(container);
+      const base=portal.dwbStack;
+      if(getComputedStyle(container).position==='static')base.set(container,'position','relative');
+      base.set(container,'z-index','1');
+      base.set(container,'background-color','transparent');
+      base.set(container,'background-image','none');
+    }
+    portal.dwbBackgrounds??=new WeakSet();
+    for(const node of [...container.children].filter(n=>n.localName==='hui-view-background')){
+      if(portal.dwbBackgrounds.has(node))continue;
+      portal.dwbBackgrounds.add(node);
+      portal.dwbStack.set(node,'visibility','hidden');
+    }
+  }
+}
+let liveLayer;
 function layerStack(portal,view){
+  liveLayer=portal;
   if(!portal.dwbStack){
     const container=portal.parentNode?.host||portal.parentElement;
     const styles=layerStyles();
@@ -1331,6 +1353,15 @@ function layerStack(portal,view){
     portal.dwbStack=styles;
   }
   portal.style.zIndex='0';
+  styleViewContainer(portal,view.parentElement);
+  if(!portal.dwbObserver){
+    const owner=portal.parentNode;
+    portal.dwbObserver=new MutationObserver(records=>{
+      if(!records.some(r=>r.target===owner||r.target.localName==='hui-view-container'))return;
+      for(const node of owner.children)styleViewContainer(portal,node);
+    });
+    portal.dwbObserver.observe(owner,{childList:true,subtree:true});
+  }
   const styles=layerStyles();
   if(getComputedStyle(view).position==='static')styles.set(view,'position','relative');
   styles.set(view,'z-index','1');
@@ -1338,7 +1369,9 @@ function layerStack(portal,view){
 }
 function releasePortal(portal){
   if(parked?.portal===portal)return;
+  portal.dwbObserver?.disconnect();
   portal.dwbStack?.restore();
+  if(liveLayer===portal)liveLayer=null;
   portal.remove();
 }
 // Jedna sesja tła na użytkownika i dashboard. Bez drugiej pętli animacji.
@@ -1347,7 +1380,7 @@ function discard(){
   if(!parked)return;
   clearTimeout(parked.timeout);
   parked.holder?.remove();
-  if(parked.portal){parked.portal.dwbStack?.restore();parked.portal.remove();}
+  if(parked.portal){parked.portal.dwbObserver?.disconnect();parked.portal.dwbStack?.restore();if(liveLayer===parked.portal)liveLayer=null;parked.portal.remove();}
   parked.state.renderer?.dispose();
   parked=null;
 }
@@ -1525,6 +1558,29 @@ function visibleCard(layout){
     if(queue.length>500)break;
   }
 }
+// Bez odczytów GPU. Rejestrujemy każdą klatkę widoczności przez całe przejście.
+function observeCanvas(id){
+  if(!route().startsWith('/weather-lab/')||!liveLayer)return;
+  const portal=liveLayer,canvas=portal.shadowRoot.querySelector('canvas'),parent=canvas.parentNode;
+  const start=performance.now();
+  let frames=0,hidden=0,resizes=0,moved=0,previousSize,lastState,previous=start,maxGap=0;
+  function sample(now){
+    const rect=canvas.getBoundingClientRect(),size=canvas.width+'x'+canvas.height;
+    const visible=canvas.isConnected&&canvas.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&rect.width>0&&rect.height>0;
+    frames++;if(!visible)hidden++;
+    if(previousSize&&size!==previousSize)resizes++;
+    if(canvas.parentNode!==parent)moved++;
+    previousSize=size;maxGap=Math.max(maxGap,now-previous);previous=now;
+    const state=[visible,size,Math.round(rect.x),Math.round(rect.y)].join(' ');
+    if(state!==lastState){
+      traceTab('#'+id+' canvas '+state);
+      lastState=state;
+    }
+    if(id===transitionId&&route().startsWith('/weather-lab/')&&now-start<1400)requestAnimationFrame(sample);
+    else traceTab('#'+id+' canvas audit frames='+frames+' hidden='+hidden+' resizes='+resizes+' moved='+moved+' max-gap='+Math.round(maxGap)+'ms');
+  }
+  requestAnimationFrame(sample);
+}
 function observeTab(id){
   const scope=traceScope();
   if(!scope)return;
@@ -1613,6 +1669,7 @@ function transition(event){
   previous=to;gesture=null;
   const id=++transitionId;
   observeTab(id);
+  observeCanvas(id);
   const log=msg=>traceTab('#'+id+' '+msg);
   if(to.startsWith('/weather-lab/')&&from.startsWith('/weather-lab/'))log(from.split('/')[2]+' → '+to.split('/')[2]);
   for(const a of arrival)if(a.playState!=='finished')a.cancel();

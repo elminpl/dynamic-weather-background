@@ -106,3 +106,8 @@ Test python3 scripts/test-tab-pixels.py w Chromium odtwarza kolejność 1 → 2 
 
 ### Widoczność stałej warstwy WebGL
 Uruchom python3 scripts/test-layer-visibility.py. Test używa Chromium i programowego WebGL2. Odtwarza nieprzezroczyste tło aplikacji oraz hui-view-container z natywnym hui-view-background na poziomie -1. Sprawdza obraz Physical Sky, a następnie kontrolowane kolory klatek przez sześć przełączeń. Odczytuje piksele również w przerwie bez hui-view, sprawdza widoczność i klikanie kart oraz niezasłonięty nagłówek i panel boczny. Po wyjściu sprawdza usunięcie warstwy i cofnięcie zmian właściwości stylów. To test kompozycji obrazu w odtworzonej strukturze HA. Nie jest pomiarem fizycznego GPU ani bezpośrednim testem aplikacji użytkownika.
+
+### Całe przejście
+Test layer-visibility obserwuje każdą klatkę requestAnimationFrame przez 1,4 s na przejście. Dodatkowo rejestruje zmieniające się klatki kompozytora Chromium przez Page.startScreencast z everyNthFrame=1 i sprawdza ich piksele. W sześciu przejściach uwzględnia 100 ms ukrycia hui-view-container oraz jego odtworzenie podczas trzeciej zmiany. Sprawdza stan rodzica płótna, widoczność, kliknięcia kart i cofnięcie stylów natywnego tła po wyjściu.
+
+W Weather Lab wpis canvas pokazuje kolejno widoczność według CSS, rozmiar bufora oraz położenie x i y. canvas audit podsumowuje wszystkie próbki RAF w czasie przejścia. hidden liczy wykryte ukrycia, resizes zmiany rozmiaru bufora, moved zmiany rodzica płótna, a max-gap najdłuższy odstęp próbek. Zerowe liczniki nie potwierdzają braku zasłonięcia innym elementem ani prezentacji każdej klatki przez ekran. Diagnostyka przeglądarki nie odczytuje bufora GPU.

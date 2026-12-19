@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Weather Lab. Płótno poza kontenerem przebudowywanych widoków oraz diagnostyka widoczności przez całe przejście.
 - Weather Lab. Naprawiono zasłanianie stałego płótna przez natywne tło HA. Dodano test widoczności pikseli i przywracanie stylów warstw.
 - Weather Lab. Stała warstwa płótna poza hui-view, bez przenoszenia między zakładkami.
 - Weather Lab. Zachowanie bufora obrazu WebGL podczas przenoszenia płótna.

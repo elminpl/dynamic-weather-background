@@ -1,5 +1,6 @@
 """Widoczne piksele stałej warstwy pod kartami i nad tłem HA."""
 from io import BytesIO
+import base64
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -28,7 +29,8 @@ with sync_playwright() as pw:
         hui-sections-view{display:block;min-height:304px}
         ha-card{position:absolute;left:24px;top:80px;width:160px;height:80px;background:#ffff00}
       </style><header>HA</header><aside></aside><hui-view-container><hui-view-background></hui-view-background></hui-view-container>`;
-      const container=root.querySelector('hui-view-container');
+      let container=root.querySelector('hui-view-container');
+      const containers=[container];
       const hass=ha.hass={user:{id:'test'},language:'pl',config:{latitude:50,longitude:0,time_zone:'UTC'},
         states:{'weather.test':{state:'cloudy',attributes:{wind_speed:15}}}};
       const views=[{path:'a'},{path:'b'},{path:'c'}];
@@ -69,6 +71,26 @@ with sync_playwright() as pw:
           previousViews.push(view);view.remove();view=null;
           if(!originalPortal.isConnected||originalCanvas.parentNode!==originalParent)throw Error('odłączone tło');
         },
+        replaceContainer(){
+          const next=document.createElement('hui-view-container');
+          next.append(document.createElement('hui-view-background'));
+          container.replaceWith(next);container=next;containers.push(next);
+        },
+        loading(value){container.style.display=value?'none':''},
+        monitor(){
+          const start=performance.now(),parent=originalCanvas.parentNode;
+          window.frameAudit={frames:0,bad:[],done:false};
+          const step=()=>{
+            const a=window.frameAudit,r=originalCanvas.getBoundingClientRect();
+            const visible=originalCanvas.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+            a.frames++;
+            if(!visible||!r.width||!r.height||originalCanvas.parentNode!==parent)
+              a.bad.push({t:Math.round(performance.now()-start),visible,width:r.width,height:r.height});
+            if(performance.now()-start<1400)requestAnimationFrame(step);
+            else a.done=true;
+          };
+          step();
+        },
         clicks:()=>clicks,
         settle(){
           document.getAnimations().forEach(a=>a.finish());
@@ -78,7 +100,8 @@ with sync_playwright() as pw:
           history.pushState(null,'','/other/a');dispatchEvent(new PopStateEvent('popstate'));
           if(view){previousViews.push(view);view.remove();view=null}
           if(originalPortal.isConnected)throw Error('pozostawiona warstwa');
-          if(container.style.length)throw Error('pozostawiony styl kontenera '+container.getAttribute('style'));
+          if(containers.some(node=>node.style.length))throw Error('pozostawiony styl kontenera '+container.getAttribute('style'));
+          if(containers.some(node=>node.querySelector('hui-view-background').style.length))throw Error('pozostawiony styl tła');
           if(previousViews.some(v=>v.style.length))throw Error('pozostawiony styl widoku '+previousViews.map(v=>v.getAttribute('style')));
         }
       };
@@ -101,20 +124,40 @@ with sync_playwright() as pw:
     scene=Image.open(BytesIO(page.screenshot())).convert('RGB')
     sky=scene.crop((300,160,470,270))
     assert len(sky.getcolors(sky.width*sky.height))>20 and sum(sky.getpixel((50,50)))>90, 'brak sceny'
+    page.evaluate('layerTest.paint([.1,.4,.7])')
+    pixels([.1,.4,.7])
+    cdp=page.context.new_cdp_session(page)
+    frames=[]
+    def received(event):
+        image=Image.open(BytesIO(base64.b64decode(event['data']))).convert('RGB')
+        frames.append(image.getpixel((400,220)))
+        cdp.send('Page.screencastFrameAck',{'sessionId':event['sessionId']})
+    cdp.on('Page.screencastFrame',received)
+    cdp.send('Page.startScreencast',{'format':'png','everyNthFrame':1})
     for turn,i in enumerate([1,2,1,0,2,0]):
-        color=[.1,.4,.7] if turn%2==0 else [.7,.2,.1]
-        page.evaluate('c=>layerTest.paint(c)',color)
-        pixels(color)
-        page.evaluate('i=>layerTest.remove(i)',i)
-        pixels(color,card=False)
-        page.evaluate('i=>layerTest.mount(i)',i)
-        page.evaluate('c=>layerTest.paint(c)',color)
-        pixels(color,card=False)
-        page.evaluate('layerTest.settle()')
-        page.wait_for_function("!document.querySelector('body > [inert]')")
-        print(i, pixels(color))
+        page.evaluate('layerTest.monitor()')
+        page.evaluate('i=>{layerTest.remove(i)}',i)
+        if turn==2:
+            page.evaluate('layerTest.replaceContainer()')
+        page.evaluate('layerTest.loading(true)')
+        page.wait_for_timeout(100)
+        pixels([.1,.4,.7],card=False)
+        page.evaluate('i=>{layerTest.loading(false);layerTest.mount(i);layerTest.paint([.1,.4,.7])}',i)
+        page.wait_for_function('frameAudit.done',timeout=8000)
+        audit=page.evaluate('frameAudit')
+        assert audit['frames']>=10 and not audit['bad'],audit
+        print(i, 'RAF',audit['frames'],pixels([.1,.4,.7]))
         page.get_by_text('Karta',exact=True).click()
         assert page.evaluate('layerTest.clicks()')==turn+1, 'karta nie reaguje'
+    cdp.send('Page.stopScreencast')
+    assert len(frames)>=30,len(frames)
+    assert all(abs(r-26)<=1 and abs(g-102)<=1 and abs(b-179)<=1 for r,g,b in frames),set(frames)
+    print('Klatki kompozytora',len(frames))
+    page.locator('#dwb-transition-log summary').click()
+    page.wait_for_function("document.querySelector('#dwb-transition-log textarea').value.includes('canvas audit')",timeout=3000)
+    report=page.locator('#dwb-transition-log textarea').input_value()
+    audits=[line for line in report.splitlines() if 'canvas audit' in line]
+    assert len(audits)>=5 and all('hidden=0 resizes=0 moved=0' in line for line in audits),audits
     page.evaluate('layerTest.exit()')
     assert not errors,errors
     browser.close()
