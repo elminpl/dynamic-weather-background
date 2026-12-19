@@ -82,7 +82,10 @@ function syncProfile(h){
   })();
 }
 const hasType=(v,type)=>JSON.stringify(v).includes('"custom:'+type+'"');
-const route=()=>location.pathname.replace(/\/$/,'');
+const route=()=>{
+  const path=location.pathname.replace(/\/$/,'');
+  return path==='/weather-lab'?'/weather-lab/cielo':path;
+};
 function effective(h,config){
   const local=prefs(h);
   return local.paths?.includes(route())?{...config,...local.options}:config;
@@ -303,8 +306,80 @@ function updateRoute(){
     else card.hass=ha.hass;
   },1000);
 }
+// Jedna próbka dopiero po zleceniu rzeczywistej klatki renderera.
+function frameReport(gaps,target){
+  const sorted=[...gaps].sort((a,b)=>a-b);
+  const elapsed=gaps.reduce((a,b)=>a+b,0);
+  const p=q=>sorted[Math.ceil(q*sorted.length)-1];
+  return {fps:1000*gaps.length/elapsed,median:p(.5),p95:p(.95),max:p(1),
+    slow:gaps.filter(x=>x>1500/target).length,count:gaps.length};
+}
+function diagnostics(card){
+  if(card.measure)return;
+  const en=english(card._hass),t=(pl,us)=>en?us:pl;
+  const panel=document.createElement('details');
+  panel.style.cssText='width:100%;line-height:1.75';
+  panel.dataset.noSwipe='';
+  panel.innerHTML=`<summary style="cursor:pointer">${t('Diagnostyka wydajności','Performance diagnostics')}</summary>
+    <label>${t('Cel','Target')} <select id="benchTarget"><option value="15">P30 · 15 FPS</option>
+    <option value="30">${t('Telefon','Phone')} · 30 FPS</option>
+    <option value="60">${t('Komputer','Desktop')} · 60 FPS</option></select></label>
+    <button id="benchStart"></button>
+    <div style="font-size:.87em">${t('Bieżąca scena i jakość · 2 s rozgrzewki + 15 s pomiaru · cel nie zmienia jakości','Current scene and quality · 2 s warm-up + 15 s sampling · target does not change quality')}</div>
+    <div id="benchResult" role="status" style="white-space:pre-line"></div>`;
+  card.shadowRoot.querySelector('.controls').append(panel);
+  const target=card.$('benchTarget'),button=card.$('benchStart'),out=card.$('benchResult');
+  target.value=card.$('quality').value==='p30'?'15':matchMedia('(pointer:coarse)').matches?'30':'60';
+  let run,timer;
+  function stop(message){
+    clearTimeout(timer);
+    run=null;target.disabled=false;button.textContent=t('Uruchom test','Run test');
+    if(message)out.textContent=message;
+  }
+  stop();
+  card.stopTest=()=>{if(run)stop(t('Test przerwany','Test interrupted'))};
+  button.onclick=()=>{
+    if(run){card.stopTest();return}
+    const engine=card.$('engine').value;
+    if(engine==='off'||card.media.matches||!card.$('motion').checked||
+       (engine!=='classic'&&(!card.renderer||card.renderer.software||card.renderer.failed||card.renderer.lost))){
+      stop(t('Włącz animację i sprawdź akcelerację GPU lub wybierz Classic.','Enable animation and check GPU acceleration or choose Classic.'));return;
+    }
+    const now=performance.now();
+    run={start:now+2000,next:now+500,gaps:[],busy:0,levels:new Set(),target:+target.value};
+    target.disabled=true;button.textContent=t('Zatrzymaj','Stop');
+    out.textContent=t('Rozgrzewka…','Warming up…');
+    timer=setTimeout(()=>stop(t('Za mało klatek','Not enough frames')),24000);
+  };
+  card.shadowRoot.querySelector('.controls').addEventListener('change',e=>{
+    if(!panel.contains(e.target))card.stopTest();
+  });
+  card.measure=(now,busy=false)=>{
+    if(!run||now<run.start)return;
+    if(busy){run.busy++;return}
+    const flat=card.$('engine').value==='classic',r=flat?card.flat:card.renderer;
+    const label=(flat?'Classic':r.quality)+' '+r.canvas.width+'×'+r.canvas.height;
+    run.levels.add(label);
+    if(run.last!==undefined)run.gaps.push(now-run.last);
+    else run.first=now;
+    run.last=now;
+    const elapsed=now-run.first;
+    if(now<run.next&&elapsed<15000)return;
+    run.next=now+1000;
+    if(elapsed<15000){
+      out.textContent=label+' · '+Math.floor(elapsed/1000)+' / 15 s';return;
+    }
+    if(run.gaps.length<3){stop(t('Za mało klatek','Not enough frames'));return}
+    const a=frameReport(run.gaps,run.target);
+    stop([card.$('engine').value+' · '+card.$('cond').value+' · '+[...run.levels].join(' → '),
+      a.fps.toFixed(1)+' / '+run.target+' FPS · '+t('mediana','median')+' '+a.median.toFixed(1)+' ms · P95 '+a.p95.toFixed(1)+' ms · max '+Math.round(a.max)+' ms',
+      t('Opóźnione odstępy','Slow intervals')+' '+a.slow+'/'+a.count+' · '+t('pominięcia GPU','GPU skips')+' '+run.busy].join('\n'));
+  };
+}
+
 function connect(card){
   syncProfile(card._hass);
+  card.stopTest?.();
   const c=effective(card._hass,card.config);
   if(!card.$('engine').querySelector('[value=off]'))card.$('engine').add(new Option(english(card._hass)?'Cards only':'Tylko karty','off'));
   card.options=c;
@@ -333,6 +408,7 @@ function connect(card){
     card.surface=new ViewCardStyles(card.view);
     card.surface.apply({...DEFAULTS,card_background_transparency:55,glass_blur:6,...c});
   }
+  diagnostics(card);
   const controls=card.shadowRoot.querySelector('.controls');
   const glass=['glass','frosted'].includes(c.card_effect);
   controls.style.backdropFilter=glass?'blur('+glassBlur({...DEFAULTS,glass_blur:6,...c},matchMedia('(pointer:coarse)').matches)+'px)':'';
@@ -362,6 +438,7 @@ function classic(card,rect,now){
   if(moving)card.flatSeconds=(card.flatSeconds||0)+Math.min(.1,(now-(card.prevFlat||now))/1000);
   card.prevFlat=now;
   r.draw(s,c,q,card.flatSeconds||0);
+  card.measure?.(now);
   card.$('status').textContent='Classic · Canvas 2D · '+s.condition+' · '+s.time;
   card.dirty=false;
 }
@@ -481,37 +558,68 @@ window.addEventListener('touchend',e=>{
   const next=cfg.tabs[cfg.index+(dx<0?1:-1)];
   if(!next||next.path==='..'||next.path==='.'||!next.path||/[/?#]/.test(next.path))return;
   const dest='/'+g.path.split('/')[1]+'/'+next.path;
+  capture(g.view);
   history.pushState(null,'',dest);
   window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));
 },touchOptions);
 
-let previous=route(),transitionId=0;
+let previous=route(),transitionId=0,arrival;
+const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function capture(view){
+  const cfg=navConfig(view);
+  if(!cfg||cfg.mode==='off'||reduceMotion())return;
+  captureOutgoingTab(view);
+  if(outgoingTab){
+    outgoingTab.path=route();
+    outgoingTab.bridge.remove();
+  }
+}
+// Przechwyć wygląd przed odłączeniem przez HA. Nie blokuj obsługi kliknięcia.
+window.addEventListener('click',e=>{
+  if(e.button||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+  const tab=e.composedPath().find(n=>n.matches?.('ha-tab-group-tab[data-path],ha-tab[data-path]'));
+  if(!tab||tab.dataset.path===route().split('/')[2])return;
+  const h=document.querySelector('home-assistant')?.hass;
+  if(!h||(!route().startsWith('/weather-lab/')&&!prefs(h).paths?.includes(route())))return;
+  capture(activeTabView());
+},true);
 function transition(){
   const from=previous,to=route();
   if(to===from)return;
   previous=to;gesture=null;
   const id=++transitionId;
-  if(from.split('/')[1]!==to.split('/')[1]){discard();return}
+  arrival?.cancel();
+  if(from.split('/')[1]!==to.split('/')[1]){clearOutgoingTab();discard();return}
   const h=document.querySelector('home-assistant')?.hass;
-  if(!h||(!to.startsWith('/weather-lab/')&&!prefs(h).paths?.includes(to)))return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(!h||reduceMotion()||(!to.startsWith('/weather-lab/')&&!prefs(h).paths?.includes(to))){
+    clearOutgoingTab();return;
+  }
+  const old=outgoingTab?.path===from?outgoingTab:null;
+  if(old)old.layer.style.visibility='visible';
   const start=performance.now();
   function enter(){
-    if(id!==transitionId||performance.now()-start>1200)return;
+    if(id!==transitionId)return;
+    if(performance.now()-start>1600){clearOutgoingTab();return}
     const view=activeTabView(),cfg=navConfig(view);
-    const layout=(view?.shadowRoot||view)?.querySelector('hui-sections-view,hui-masonry-view,hui-panel-view,hui-sidebar-view');
+    const layout=view&&(tabLayouts(view)[0]||view.querySelector(tabTypes.join(',')));
     const actual=view?.lovelace?.config?.views?.[view.index];
-    if(!cfg||!layout||(actual&&actual!==cfg.tabs[cfg.index].v)){
+    if(!cfg||!layout||(actual&&String(actual.path??view.index)!==to.split('/')[2])){
       requestAnimationFrame(enter);return;
     }
     const before=cfg.tabs.findIndex(tab=>tab.path===from.split('/')[2]);
-    if(before<0||cfg.mode==='off')return;
-    const first={};
-    if(cfg.mode!=='slide')first.opacity=0;
-    if(cfg.mode!=='fade')first.translate=(before<cfg.index?32:-32)+'px 0';
-    layout.animate([first,{opacity:1,translate:'0px 0'}],{duration:350,easing:'cubic-bezier(.2,.7,.2,1)'});
+    if(before<0||cfg.mode==='off'){clearOutgoingTab();return}
+    const distance=(before<cfg.index?1:-1)*Math.min(112,innerWidth*.16);
+    const edge=sign=>({opacity:cfg.mode==='slide'?1:0,translate:cfg.mode==='fade'?'0px 0':sign*distance+'px 0'});
+    const center={opacity:1,translate:'0px 0'};
+    const timing={duration:480,easing:'cubic-bezier(.22,.68,.23,1)'};
+    const surface=getComputedStyle(layout).display==='contents'?view:layout;
+    arrival=surface.animate([edge(1),center],timing);
+    if(old&&old===outgoingTab){
+      const exit=old.sheet.animate([center,{...edge(-1),opacity:0}],{...timing,fill:'forwards'});
+      exit.onfinish=exit.oncancel=()=>{if(old===outgoingTab)clearOutgoingTab()};
+    }
   }
-  requestAnimationFrame(()=>requestAnimationFrame(enter));
+  requestAnimationFrame(enter);
 }
 window.addEventListener('location-changed',transition);
 window.addEventListener('popstate',transition);

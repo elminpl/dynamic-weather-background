@@ -62,6 +62,13 @@ classic = (base.parent / 'dist/dynamic-weather-background.js').read_text()
 def section(start, end):
     return classic[classic.index(start):classic.index(end, classic.index(start))]
 core = section('/* Dynamic Weather', 'const owners =') + section('function activeTabView()', 'function globalTabConfig(')
+# Z Classic korzystamy tylko z pasywnego obrazu treści, bez kopiowania tła WebGL.
+core += section('const tabTypes=', 'function activeTabView(')
+snapshot = section('let outgoingTab=null;', 'window.addEventListener("click",event=>')
+snapshot = snapshot[:snapshot.index('  const weather=')] + snapshot[snapshot.index('  layer.append(bridge,sheet);'):]
+snapshot = snapshot.replace('copy.src=node.currentSrc||node.src;', 'if(node.currentSrc?.startsWith("data:"))copy.src=node.currentSrc;')
+snapshot = snapshot.replace('copy.style[p]=cs[p];', 'if(!cs[p].includes("url("))copy.style[p]=cs[p];')
+core += snapshot
 core = core.replace('entity: "weather.forecast_dom"', 'entity: ""')
 core = core.replace('el.localName === "dynamic-weather-background"', '["dynamic-weather-background","dwb-cielo-lab","dwb-lab-settings"].includes(el.localName)')
 core = core.replace('el.querySelector?.("dynamic-weather-background")','el.querySelector?.("dynamic-weather-background,dwb-cielo-lab,dwb-lab-settings")')

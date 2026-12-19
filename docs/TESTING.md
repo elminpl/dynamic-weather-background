@@ -82,3 +82,9 @@ Uruchom `python3 scripts/test-editor.py` po zbudowaniu obu modułów. Test Chrom
 Test `python3 scripts/test-sync.py` używa dwóch izolowanych kontekstów Chromium i symulacji WebSocket HA. Obejmuje synchronizację profilu, konflikt i błąd zapisu. Na fizycznych urządzeniach otwórz tę samą instancję i konto, zaznacz zakładkę testową w Weather Lab, zapisz i sprawdź odbiór bez przeładowania. Test pacing obejmuje również desktopowe Auto z krótkimi i długimi przeciążeniami.
 
 Uruchom `python3 scripts/test-navigation.py`. Test Chromium używa syntetycznych zdarzeń dotykowych, widoku HA i rzeczywistych powierzchni Canvas 2D i WebGL na SwiftShaderze. Wymusza animację programową tylko w teście. Sprawdza granice listy, ukryte zakładki, subview, tryb edycji, suwak, gest pionowy, krawędź, ustawienie swipe, ograniczenie ruchu, animację układu, zachowanie kontekstu i zwolnienie zasobów. Na fizycznym urządzeniu zweryfikuj także gest szuflady HA, historię przeglądarki i szybkie przejścia Cielo WebGL → Klasyczny → Ustawienia → Klasyczny.
+
+## Pomiar i rzeczywista wymiana elementów widoku
+
+- `python3 scripts/test-tab-swap.py` klika zakładki w Chromium, usuwa poprzedni hui-view i po 80 ms montuje nowy lub poprzednio używany widok. Sprawdza wartości krycia obu warstw w 0, 95, 250 i 460 ms oraz sprzątanie kopii.
+- `python3 scripts/test-diagnostics.py` wykonuje pomiary deszczu w emulowanych oknach 360×780 (P30), 390×844 (Auto) i 1920×1080 (lite i Classic). Włączenie animacji programowego WebGL jest wymuszone wyłącznie w teście. To sprawdzenie instrumentacji, nie porównanie wydajności urządzeń.
+- Na każdym fizycznym urządzeniu uruchom pomiar dla pogodnej nocy, deszczu i burzy. Zachowaj silnik, jakość, rozmiar bufora, FPS, P95 i liczbę opóźnień. Dla Auto powtórz po stabilizacji jakości. Ocenę przejść wykonaj oddzielnie przy kliknięciu i swipe, również z ograniczeniem ruchu.

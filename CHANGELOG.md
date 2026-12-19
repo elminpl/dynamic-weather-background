@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+Weather Lab mierzy płynność sceny w Classic i WebGL. Przejście między zakładkami obejmuje znikającą treść i widok docelowy.
 Weather Lab obsługuje gesty poziome i animowane przejścia między zakładkami. Classic i WebGL zachowują czas animacji i powierzchnie renderowania przy zmianie widoku.
 Weather Lab synchronizuje profil i wybór zakładek przez konto HA. Desktopowe Auto utrzymuje wyższy budżet obrazu, a rozmiar opadów uwzględnia wysokość ekranu.
 Weather Lab udostępnia edytor PL/EN, profil zakładek w przeglądarce, oddzielne ustawienia wyglądu kart Glass/Frosted i wybór Classic lub WebGL. Classic w laboratorium ma nowe światło i warstwy terenu.
