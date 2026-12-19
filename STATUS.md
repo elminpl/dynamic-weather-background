@@ -110,3 +110,18 @@ Przeszły testy sync, editor, pacing, sky, camera, context i weather. W symulacj
 Weather Lab ma oba zasoby 64692ac. Odczyt po zapisie potwierdził SHA-256 WebGL f88fb82133a51278d76dd333739bb504b49a75e48ef62302b57ee75446d7a298 i edytora 496e1a7e4e13c2837c73847dbaf4267c8826d774e2a7017def63ecf9f520ca5d. Powrót przez oba zasoby z 7d5d1ea.
 
 Przeszły testy navigation, editor, sync, sky, camera, context i pacing. Na syntetycznym widoku w Chromium potwierdzono ponowne użycie Canvas 2D i WebGL, kontynuację czasu i wiatru, blokady gestów i zwolnienie renderera po zmianie dashboardu. Ocena płynności na fizycznym P30 i gestów w aplikacji HA pozostaje otwarta.
+
+## Diagnostyka płynności i wymiana widoków HA
+
+Wersja a162bfe wdrożona w Weather Lab. Odczyt po zapisie potwierdził SHA-256 WebGL 36acb3da3ecbd35da7c788b4c675eee40f1db26a80ae2a4af65d7b183079da0d i edytora 751b2464d6481d0be3a3f144382414f5045bce4f0794824267b777a4c8a0749b. Powrót przez oba moduły z 2f7a783.
+
+Test tab-swap potwierdził zmianę krycia obu warstw w czterech punktach przejścia przy wymianie hui-view w obu kierunkach. Przeszły też navigation, editor, sync, sky, camera, pacing i context. Test diagnostyki w Chromium przy deszczu na programowym GPU dał następujące wyniki.
+
+| Okno testowe | Tryb | FPS | P95 w ms |
+| --- | --- | ---: | ---: |
+| 360×780 | P30 | 9,5 | 150 |
+| 390×844 | Auto | 8,2 | 166,7 |
+| 1920×1080 | lite | 2,9 | 383,4 |
+| 1920×1080 | Classic | 1,2 | 999,9 |
+
+W desktopowym Auto zabrakło próbek do obliczenia P95. Wyniki służą sprawdzeniu diagnostyki w środowisku testowym. Wydajność fizycznych urządzeń oraz efekt przejścia w aplikacji HA wymagają osobnej weryfikacji.
