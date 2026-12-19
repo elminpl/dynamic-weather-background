@@ -876,6 +876,7 @@ const lunarAtlas = typeof document === "undefined" ? null : await decodeLunarAtl
 
 class SkyRenderer {
   constructor(canvas, options = {}) {
+    this.retainFrame=options.retainFrame===true;
     this.canvas = canvas;
     this.wantGL2 = !!options.webgl2;
     this._onLostCb = options.onLost || null;
@@ -909,7 +910,7 @@ class SkyRenderer {
       antialias: false,
       depth: false,
       stencil: false,
-      preserveDrawingBuffer: false,
+      preserveDrawingBuffer: this.retainFrame,
       powerPreference: "low-power",
     };
     const types = this.wantGL2 ? ["webgl2", "webgl"] : ["webgl"];
@@ -1603,7 +1604,7 @@ class DwbCieloLab extends HTMLElement {
      this.size=size;this.dirty=true;pace?.reset();
    }
    try{
-     if(!this.renderer)this.renderer=new SkyRenderer(this.canvas,{webgl2:true,
+     if(!this.renderer)this.renderer=new SkyRenderer(this.canvas,{webgl2:true,retainFrame:location.pathname.startsWith('/weather-lab/'),
        onLost:()=>{this.last=0;this.dirty=true},onRestored:()=>{this.last=0;this.dirty=true}});
      const r=this.renderer;
      if(r.failed||r.lost)throw Error('WebGL niedostępny');

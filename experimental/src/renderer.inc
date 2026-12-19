@@ -155,6 +155,7 @@ class SkyRenderer {
   // Request WebGL 2 via options.webgl2 for cinema mode. Because a canvas locks in its
   // first context type permanently, the card selects this option before construction.
   constructor(canvas, options = {}) {
+    this.retainFrame=options.retainFrame===true;
     this.canvas = canvas;
     this.wantGL2 = !!options.webgl2;
     this._onLostCb = options.onLost || null;
@@ -188,7 +189,7 @@ class SkyRenderer {
       antialias: false,
       depth: false,
       stencil: false,
-      preserveDrawingBuffer: false,
+      preserveDrawingBuffer: this.retainFrame,
       powerPreference: "low-power",
     };
     const types = this.wantGL2 ? ["webgl2", "webgl"] : ["webgl"];

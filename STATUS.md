@@ -171,3 +171,7 @@ Przenosimy teraz także ustawienia kamery, tarczy, pogody i czasu między widoka
 ## Płótno podczas wymiany zakładki
 
 Parkowanie odłączało płótno od strony do zamontowania kolejnego widoku. W Weather Lab utrzymujemy je teraz w tymczasowej warstwie dokumentu, usuwanej po wznowieniu lub zwolnieniu sesji. Test sześciu przełączeń sprawdza połączenie płótna i jego rozmiar podczas jednej klatki bez hui-view, zachowanie obiektów WebGL i usunięcie warstwy po wznowieniu. Przeszły też navigation, tab-swap, editor i kontrola buildu. Renderowanie sprawdzono na programowym GPU. Nie potwierdzono jeszcze braku mignięcia w aplikacji HA. Powrót przez ha-lab-ui.js z 74a5a5e.
+
+## Zachowanie ostatniego obrazu WebGL
+
+Nowy raport potwierdza połączenie płótna, zachowanie kontekstu i przerwy rysowania 33–50 ms. Samo isConnected nie sprawdza zawartości obrazu. W Weather Lab kontekst zachowuje teraz bufor po prezentacji przez preserveDrawingBuffer. Pozostałe użycia renderera mają dotychczasową wartość false. Może to zwiększyć koszt GPU. Test webgl-tabs po sześciu wymianach odczytuje niepuste piksele w tymczasowej warstwie przed kolejnym draw. Przeszedł również navigation. Programowy GPU nie zastępuje potwierdzenia efektu w aplikacji HA. Powrót przez ha-cielo-lab.js z 8a71dfe.

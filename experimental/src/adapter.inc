@@ -129,7 +129,7 @@ class DwbCieloLab extends HTMLElement {
      this.size=size;this.dirty=true;pace?.reset();
    }
    try{
-     if(!this.renderer)this.renderer=new SkyRenderer(this.canvas,{webgl2:true,
+     if(!this.renderer)this.renderer=new SkyRenderer(this.canvas,{webgl2:true,retainFrame:location.pathname.startsWith('/weather-lab/'),
        onLost:()=>{this.last=0;this.dirty=true},onRestored:()=>{this.last=0;this.dirty=true}});
      const r=this.renderer;
      if(r.failed||r.lost)throw Error('WebGL niedostępny');
