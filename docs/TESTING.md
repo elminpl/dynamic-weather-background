@@ -120,3 +120,7 @@ Przed poprawką drugie przejście tworzyło dwie kopie. Nieruchoma kopia Classic
 
 ### Globalna poprawka przejść
 Moduł Classic tworzy kopię starej zakładki tylko przy istniejącej konfiguracji przejścia. Przy braku konfiguracji lub opcji off usuwa własną pozostałą kopię. Współdziałanie obu modułów sprawdza test-shared-navigation w pięciu wariantach, po sześć zmian w każdym. Profil z modułu Weather Lab może sterować animacją również na dashboardzie DOM. Dashboard bez animacji pozostaje bez animacji.
+
+
+### Ciągłość na dashboardzie objętym profilem
+Uruchom python3 scripts/test-webgl-tabs.py dashboard-dom oraz python3 scripts/test-layer-visibility.py dashboard-dom. Pierwszy test sprawdza tożsamość obiektów WebGL i zachowanie ustawień sceny, drugi widoczność podczas wymiany widoku i kontenera HA. Dodatkowy argument legacy w teście layer-visibility odtwarza starszy układ z div#view. Pomiar kończy się po upływie co najmniej 1,4 s i zakończeniu bieżącej animacji, żeby objąć również dłuższe przejścia profilu DOM.

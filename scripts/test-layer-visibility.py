@@ -1,10 +1,13 @@
 """Widoczne piksele stałej warstwy pod kartami i nad tłem HA."""
 from io import BytesIO
 import base64
+import sys
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
+dashboard=sys.argv[1] if len(sys.argv)>1 else 'weather-lab'
+legacy=len(sys.argv)>2 and sys.argv[2]=='legacy'
 base=Path(__file__).resolve().parents[1]/'experimental'
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',
@@ -15,9 +18,9 @@ with sync_playwright() as pw:
     page.route('http://lab.test/**',lambda r:r.fulfill(content_type='text/html',body='''
       <style>body{margin:0;background:#111}home-assistant{display:block;background:#111}</style>
       <home-assistant></home-assistant>'''))
-    page.goto('http://lab.test/weather-lab/a')
+    page.goto('http://lab.test/'+dashboard+'/a')
     sources=[(base/f).read_text() for f in ['ha-lab-ui.js','ha-cielo-lab.js']]
-    page.evaluate("""async sources=>{
+    page.evaluate("""async ([sources,legacy])=>{
       const ha=document.querySelector('home-assistant');
       const root=ha.attachShadow({mode:'open'});
       root.innerHTML=`<style>
@@ -30,10 +33,19 @@ with sync_playwright() as pw:
         ha-card{position:absolute;left:24px;top:80px;width:160px;height:80px;background:#ffff00}
       </style><header>HA</header><aside></aside><hui-view-container><hui-view-background></hui-view-background></hui-view-container>`;
       let container=root.querySelector('hui-view-container');
+      if(legacy){
+        root.querySelector('style').textContent=root.querySelector('style').textContent.replaceAll('hui-view-container','#view');
+        const next=document.createElement('div');next.id='view';
+        next.append(...container.childNodes);container.replaceWith(next);container=next;
+      }
       const containers=[container];
       const hass=ha.hass={user:{id:'test'},language:'pl',config:{latitude:50,longitude:0,time_zone:'UTC'},
         states:{'weather.test':{state:'cloudy',attributes:{wind_speed:15}}}};
-      const views=[{path:'a'},{path:'b'},{path:'c'}];
+      const prefix='/'+location.pathname.split('/')[1]+'/';
+      const views=['a','b','c'].map(path=>({path,cards:[{type:'custom:dwb-cielo-lab'}]}));
+      if(!prefix.includes('weather-lab'))localStorage.setItem('dwb.lab.v1.test',JSON.stringify({
+        paths:views.map(v=>prefix+v.path),options:{engine:'physical',quality:'lite',motion:false}
+      }));
       for(const src of sources)await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
       let card,view,now=0,clicks=0;
       let originalCanvas,originalParent,originalPortal;
@@ -66,13 +78,13 @@ with sync_playwright() as pw:
           if(gl.getError())throw Error('GL');
         },
         remove(i){
-          history.pushState(null,'','/weather-lab/'+views[i].path);
+          history.pushState(null,'',prefix+views[i].path);
           dispatchEvent(new CustomEvent('location-changed'));
           previousViews.push(view);view.remove();view=null;
           if(!originalPortal.isConnected||originalCanvas.parentNode!==originalParent)throw Error('odłączone tło');
         },
         replaceContainer(){
-          const next=document.createElement('hui-view-container');
+          const next=document.createElement(container.localName);next.id=container.id;
           next.append(document.createElement('hui-view-background'));
           container.replaceWith(next);container=next;containers.push(next);
         },
@@ -86,7 +98,8 @@ with sync_playwright() as pw:
             a.frames++;
             if(!visible||!r.width||!r.height||originalCanvas.parentNode!==parent)
               a.bad.push({t:Math.round(performance.now()-start),visible,width:r.width,height:r.height});
-            if(performance.now()-start<1400)requestAnimationFrame(step);
+            const moving=view?.querySelector('hui-sections-view').getAnimations().some(a=>a.playState==='running');
+            if(performance.now()-start<1400||moving)requestAnimationFrame(step);
             else a.done=true;
           };
           step();
@@ -106,7 +119,7 @@ with sync_playwright() as pw:
         }
       };
       layerTest.mount(0);
-    }""",sources)
+    }""",[sources,legacy])
 
     def pixels(color, card=True):
         image=Image.open(BytesIO(page.screenshot())).convert('RGB')
@@ -154,10 +167,12 @@ with sync_playwright() as pw:
     assert all(abs(r-26)<=1 and abs(g-102)<=1 and abs(b-179)<=1 for r,g,b in frames),set(frames)
     print('Klatki kompozytora',len(frames))
     page.locator('#dwb-transition-log summary').click()
-    page.wait_for_function("document.querySelector('#dwb-transition-log textarea').value.includes('canvas audit')",timeout=3000)
+    if dashboard=='weather-lab':
+        page.wait_for_function("document.querySelector('#dwb-transition-log textarea').value.includes('canvas audit')",timeout=3000)
     report=page.locator('#dwb-transition-log textarea').input_value()
     audits=[line for line in report.splitlines() if 'canvas audit' in line]
-    assert len(audits)>=5 and all('hidden=0 resizes=0 moved=0' in line for line in audits),audits
+    if dashboard=='weather-lab':
+        assert len(audits)>=5 and all('hidden=0 resizes=0 moved=0' in line for line in audits),audits
     page.evaluate('layerTest.exit()')
     assert not errors,errors
     browser.close()

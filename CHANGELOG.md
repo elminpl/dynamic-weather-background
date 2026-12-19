@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Stała warstwa tła również na dashboardach objętych profilem, w tym DOM. Płótno zachowuje rodzica i ustawienia sceny podczas przejść.
+
 - Przejścia na wszystkich dashboardach. Globalny moduł Classic nie tworzy zbędnej kopii bez konfiguracji animacji, także przy profilu WebGL w DOM.
 
 - Weather Lab. Usunięto kolizję kopii przejścia ze starszym globalnym modułem Classic.

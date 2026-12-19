@@ -71,19 +71,19 @@ class DwbCieloLab extends HTMLElement {
  this.view=v;this.oldIsolation=[v.style.getPropertyValue('isolation'),v.style.getPropertyPriority('isolation')];
  v.style.setProperty('isolation','isolate','important');
  this.boundUI=false;
- const lab=location.pathname.startsWith('/weather-lab/');
- this.portal=lab?customElements.get('dwb-lab-editor')?.persistentPortal?.():null;
+ const persistent=customElements.get('dwb-lab-editor')?.persistentBackground?.(this._hass)??false;
+ this.portal=persistent?customElements.get('dwb-lab-editor')?.persistentPortal?.(this._hass):null;
  const existing=!!this.portal;
  this.portal??=document.createElement('div');this.portal.setAttribute('data-dynamic-weather-background','');
  Object.assign(this.portal.style,{position:'fixed',top:'0',left:'0',width:'100vw',height:'100dvh',zIndex:'-1',pointerEvents:'none',overflow:'hidden',background:'linear-gradient(#24466c,#94b4cc)'});
  const root=this.portal.shadowRoot||this.portal.attachShadow({mode:'open'});
  if(!existing)root.innerHTML='<style>:host{display:block}[hidden]{display:none!important}canvas{position:absolute;inset:0;display:block;width:100%;height:100%}</style>';
  if(!existing)root.append(this.canvas,this.overlay);
- if(lab){
+ if(persistent){
    this.portal.dataset.dwbPersistent='';
    if(!existing){
      const container=v.parentElement;
-     const owner=container?.localName==='hui-view-container'?container.parentNode:v.parentNode;
+     const owner=(container?.localName==='hui-view-container'||container?.id==='view')?container.parentNode:v.parentNode;
      owner.prepend(this.portal);
    }
    this.releaseLayerView=customElements.get('dwb-lab-editor')?.layerStack(this.portal,v);

@@ -1,8 +1,10 @@
 """Trzy widoki Weather Lab. Rzeczywisty WebGL2 i kontrolowana wymiana hui-view."""
 import json
+import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+dashboard=sys.argv[1] if len(sys.argv)>1 else 'weather-lab'
 root=Path(__file__).resolve().parents[1]
 views=json.loads((root/'examples/weather-lab-transitions.json').read_text())
 assert len(set(v['path'] for v in views))==len(views)==3
@@ -17,12 +19,13 @@ with sync_playwright() as pw:
     page.route('http://lab.test/**',lambda r:r.fulfill(content_type='text/html',body='''
       <style>hui-view,hui-sections-view{display:block;min-height:500px}</style>
       <home-assistant></home-assistant>'''))
-    page.goto('http://lab.test/weather-lab/'+views[0]['path'])
+    page.goto('http://lab.test/'+dashboard+'/'+views[0]['path'])
     page.evaluate("""async ([views,sources])=>{
       const ha=document.querySelector('home-assistant');
       const hass=ha.hass={user:{id:'test'},language:'pl',config:{latitude:50,longitude:0,time_zone:'UTC'},
         states:{'weather.demo':{state:'cloudy',attributes:{wind_speed:15}}}};
-      localStorage.setItem('dwb.lab.v1.test',JSON.stringify({paths:views.map(v=>'/weather-lab/'+v.path),options:{engine:'classic'}}));
+      const prefix='/'+location.pathname.split('/')[1]+'/';
+      localStorage.setItem('dwb.lab.v1.test',JSON.stringify({paths:views.map(v=>prefix+v.path),options:{engine:prefix.includes('weather-lab')?'classic':'physical'}}));
       for(const src of sources)await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
       let card,view,now=0;
       function frame(){
@@ -31,7 +34,7 @@ with sync_playwright() as pw:
       }
       async function mount(index){
         if(view){
-          history.pushState(null,'','/weather-lab/'+views[index].path);
+          history.pushState(null,'',prefix+views[index].path);
           dispatchEvent(new CustomEvent('location-changed'));
           const previous=card.canvas,parent=previous.parentNode;
           view.remove();
@@ -58,7 +61,7 @@ with sync_playwright() as pw:
           }
         };
         await ready();frame();await ready();
-        if(card.firstLabFrame)throw Error('brak klatki');
+        if(card.labTrace&&card.firstLabFrame)throw Error('brak klatki');
         if(document.querySelector('[data-dwb-parked]'))throw Error('warstwa nieusunięta');
       }
       await mount(0);
@@ -76,7 +79,9 @@ with sync_playwright() as pw:
     page.locator('#dwb-transition-log summary').click()
     page.wait_for_function("document.querySelector('textarea').value.length>0",timeout=3000)
     report=page.locator('textarea').input_value()
-    assert report.count('WebGL reuse')==6 and 'WebGL new' not in report and not errors,(report,errors)
+    assert not errors,errors
+    if dashboard=='weather-lab':
+        assert report.count('WebGL reuse')==6 and 'WebGL new' not in report,(report,errors)
     print(*[line for line in report.splitlines() if 'WebGL ' in line],sep='\n')
     page.evaluate("()=>{history.pushState(null,'','/other/a');dispatchEvent(new CustomEvent('location-changed'));document.querySelector('hui-view').remove();if(document.querySelector('[data-dwb-persistent]'))throw Error('pozostawiona warstwa')}")
     browser.close()

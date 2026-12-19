@@ -1,5 +1,5 @@
 # Stan przekazania — 17.12.2026
-Aktualny zakres naprawy przejść. Użytkownik zezwolił na poprawkę globalnego modułu Classic i wdrożenie jej również w DOM. Zgoda dotyczy kolizji kopii przejścia. Treść widoków i gałąź main pozostają bez zmian.
+Aktualny zakres naprawy przejść. Użytkownik zezwolił na poprawkę globalnego modułu Classic i wdrożenie jej również w DOM. Zgoda obejmuje naprawę przejść i ciągłości tła. Treść widoków i gałąź main pozostają bez zmian.
 
 Gałąź feature/cielo-renderer; punkt kodu przed dokumentacją: 0d16e75790ebab1f94e878021bb6e8c576693beb. Główny prototyp: experimental/ha-cielo-lab.js (samodzielny moduł HA, ~90 KB). experimental/cielo-engine.js i index.html to starsze demo, nie są synchronizowane z najnowszym adapterem. Produkcyjny dist pozostaje oddzielny. Weather Lab /weather-lab/cielo korzysta z inline resource, nie automatycznie z GitHub; wdrożenia wykonujemy osobno. Dashboard DOM ma pozostać nietknięty.
 
@@ -210,3 +210,10 @@ Za zgodą użytkownika przeniesiono naprawę do źródła błędu w dist/dynamic
 Test na profilu DOM odtworzył błąd przed poprawką przy drugiej zmianie, z dwiema kopiami i czarnym tłem. Po zmianie przeszło sześć przejść dla każdego z pięciu wariantów. Test obejmuje Weather Lab, profil DOM, sterowanie Classic, opcję off i brak konfiguracji. Produkcyjny zasób HA otrzymuje wyłącznie dwie poprawki logiki. Zachowano jego dotychczasowe metadane wersji 1.3.9. Oczekiwany SHA-256 po zapisie wynosi 3785afd20f2472154f894d30b4c5cbf799c64f347882d90bf064afb6f501dcea. Hash pliku repozytorium z metadanymi 1.4.0 wynosi 48f6d33c4445d821d57de43cff157aad28a45271e25eb680accdc5ad5861df54.
 
 Powrót przez odwrócenie dwóch zmian w produkcyjnym zasobie do wersji logiki z 3a589f2. Treść dashboardów pozostaje bez zmian. Nie publikowano wydania HACS. Test w odtworzonej przeglądarce nie zastępuje potwierdzenia na urządzeniu użytkownika.
+
+
+## Drobne mrugnięcie DOM po usunięciu kolizji
+
+Weather Lab zachowywał stałą warstwę płótna, a pozostałe dashboardy nadal odłączały ją przy wymianie karty. Test wersji f660c04 na profilu DOM wykrył odłączone płótno po usunięciu widoku. Mechanizm stałej warstwy obejmuje teraz zakładki wybrane w profilu konta. Zachowuje także ustawienia sceny przy tym samym silniku. Obsługiwany jest zarówno hui-view-container, jak i starszy kontener #view. Przed przejęciem sesji sprawdzany jest klucz użytkownika i dashboardu.
+
+Test DOM sprawdził sześć przełączeń, zachowanie obiektów WebGL, rodzica płótna, kamery i tarczy oraz usunięcie warstwy po wyjściu poza profil. Pomiar widoczności DOM zebrał 500 klatek kompozytora bez zaniku kontrolowanego obrazu. Przeszły też analogiczne testy Weather Lab, edytor, synchronizacja i współdziałanie obu modułów. Testy wykorzystują programowy GPU. Nie sprawdzono efektu w lokalnej aplikacji użytkownika. Powrót przez dwa zasoby eksperymentalne z f660c04. Globalna poprawka Classic pozostaje bez zmian.

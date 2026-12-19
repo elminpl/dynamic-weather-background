@@ -1325,7 +1325,7 @@ function layerStyles(){
 }
 // Tło i kontener HA mogą być tworzone ponownie niezależnie od hui-view.
 function styleViewContainer(portal,container){
-  if(container?.localName==='hui-view-container'){
+  if(container?.localName==='hui-view-container'||container?.id==='view'){
     portal.dwbContainers??=new WeakSet();
     if(!portal.dwbContainers.has(container)){
       portal.dwbContainers.add(container);
@@ -1357,7 +1357,7 @@ function layerStack(portal,view){
   if(!portal.dwbObserver){
     const owner=portal.parentNode;
     portal.dwbObserver=new MutationObserver(records=>{
-      if(!records.some(r=>r.target===owner||r.target.localName==='hui-view-container'))return;
+      if(!records.some(r=>r.target===owner||r.target.localName==='hui-view-container'||r.target.id==='view'))return;
       for(const node of owner.children)styleViewContainer(portal,node);
     });
     portal.dwbObserver.observe(owner,{childList:true,subtree:true});
@@ -1386,8 +1386,16 @@ function discard(){
 }
 const sharedKeys=['renderer','canvas','flat','t','wind','flatSeconds','prevFlat',
   'current','camera','strike','mode','pacing','cameraTime','size'];
+function persistentBackground(h){
+  return route().startsWith('/weather-lab/')||!!(h?.user?.id&&prefs(h).paths?.includes(route()));
+}
+function persistentPortal(h){
+  const key=JSON.stringify([h?.user?.id,route().split('/')[1]]);
+  if(parked?.key!==key){discard();return null}
+  return parked.portal;
+}
 function park(card){
-  if(card.portal?.hasAttribute('data-dwb-persistent')&&!route().startsWith('/weather-lab/')){
+  if(card.portal?.hasAttribute('data-dwb-persistent')&&!persistentBackground(card._hass)){
     releasePortal(card.portal);return;
   }
   traceTab('park index='+card.view?.index+' engine='+card.$('engine')?.value);
@@ -1398,7 +1406,7 @@ function park(card){
   for(const key of sharedKeys)state[key]=card[key];
   const placeholder=card.canvas.cloneNode();
   placeholder.hidden=false;
-  const persistent=card.labTrace&&card.portal.hasAttribute('data-dwb-persistent');
+  const persistent=card.portal.hasAttribute('data-dwb-persistent');
   if(!persistent){
     card.canvas.replaceWith(placeholder);
     card.flat?.canvas.remove();
@@ -1408,7 +1416,7 @@ function park(card){
   card.renderer=card.flat=card.pacing=card.mode=null;
   card.wind=[0,0];card.t=card.flatSeconds=0;card.strike=null;
   const controls={};
-  if(card.labTrace)for(const id of ['cond','period','date','hour','scale','dir','az','names']){
+  if(persistent)for(const id of ['cond','period','date','hour','scale','dir','az','names']){
     const el=card.$(id);
     controls[id]=el.type==='checkbox'?el.checked:el.value;
   }
@@ -1421,7 +1429,7 @@ function resume(card){
   if(!parked||card.renderer||card.flat)return;
   if(parked.key!==card.labKey){discard();return}
   const {state,at,engine,moving,controls,holder}=parked;
-  if(card.labTrace&&engine===card.$('engine').value){
+  if(state.canvas.parentNode?.host?.hasAttribute('data-dwb-persistent')&&engine===card.$('engine').value){
     for(const [id,value] of Object.entries(controls||{})){
       const el=card.$(id);
       if(el.type==='checkbox')el.checked=value;else el.value=value;
@@ -1790,7 +1798,7 @@ function transition(event){
 window.navigation?.addEventListener('currententrychange',()=>queueMicrotask(transition));
 window.addEventListener('location-changed',transition);
 window.addEventListener('popstate',transition);
-Object.assign(LabEditor,{connect,classic,effective,park,resume,layerStack,releasePortal,persistentPortal:()=>parked?.portal});
+Object.assign(LabEditor,{connect,classic,effective,park,resume,layerStack,releasePortal,persistentBackground,persistentPortal});
 if(!customElements.get('dwb-lab-editor')){
   customElements.define('dwb-lab-editor',LabEditor);
   customElements.define('dwb-lab-settings',LabSettings);
