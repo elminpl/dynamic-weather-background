@@ -111,3 +111,8 @@ Uruchom python3 scripts/test-layer-visibility.py. Test używa Chromium i program
 Test layer-visibility obserwuje każdą klatkę requestAnimationFrame przez 1,4 s na przejście. Dodatkowo rejestruje zmieniające się klatki kompozytora Chromium przez Page.startScreencast z everyNthFrame=1 i sprawdza ich piksele. W sześciu przejściach uwzględnia 100 ms ukrycia hui-view-container oraz jego odtworzenie podczas trzeciej zmiany. Sprawdza stan rodzica płótna, widoczność, kliknięcia kart i cofnięcie stylów natywnego tła po wyjściu.
 
 W Weather Lab wpis canvas pokazuje kolejno widoczność według CSS, rozmiar bufora oraz położenie x i y. canvas audit podsumowuje wszystkie próbki RAF w czasie przejścia. hidden liczy wykryte ukrycia, resizes zmiany rozmiaru bufora, moved zmiany rodzica płótna, a max-gap najdłuższy odstęp próbek. Zerowe liczniki nie potwierdzają braku zasłonięcia innym elementem ani prezentacji każdej klatki przez ekran. Diagnostyka przeglądarki nie odczytuje bufora GPU.
+
+### Wspólne zasoby Classic i Weather Lab
+Uruchom python3 scripts/test-shared-navigation.py. Test ładuje produkcyjny moduł Classic oraz moduł interfejsu laboratorium w kolejności odpowiadającej zasobom HA. Odtwarza sześć przełączeń bez przeładowania. Sprawdza liczbę kopii starego widoku, piksel tła i położenie rzeczywistej karty w połowie ruchu. Powtarza scenariusz na symulowanej ścieżce DOM, gdzie zachowuje działanie modułu Classic. Kontrolny element inert innego komponentu pozostaje na stronie.
+
+Przed poprawką drugie przejście tworzyło dwie kopie. Nieruchoma kopia Classic z czarnym tłem pozostawała nad animacją laboratorium do upływu 1900 ms. Wpis compat removed legacy replica oznacza usunięcie tej konkretnej kopii przez moduł Weather Lab. Nie oznacza restartu WebGL.

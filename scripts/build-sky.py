@@ -68,6 +68,9 @@ snapshot = section('let outgoingTab=null;', 'window.addEventListener("click",eve
 snapshot = snapshot[:snapshot.index('  const weather=')] + snapshot[snapshot.index('  layer.append(bridge,sheet);'):]
 snapshot = snapshot.replace('copy.src=node.currentSrc||node.src;', 'if(node.currentSrc?.startsWith("data:"))copy.src=node.currentSrc;')
 snapshot = snapshot.replace('copy.style[p]=cs[p];', 'if(!cs[p].includes("url("))copy.style[p]=cs[p];')
+# Własna kopia ma jawny znacznik. Pozwala odróżnić ją od starszego modułu HA.
+snapshot = snapshot.replace('layer.setAttribute("aria-hidden","true");',
+    'layer.dataset.dwbLabTransition="";layer.setAttribute("aria-hidden","true");')
 core += snapshot
 core = core.replace('entity: "weather.forecast_dom"', 'entity: ""')
 core = core.replace('el.localName === "dynamic-weather-background"', '["dynamic-weather-background","dwb-cielo-lab","dwb-lab-settings"].includes(el.localName)')

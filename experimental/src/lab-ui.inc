@@ -854,6 +854,34 @@ function tracePanel(){
 tracePanel();
 let previous=route(),transitionId=0,arrival=[];
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Starszy moduł Classic tworzy kopię także przy braku konfiguracji przejścia.
+// Jej nieanimowany bridge zasłania laboratorium przez 1900 ms. Usuwamy tylko
+// kopię o strukturze tego znanego modułu, wyłącznie na ścieżkach Weather Lab.
+let replicaGuard;
+function syncReplicaGuard(){
+  if(!route().startsWith('/weather-lab/')){
+    replicaGuard?.disconnect();replicaGuard=null;return;
+  }
+  if(replicaGuard||!document.body)return;
+  const removeLegacy=node=>{
+    if(!route().startsWith('/weather-lab/')||!(node instanceof HTMLElement)||
+       node.parentElement!==document.body||node.hasAttribute('data-dwb-lab-transition')||
+       !node.inert||node.getAttribute('aria-hidden')!=='true'||node.style.position!=='fixed'||
+       node.style.zIndex!=='40'||node.children.length!==2)return;
+    const [bridge,sheet]=node.children;
+    if(!bridge.style.background.includes('--lovelace-background')||
+       sheet.style.position!=='absolute'||sheet.style.pointerEvents!=='none'||
+       (sheet.style.textSizeAdjust!=='none'&&sheet.style.webkitTextSizeAdjust!=='none'))return;
+    node.remove();
+    traceTab('compat removed legacy replica');
+  };
+  replicaGuard=new MutationObserver(records=>{
+    for(const record of records)for(const node of record.addedNodes)removeLegacy(node);
+  });
+  replicaGuard.observe(document.body,{childList:true});
+  for(const node of [...document.body.children])removeLegacy(node);
+}
+syncReplicaGuard();
 function capture(view){
   const cfg=navConfig(view);
   if(!cfg||cfg.mode==='off'||reduceMotion())return;
@@ -875,6 +903,7 @@ window.addEventListener('click',e=>{
 },true);
 function transition(event){
   tracePanel();
+  syncReplicaGuard();
   traceTab(event?.type||'history');
   const from=previous,to=route();
   if(to===from)return;
