@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Weather Lab. Trzy zakładki Physical Sky z kartami HA i diagnostyką ponownego użycia WebGL.
 - Weather Lab. Przeniesienie ruchu na nową sekcję po ukryciu starej przez CSS i większe krycie kart w trakcie przesuwania.
 - Weather Lab. Wybór widoku według adresu i indeksu, pasywne pomiary kart na DOM, dwie warstwy chmur Classic oraz migracja z osobnego Cielo do Physical Sky.
 - Weather Lab. Lokalna diagnostyka przejść z kopiowaniem raportu, łagodniejszy teren Physical Sky i nieregularne wzgórza Classic.

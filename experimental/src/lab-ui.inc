@@ -339,6 +339,34 @@ function frameReport(gaps,target){
   return {fps:1000*gaps.length/elapsed,median:p(.5),p95:p(.95),max:p(1),
     slow:gaps.filter(x=>x>1500/target).length,count:gaps.length};
 }
+// Numery obiektów obowiązują tylko w bieżącym dokumencie. WeakMap nie
+// utrzymuje odłączonych kart, kontekstów ani programów przy życiu.
+const objectIds=new WeakMap();
+let nextId=0,lastDraw;
+function objectId(obj){
+  if(!obj)return '-';
+  if(!objectIds.has(obj))objectIds.set(obj,++nextId);
+  return objectIds.get(obj);
+}
+function traceDraw(card,now){
+  const r=card.renderer;
+  if(!r||card.$('engine').value!=='physical')return;
+  const renderer=objectId(r),gl=objectId(r.gl),canvas=objectId(r.canvas),program=objectId(r.program);
+  const old=lastDraw;
+  const first=card.firstLabFrame;
+  const reused=old&&old.renderer===renderer&&old.gl===gl&&old.canvas===canvas;
+  const count=reused?old.count+1:1;
+  lastDraw={renderer,gl,canvas,program,now,count};
+  if(first||!reused||program!==old.program||card.nextLabSample<=now){
+    const reason=!old?'initial':!reused?'new':first?'reuse':program!==old.program?'shader':'sample';
+    traceTab('WebGL '+reason+' renderer='+renderer+' gl='+gl+' canvas='+canvas+
+      ' program='+program+' frame='+count+' t='+card.t.toFixed(3)+
+      ' gap='+(old?Math.round(now-old.now)+'ms':'-')+' '+r.quality+' '+r.canvas.width+'x'+r.canvas.height+
+      ' skipped='+card.labSkipped+' motion='+card.moving+' lost='+r.gl.isContextLost());
+    card.nextLabSample=first?now+650:Infinity;
+    card.firstLabFrame=false;
+  }
+}
 function diagnostics(card){
   if(card.measure)return;
   const en=english(card._hass),t=(pl,us)=>en?us:pl;
@@ -380,6 +408,10 @@ function diagnostics(card){
     if(!panel.contains(e.target))card.stopTest();
   });
   card.measure=(now,busy=false)=>{
+    if(card.labTrace){
+      if(!busy)traceDraw(card,now);
+      else if(++card.labSkipped===1)traceTab('WebGL busy renderer='+objectId(card.renderer));
+    }
     if(!run||now<run.start)return;
     if(busy){run.busy++;return}
     const flat=card.$('engine').value==='classic',r=flat?card.flat:card.renderer;
@@ -403,13 +435,16 @@ function diagnostics(card){
 }
 
 function connect(card){
-  if(route().startsWith('/weather-lab/')){
+  card.labTrace=route().startsWith('/weather-lab/');
+  if(card.labTrace){
+    card.firstLabFrame=true;card.labSkipped=0;
     tracePanel();
     traceTab('connect '+route().split('/')[2]+' index='+card.view?.index+' engine='+(card.config.engine||'physical'));
   }
   syncProfile(card._hass);
   card.stopTest?.();
-  const c={...effective(card._hass,card.config)};
+  const fixed=card.labTrace&&card.config.transition_test===true;
+  const c={...(fixed?card.config:effective(card._hass,card.config))};
   if(c.engine==='cielo')c.engine='physical';
   if(!card.$('engine').querySelector('[value=off]'))card.$('engine').add(new Option(english(card._hass)?'Cards only':'Tylko karty','off'));
   card.options=c;
@@ -506,6 +541,7 @@ function resume(card){
   if(!parked||card.renderer||card.flat)return;
   if(parked.key!==card.labKey){discard();return}
   const {state,at,engine,moving}=parked;
+  if(card.labTrace)traceTab('resume renderer='+objectId(state.renderer)+' t='+state.t.toFixed(3));
   clearTimeout(parked.timeout);parked=null;
   card.canvas.replaceWith(state.canvas);
   Object.assign(card,state);
@@ -669,7 +705,7 @@ function showTrace(){
 function tracePanel(){
   const scope=traceScope();
   if(traceDashboard!==scope){
-    traceBox?.remove();traceBox=null;traceOutput=null;traceLines.length=0;traceDashboard=scope;
+    traceBox?.remove();traceBox=null;traceOutput=null;traceLines.length=0;traceDashboard=scope;lastDraw=null;
   }
   if(!scope||traceBox||!document.body)return;
   const en=english(document.querySelector('home-assistant')?.hass||{language:navigator.language});

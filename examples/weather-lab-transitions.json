@@ -1,0 +1,53 @@
+[
+  {
+    "title": "Pogoda", "path": "test-pogoda", "type": "sections", "max_columns": 2,
+    "sections": [
+      {"type": "grid", "cards": [
+        {"type": "custom:dwb-cielo-lab", "entity": "weather.demo", "background": true, "engine": "physical", "quality": "auto", "motion": true, "hide_controls": true, "transition_test": true},
+        {"type": "heading", "heading": "01 · Pogoda", "icon": "mdi:weather-partly-cloudy"},
+        {"type": "weather-forecast", "entity": "weather.demo", "show_current": true, "show_forecast": false},
+        {"type": "entities", "title": "Warunki na zewnątrz", "show_header_toggle": false, "entities": [
+          {"type": "attribute", "entity": "weather.demo", "attribute": "temperature", "name": "Temperatura", "icon": "mdi:thermometer"},
+          {"type": "attribute", "entity": "weather.demo", "attribute": "humidity", "name": "Wilgotność", "icon": "mdi:water-percent"},
+          {"type": "attribute", "entity": "weather.demo", "attribute": "wind_speed", "name": "Prędkość wiatru", "icon": "mdi:weather-windy"}
+        ]}
+      ]},
+      {"type": "grid", "cards": [
+        {"type": "markdown", "content": "## Próba płynności\nPrzejdź do **Słońca**, potem do **Historii** i wróć. Obserwuj ruch chmur między kartami."},
+        {"type": "clock", "clock_style": "digital", "clock_size": "medium"}
+      ]}
+    ]
+  },
+  {
+    "title": "Słońce", "path": "test-slonce", "type": "sections", "max_columns": 2,
+    "sections": [
+      {"type": "grid", "cards": [
+        {"type": "custom:dwb-cielo-lab", "entity": "weather.demo", "background": true, "engine": "physical", "quality": "auto", "motion": true, "hide_controls": true, "transition_test": true},
+        {"type": "heading", "heading": "02 · Słońce", "icon": "mdi:white-balance-sunny"},
+        {"type": "tile", "entity": "sun.sun", "name": "Położenie Słońca"},
+        {"type": "entities", "title": "Nad horyzontem", "show_header_toggle": false, "entities": [
+          {"type": "attribute", "entity": "sun.sun", "attribute": "elevation", "name": "Wysokość", "suffix": "°"},
+          {"type": "attribute", "entity": "sun.sun", "attribute": "azimuth", "name": "Azymut", "suffix": "°"}
+        ]}
+      ]},
+      {"type": "grid", "cards": [
+        {"type": "history-graph", "title": "Dzień i noc", "hours_to_show": 24, "entities": ["sun.sun"]},
+        {"type": "markdown", "content": "## Ten sam widok nieba\nW diagnostyce porównaj numery **renderer**, **gl** i **canvas**. Powinny pozostać takie same."}
+      ]}
+    ]
+  },
+  {
+    "title": "Historia", "path": "test-historia", "type": "sections", "max_columns": 2,
+    "sections": [
+      {"type": "grid", "cards": [
+        {"type": "custom:dwb-cielo-lab", "entity": "weather.demo", "background": true, "engine": "physical", "quality": "auto", "motion": true, "hide_controls": true, "transition_test": true},
+        {"type": "heading", "heading": "03 · Historia", "icon": "mdi:chart-timeline-variant"},
+        {"type": "history-graph", "title": "Ostatnie 12 godzin", "hours_to_show": 12, "entities": ["weather.demo", "sun.sun"]},
+        {"type": "glance", "title": "Teraz", "entities": ["weather.demo","sun.sun"]}
+      ]},
+      {"type": "grid", "cards": [
+        {"type": "markdown", "content": "## Próba powrotu\nWróć do **Słońca** i **Pogody**. Następnie przełącz zakładki szybciej i skopiuj raport przed opuszczeniem Weather Lab."}
+      ]}
+    ]
+  }
+]

@@ -155,3 +155,9 @@ Classic w laboratorium przesuwa dwie tekstury szumu o różnych skalach i prędk
 Raport DOM pokazał ruch karty i układu oraz zakończenie sześciu przejść. Przy 390 ms krycie wejścia wynosiło 26–29%. W Weather Lab tryb fade_slide używa teraz 80–100% krycia w ciągu 800 ms, w połowie obie warstwy mają 90%. Wersja 684da66 w teście z ukryciem poprzedniej sekcji przez CSS straciła animację przy czwartym przełączeniu. Teraz widoczna sekcja kontynuuje ruch. Raport nie potwierdza tego scenariusza na urządzeniu.
 
 Przeszły tab-pixels, tab-swap, cached-tabs, navigation, lab-regression, editor, sync i kontrola buildu. W DOM zachowano poprzednie działanie i diagnostykę. Powrót przez ha-lab-ui.js z 684da66.
+
+## Trzy zakładki jednego silnika
+
+Dodano do Weather Lab Pogodę, Słońce i Historię z identycznym Physical Sky oraz przykładowymi kartami HA. Plik examples/weather-lab-transitions.json używa przykładowej encji weather.demo, przy wdrożeniu podstawiono istniejącą encję pogody. Specjalne zakładki zachowują ustalone ustawienia silnika także przy innym profilu konta.
+
+Diagnostyka pokazuje identyfikatory renderera, kontekstu, płótna i programu, czas animacji, liczbę klatek, przerwy i zajętość GPU. Test webgl-tabs potwierdził sześć wymian hui-view przy zachowaniu tych samych czterech obiektów i rosnącym czasie animacji. Wymuszono ruch na programowym GPU wyłącznie w teście. Przeszły też navigation, tab-swap i kontrola buildu. Raport DOM potwierdza ruch kart, nie dowodzi restartu WebGL. Odczyt konfiguracji HA potwierdził trzy nowe ścieżki. Powrót przez usunięcie test-pogoda, test-slonce, test-historia oraz moduł ha-lab-ui.js z 6750fee.
