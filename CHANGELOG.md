@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Weather Lab. Zachowanie ustawień sceny i kamery między zakładkami tego samego silnika.
 - Weather Lab. Trzy zakładki Physical Sky z kartami HA i diagnostyką ponownego użycia WebGL.
 - Weather Lab. Przeniesienie ruchu na nową sekcję po ukryciu starej przez CSS i większe krycie kart w trakcie przesuwania.
 - Weather Lab. Wybór widoku według adresu i indeksu, pasywne pomiary kart na DOM, dwie warstwy chmur Classic oraz migracja z osobnego Cielo do Physical Sky.

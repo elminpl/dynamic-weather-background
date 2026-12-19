@@ -517,7 +517,7 @@ function discard(){
   parked=null;
 }
 const sharedKeys=['renderer','canvas','flat','t','wind','flatSeconds','prevFlat',
-  'current','camera','strike','mode','pacing','cameraTime'];
+  'current','camera','strike','mode','pacing','cameraTime','size'];
 function park(card){
   traceTab('park index='+card.view?.index+' engine='+card.$('engine')?.value);
   if(!card.portal||!card.labKey||(!card.renderer&&!card.flat))return;
@@ -532,7 +532,12 @@ function park(card){
   card.canvas=placeholder;
   card.renderer=card.flat=card.pacing=card.mode=null;
   card.wind=[0,0];card.t=card.flatSeconds=0;card.strike=null;
-  parked={state,key:card.labKey,at:performance.now(),engine:card.$('engine').value,
+  const controls={};
+  if(card.labTrace)for(const id of ['cond','period','date','hour','scale','dir','az','names']){
+    const el=card.$(id);
+    controls[id]=el.type==='checkbox'?el.checked:el.value;
+  }
+  parked={controls,state,key:card.labKey,at:performance.now(),engine:card.$('engine').value,
     moving:card.$('motion').checked,timeout:setTimeout(discard,60000)};
 }
 function resume(card){
@@ -540,7 +545,13 @@ function resume(card){
   card.labKey=JSON.stringify([card._hass.user.id,route().split('/')[1]]);
   if(!parked||card.renderer||card.flat)return;
   if(parked.key!==card.labKey){discard();return}
-  const {state,at,engine,moving}=parked;
+  const {state,at,engine,moving,controls}=parked;
+  if(card.labTrace&&engine===card.$('engine').value){
+    for(const [id,value] of Object.entries(controls||{})){
+      const el=card.$(id);
+      if(el.type==='checkbox')el.checked=value;else el.value=value;
+    }
+  }
   if(card.labTrace)traceTab('resume renderer='+objectId(state.renderer)+' t='+state.t.toFixed(3));
   clearTimeout(parked.timeout);parked=null;
   card.canvas.replaceWith(state.canvas);

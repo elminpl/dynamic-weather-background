@@ -161,3 +161,9 @@ Przeszły tab-pixels, tab-swap, cached-tabs, navigation, lab-regression, editor,
 Dodano do Weather Lab Pogodę, Słońce i Historię z identycznym Physical Sky oraz przykładowymi kartami HA. Plik examples/weather-lab-transitions.json używa przykładowej encji weather.demo, przy wdrożeniu podstawiono istniejącą encję pogody. Specjalne zakładki zachowują ustalone ustawienia silnika także przy innym profilu konta.
 
 Diagnostyka pokazuje identyfikatory renderera, kontekstu, płótna i programu, czas animacji, liczbę klatek, przerwy i zajętość GPU. Test webgl-tabs potwierdził sześć wymian hui-view przy zachowaniu tych samych czterech obiektów i rosnącym czasie animacji. Wymuszono ruch na programowym GPU wyłącznie w teście. Przeszły też navigation, tab-swap i kontrola buildu. Raport DOM potwierdza ruch kart, nie dowodzi restartu WebGL. Odczyt konfiguracji HA potwierdził trzy nowe ścieżki. Powrót przez usunięcie test-pogoda, test-slonce, test-historia oraz moduł ha-lab-ui.js z 6750fee.
+
+## Ciągłość sceny w zakładkach testowych
+
+Raport użytkownika potwierdza renderer=1, gl=2, canvas=3 i program=5 w kolejnych widokach. Między zakładkami Physical Sky przerwy wynoszą 33–50 ms, czas animacji rośnie. Przerwa 5183 ms dotyczy pobytu w Classic. Nie stwierdzono restartu kontekstu w raporcie.
+
+Przenosimy teraz także ustawienia kamery, tarczy, pogody i czasu między widokami tego samego silnika w Weather Lab. Poprzednio nowe karty przywracały domyślne wartości kontrolek. Test sześciu przełączeń potwierdził zachowanie azymutu 90° i tarczy 12× oraz tych samych obiektów WebGL. Przeszły navigation, editor i kontrola buildu. Test GPU jest programowy. Efekt wizualny wymaga potwierdzenia na urządzeniu. Powrót przez ha-lab-ui.js z 176841a.

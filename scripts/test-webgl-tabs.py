@@ -55,10 +55,13 @@ with sync_playwright() as pw:
         if(card.firstLabFrame)throw Error('brak klatki');
       }
       await mount(0);
+      card.$('scale').value='12';
+      card.$('dir').value='90';card.$('az').value='90';
       const r=card.renderer,gl=r.gl,canvas=card.canvas,program=r.program;
       for(const i of [1,2,1,0,2,0]){
         const t=card.t;
         await mount(i);
+        if(card.$('scale').value!=='12'||card.$('az').value!=='90')throw Error('reset sceny');
         if(card.renderer!==r||r.gl!==gl||card.canvas!==canvas||r.program!==program||
            gl.isContextLost()||gl.getError()||!(card.t>t))throw Error('restart '+i);
       }
