@@ -514,12 +514,16 @@ function discard(){
   if(!parked)return;
   clearTimeout(parked.timeout);
   parked.holder?.remove();
+  parked.portal?.remove();
   parked.state.renderer?.dispose();
   parked=null;
 }
 const sharedKeys=['renderer','canvas','flat','t','wind','flatSeconds','prevFlat',
   'current','camera','strike','mode','pacing','cameraTime','size'];
 function park(card){
+  if(card.portal?.hasAttribute('data-dwb-persistent')&&!route().startsWith('/weather-lab/')){
+    card.portal.remove();return;
+  }
   traceTab('park index='+card.view?.index+' engine='+card.$('engine')?.value);
   if(!card.portal||!card.labKey||(!card.renderer&&!card.flat))return;
   discard();
@@ -528,20 +532,12 @@ function park(card){
   for(const key of sharedKeys)state[key]=card[key];
   const placeholder=card.canvas.cloneNode();
   placeholder.hidden=false;
-  card.canvas.replaceWith(placeholder);
-  let holder;
-  if(card.labTrace){
-    holder=document.createElement('div');
-    holder.dataset.dwbParked='';
-    holder.style.cssText='position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden';
-    const root=holder.attachShadow({mode:'open'});
-    root.innerHTML='<style>canvas{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none}[hidden]{display:none!important}</style>';
-    root.append(state.canvas);
-    if(state.flat)root.append(state.flat.canvas);
-    document.body.append(holder);
-    traceTab('canvas parked connected='+state.canvas.isConnected);
+  const persistent=card.labTrace&&card.portal.hasAttribute('data-dwb-persistent');
+  if(!persistent){
+    card.canvas.replaceWith(placeholder);
+    card.flat?.canvas.remove();
   }
-  if(!holder)card.flat?.canvas.remove();
+  const holder=null;
   card.canvas=placeholder;
   card.renderer=card.flat=card.pacing=card.mode=null;
   card.wind=[0,0];card.t=card.flatSeconds=0;card.strike=null;
@@ -550,7 +546,7 @@ function park(card){
     const el=card.$(id);
     controls[id]=el.type==='checkbox'?el.checked:el.value;
   }
-  parked={holder,controls,state,key:card.labKey,at:performance.now(),engine:card.$('engine').value,
+  parked={portal:persistent?card.portal:null,holder,controls,state,key:card.labKey,at:performance.now(),engine:card.$('engine').value,
     moving:card.$('motion').checked,timeout:setTimeout(discard,60000)};
 }
 function resume(card){
@@ -567,9 +563,9 @@ function resume(card){
   }
   if(card.labTrace)traceTab('resume renderer='+objectId(state.renderer)+' t='+state.t.toFixed(3));
   clearTimeout(parked.timeout);parked=null;
-  card.canvas.replaceWith(state.canvas);
+  if(!state.canvas.parentNode?.host?.hasAttribute('data-dwb-persistent'))card.canvas.replaceWith(state.canvas);
   Object.assign(card,state);
-  if(card.flat)card.canvas.after(card.flat.canvas);
+  if(card.flat&&card.flat.canvas.parentNode!==card.canvas.parentNode)card.canvas.after(card.flat.canvas);
   holder?.remove();
   if(card.labTrace)traceTab('canvas resumed connected='+card.canvas.isConnected);
   if(card.renderer)card.renderer._onLostCb=card.renderer._onRestoredCb=card.wake;
@@ -875,7 +871,7 @@ function transition(event){
 window.navigation?.addEventListener('currententrychange',()=>queueMicrotask(transition));
 window.addEventListener('location-changed',transition);
 window.addEventListener('popstate',transition);
-Object.assign(LabEditor,{connect,classic,effective,park,resume});
+Object.assign(LabEditor,{connect,classic,effective,park,resume,persistentPortal:()=>parked?.portal});
 if(!customElements.get('dwb-lab-editor')){
   customElements.define('dwb-lab-editor',LabEditor);
   customElements.define('dwb-lab-settings',LabSettings);

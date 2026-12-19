@@ -33,17 +33,13 @@ with sync_playwright() as pw:
         if(view){
           history.pushState(null,'','/weather-lab/'+views[index].path);
           dispatchEvent(new CustomEvent('location-changed'));
-          const previous=card.canvas;
+          const previous=card.canvas,parent=previous.parentNode;
           view.remove();
-          if(!previous.isConnected||!document.querySelector('[data-dwb-parked]'))throw Error('płótno odłączone');
+          if(!previous.isConnected||!previous.parentNode.host.hasAttribute('data-dwb-persistent'))throw Error('płótno odłączone');
           await new Promise(resolve=>requestAnimationFrame(resolve));
+          if(previous.parentNode!==parent)throw Error('przeniesione płótno');
           if(!previous.getBoundingClientRect().width)throw Error('płótno bez rozmiaru');
-          const gl=card.renderer;
-          const holder=document.querySelector('[data-dwb-parked]');
-          const c=holder.shadowRoot.querySelector('canvas'),ctx=c.getContext('webgl2');
-          const pixels=new Uint8Array(4);
-          ctx.readPixels(c.width/2,c.height/2,1,1,ctx.RGBA,ctx.UNSIGNED_BYTE,pixels);
-          if(!pixels[3]||!pixels.slice(0,3).some(Boolean))throw Error('utracona klatka');
+
         }
         view=Object.assign(document.createElement('hui-view'),{index,lovelace:{config:{views}},hass});
         const layout=document.createElement('hui-sections-view');
@@ -82,4 +78,5 @@ with sync_playwright() as pw:
     report=page.locator('textarea').input_value()
     assert report.count('WebGL reuse')==6 and 'WebGL new' not in report and not errors,(report,errors)
     print(*[line for line in report.splitlines() if 'WebGL ' in line],sep='\n')
+    page.evaluate("()=>{history.pushState(null,'','/other/a');dispatchEvent(new CustomEvent('location-changed'));document.querySelector('hui-view').remove();if(document.querySelector('[data-dwb-persistent]'))throw Error('pozostawiona warstwa')}")
     browser.close()

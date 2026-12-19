@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Weather Lab. Stała warstwa płótna poza hui-view, bez przenoszenia między zakładkami.
 - Weather Lab. Zachowanie bufora obrazu WebGL podczas przenoszenia płótna.
 - Weather Lab. Płótno pozostaje w dokumencie podczas wymiany zakładek.
 - Weather Lab. Zachowanie ustawień sceny i kamery między zakładkami tego samego silnika.

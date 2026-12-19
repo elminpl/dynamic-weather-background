@@ -1545,17 +1545,24 @@ class DwbCieloLab extends HTMLElement {
  if(!v)return;
  this.view=v;this.oldIsolation=[v.style.getPropertyValue('isolation'),v.style.getPropertyPriority('isolation')];
  v.style.setProperty('isolation','isolate','important');
- this.boundUI=false;this.portal=document.createElement('div');this.portal.setAttribute('data-dynamic-weather-background','');
+ this.boundUI=false;
+ const lab=location.pathname.startsWith('/weather-lab/');
+ this.portal=lab?customElements.get('dwb-lab-editor')?.persistentPortal?.():null;
+ const existing=!!this.portal;
+ this.portal??=document.createElement('div');this.portal.setAttribute('data-dynamic-weather-background','');
  Object.assign(this.portal.style,{position:'fixed',top:'0',left:'0',width:'100vw',height:'100dvh',zIndex:'-1',pointerEvents:'none',overflow:'hidden',background:'linear-gradient(#24466c,#94b4cc)'});
- const root=this.portal.attachShadow({mode:'open'});
- root.innerHTML='<style>:host{display:block}[hidden]{display:none!important}canvas{position:absolute;inset:0;display:block;width:100%;height:100%}</style>';
- root.append(this.canvas,this.overlay);
- (v.shadowRoot||v).prepend(this.portal);
+ const root=this.portal.shadowRoot||this.portal.attachShadow({mode:'open'});
+ if(!existing)root.innerHTML='<style>:host{display:block}[hidden]{display:none!important}canvas{position:absolute;inset:0;display:block;width:100%;height:100%}</style>';
+ if(!existing)root.append(this.canvas,this.overlay);
+ if(lab){
+   this.portal.dataset.dwbPersistent='';
+   if(!existing)v.parentNode.prepend(this.portal);
+ }else (v.shadowRoot||v).prepend(this.portal);
  this.shadowRoot.querySelector('ha-card').style.minHeight='0';
  this.shadowRoot.querySelector('ha-card').style.background='transparent';this.style.display='block';this.shadowRoot.querySelector('ha-card').style.marginTop='0';this.shadowRoot.querySelector('ha-card').style.position='fixed';this.shadowRoot.querySelector('ha-card').style.bottom='16px';this.shadowRoot.querySelector('ha-card').style.left='50%';this.shadowRoot.querySelector('ha-card').style.transform='translateX(-50%)';this.shadowRoot.querySelector('ha-card').style.width='min(780px, calc(100vw - 32px))';this.shadowRoot.querySelector('ha-card').style.maxHeight='45vh';this.shadowRoot.querySelector('ha-card').style.overflow='auto';this.shadowRoot.querySelector('ha-card').style.zIndex='5';
  this.dirty=true;
  }
- unmountBackground(){if(!this.portal)return;this.shadowRoot.querySelector('ha-card').prepend(this.canvas,this.overlay);this.portal.remove();if(this.oldIsolation[0])this.view.style.setProperty('isolation',...this.oldIsolation);else this.view.style.removeProperty('isolation');this.portal=null;this.view=null;this.shadowRoot.querySelector('ha-card').removeAttribute('style')}
+ unmountBackground(){if(!this.portal)return;this.shadowRoot.querySelector('ha-card').prepend(this.canvas,this.overlay);if(!this.portal.hasAttribute('data-dwb-persistent'))this.portal.remove();if(this.oldIsolation[0])this.view.style.setProperty('isolation',...this.oldIsolation);else this.view.style.removeProperty('isolation');this.portal=null;this.view=null;this.shadowRoot.querySelector('ha-card').removeAttribute('style')}
  connectedCallback(){
    this.wake=()=>{this.stopTest?.();this.last=0;this.pacing?.reset();this.dirty=true};
    this.refreshProfile=e=>{
@@ -1604,7 +1611,7 @@ class DwbCieloLab extends HTMLElement {
      this.size=size;this.dirty=true;pace?.reset();
    }
    try{
-     if(!this.renderer)this.renderer=new SkyRenderer(this.canvas,{webgl2:true,retainFrame:location.pathname.startsWith('/weather-lab/'),
+     if(!this.renderer)this.renderer=new SkyRenderer(this.canvas,{webgl2:true,
        onLost:()=>{this.last=0;this.dirty=true},onRestored:()=>{this.last=0;this.dirty=true}});
      const r=this.renderer;
      if(r.failed||r.lost)throw Error('WebGL niedostępny');
