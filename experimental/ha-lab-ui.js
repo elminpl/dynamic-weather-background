@@ -1529,7 +1529,9 @@ function transition(event){
     if(id!==transitionId)return;
     if(performance.now()-start>1600){log('timeout');clearOutgoingTab();return}
     const view=activeTabView(),cfg=navConfig(view);
-    const layout=view&&(tabLayouts(view)[0]||view.querySelector(tabTypes.join(',')));
+    const lab=to.startsWith('/weather-lab/');
+    const layout=view&&(lab?tabLayouts(view).find(el=>getComputedStyle(el).visibility!=='hidden'):
+      tabLayouts(view)[0]||view.querySelector(tabTypes.join(',')));
     const actual=view?.lovelace?.config?.views?.[view.index];
     if(!cfg||!layout||layout.hidden||view.hidden||(actual&&String(actual.path??view.index)!==to.split('/')[2])){
       const reason='wait view='+view?.index+' cfg='+!!cfg+' layout='+layout?.localName+' hidden='+!!(view?.hidden||layout?.hidden);
@@ -1538,7 +1540,10 @@ function transition(event){
     }
     const before=cfg.tabs.findIndex(tab=>tab.path===from.split('/')[2]);
     if(before<0||cfg.mode==='off'){log('skip '+cfg.mode+' from='+before);clearOutgoingTab();return}
-    // Jak w Classic, ruch i krycie mają osobne zegary.
+    // W laboratorium przesuwane karty zajmują rozłączne części kadru.
+    // Pełne zanikanie wygaszało nową kartę na większość drogi.
+    const paired=to.startsWith('/weather-lab/')&&cfg.mode==='fade_slide';
+    const duration=paired?800:1300;
     const distance=(before<cfg.index?1:-1)*Math.max(1,Math.round(view.getBoundingClientRect().width));
     function move(node,exit){
       const animations=[];
@@ -1547,8 +1552,9 @@ function transition(event){
         animations.push(node.animate(exit?frames.reverse():frames,
           {duration,easing,fill:exit?'forwards':'none'}));
       };
-      if(cfg.mode!=='fade')play('translate',(exit?-distance:distance)+'px 0','0px 0',800,'cubic-bezier(.42,0,.58,1)');
-      if(cfg.mode!=='slide')play('opacity',0,1,1300,'linear');
+      const ease='cubic-bezier(.42,0,.58,1)';
+      if(cfg.mode!=='fade')play('translate',(exit?-distance:distance)+'px 0','0px 0',800,ease);
+      if(cfg.mode!=='slide')play('opacity',paired ? .8 : 0,1,duration,paired?ease:'linear');
       return animations;
     }
     const surface=getComputedStyle(layout).display==='contents'?view:layout;
@@ -1564,13 +1570,15 @@ function transition(event){
     started??=document.timeline.currentTime;
     if(!first)for(const a of arrival)a.startTime=started;
     function follow(){
-      if(id!==transitionId||document.timeline.currentTime-started>=1300)return;
+      if(id!==transitionId||document.timeline.currentTime-started>=duration)return;
       if(!sampled&&document.timeline.currentTime-started>=380&&traceBox){
         sampled=true;
         const css=getComputedStyle(surface),rect=surface.getBoundingClientRect();
         log('sample '+lastIn.playState+' x='+css.translate+' opacity='+css.opacity+' size='+Math.round(rect.width)+'x'+Math.round(rect.height)+' visible='+css.visibility);
       }
-      if(!layout.isConnected||layout.hidden||view.hidden){
+      // HA może zachować poprzednią sekcję pod display:none bez atrybutu hidden.
+      if(!layout.isConnected||layout.hidden||view.hidden||
+         (lab&&(!layout.getClientRects().length||getComputedStyle(layout).visibility==='hidden'))){
         log('layout replaced');
         for(const a of arrival)a.cancel();
         enter();
@@ -1582,7 +1590,7 @@ function transition(event){
     if(first&&old&&old===outgoingTab){
       clearTimeout(old.timer);
       const finish=()=>{if(old===outgoingTab)clearOutgoingTab()};
-      old.timer=setTimeout(finish,1450);
+      old.timer=setTimeout(finish,duration+150);
       const last=move(old.sheet,true).at(-1);
       last.onfinish=last.oncancel=finish;
     }

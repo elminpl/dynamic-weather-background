@@ -85,7 +85,7 @@ Uruchom `python3 scripts/test-navigation.py`. Test Chromium używa syntetycznych
 
 ## Pomiar i rzeczywista wymiana elementów widoku
 
-- `python3 scripts/test-tab-swap.py` klika zakładki w Chromium, usuwa poprzedni hui-view i po 80 ms montuje nowy lub poprzednio używany widok. Sprawdza przesunięcie i krycie obu warstw w 0, 400, 800 i 1250 ms oraz sprzątanie kopii.
+- `python3 scripts/test-tab-swap.py` klika zakładki w Chromium, usuwa poprzedni hui-view i po 80 ms montuje nowy lub poprzednio używany widok. Sprawdza przesunięcie i krycie obu warstw w 0, 400 i 800 ms oraz sprzątanie kopii.
 - `python3 scripts/test-diagnostics.py` wykonuje pomiary deszczu w emulowanych oknach 360×780 (P30), 390×844 (Auto) i 1920×1080 (lite i Classic). Włączenie animacji programowego WebGL jest wymuszone wyłącznie w teście. To sprawdzenie instrumentacji, nie porównanie wydajności urządzeń.
 - Na każdym fizycznym urządzeniu uruchom pomiar dla pogodnej nocy, deszczu i burzy. Zachowaj silnik, jakość, rozmiar bufora, FPS, P95 i liczbę opóźnień. Dla Auto powtórz po stabilizacji jakości. Ocenę przejść wykonaj oddzielnie przy kliknięciu i swipe, również z ograniczeniem ruchu.
 
@@ -101,3 +101,5 @@ Panel diagnostyki z modułu Weather Lab mierzy położenie warstw i pierwszej zn
 
 - python3 scripts/test-cached-tabs.py sprawdza cztery przełączenia przy dwóch hui-view zachowanych w drzewie.
 - python3 scripts/test-lab-regression.py sprawdza obserwację bez profilu, ruch i powtarzalność chmur oraz oba silniki lokalnego podglądu.
+
+Test python3 scripts/test-tab-pixels.py w Chromium odtwarza kolejność 1 → 2 → 3 → 4 → 2 → 1 → 0 na stałym tle. Po rozpoczęciu animacji zatrzymuje ją w 400 ms i odczytuje kolory kart z obu stron zrzutu. Osobny przebieg na symulowanej ścieżce DOM sprawdza poprzednie krycie. Test tab-swap uwzględnia również sekcję ukrytą przez CSS bez odłączenia od strony.

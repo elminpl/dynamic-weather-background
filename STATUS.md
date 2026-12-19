@@ -149,3 +149,9 @@ Po zgłoszeniu, że w HA przesuwa się tylko pierwsza zakładka, dodano niezale�
 Raport HA dla przejść 13 i 14 pokazał przesunięcia około +714 i −714 px po 380 ms i zakończenie obu animacji. Anulowanie zakończonego obiektu przy następnej nawigacji zniekształcało dziennik. Raport nie dowodzi, że ruszyły widoczne karty. W Chromium odtworzono brak powrotu przy dwóch zachowanych hui-view. Weather Lab szuka teraz widoku zgodnego z adresem i położeniem. Na DOM dodano za zgodą użytkownika wyłącznie pasywną obserwację. Do weryfikacji pozostaje ruch kart na urządzeniu.
 
 Classic w laboratorium przesuwa dwie tekstury szumu o różnych skalach i prędkościach. Zastąpiono osobny silnik Cielo przez Physical Sky także w podglądzie lokalnym. Zostają identyfikatory karty i ścieżki HA oraz licencja współdzielonego kodu. Przeszły cached-tabs, tab-swap, navigation, editor, camera, sync, sky, landscape, lab-regression i kontrola buildu. WebGL sprawdzono programowo. Powrót przez dwa zasoby z ce8b008.
+
+## Kolejne przesunięcia w Weather Lab
+
+Raport DOM pokazał ruch karty i układu oraz zakończenie sześciu przejść. Przy 390 ms krycie wejścia wynosiło 26–29%. W Weather Lab tryb fade_slide używa teraz 80–100% krycia w ciągu 800 ms, w połowie obie warstwy mają 90%. Wersja 684da66 w teście z ukryciem poprzedniej sekcji przez CSS straciła animację przy czwartym przełączeniu. Teraz widoczna sekcja kontynuuje ruch. Raport nie potwierdza tego scenariusza na urządzeniu.
+
+Przeszły tab-pixels, tab-swap, cached-tabs, navigation, lab-regression, editor, sync i kontrola buildu. W DOM zachowano poprzednie działanie i diagnostykę. Powrót przez ha-lab-ui.js z 684da66.

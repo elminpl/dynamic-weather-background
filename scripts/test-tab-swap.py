@@ -32,6 +32,18 @@ with sync_playwright() as pw:
         history.pushState(null,'','/weather-lab/'+path);
         turn++;
         if(turn!==3)window.dispatchEvent(new CustomEvent('location-changed'));
+        if(turn===4){
+          const view=ha.lastElementChild;
+          views[1]=Object.assign(view.cloneNode(true),{index:1,lovelace,hass:ha.hass});
+          view.index=0;
+          setTimeout(()=>{
+            const next=views[0].firstElementChild.cloneNode(true);
+            view.firstElementChild.style.display='none';
+            view.append(next);
+            view.dataset.cached='true';
+          },100);
+          return;
+        }
         if(turn===2){
           // HA zmienia indeks przed wymianą układu w tym samym hui-view.
           const view=ha.lastElementChild;
@@ -54,25 +66,29 @@ with sync_playwright() as pw:
         page.click(f'[data-path="{path}"]')
         if turn==2:
             page.wait_for_selector('hui-view[data-ready]')
-        page.wait_for_function("document.querySelector('hui-view')?.firstElementChild.getAnimations().length",timeout=2200)
+        if turn==4:
+            page.wait_for_selector('hui-view[data-cached]')
+        page.wait_for_function("document.querySelector('hui-view')?.lastElementChild.getAnimations().length",timeout=2200)
         report=page.evaluate("""direction=>{
-          const node=document.querySelector('hui-view').firstElementChild;
+          const node=document.querySelector('hui-view').lastElementChild;
           const old=document.querySelector('body > [inert]');
           if(!old||old.style.visibility!=='visible')throw Error('brak starego widoku');
           const [slide,a]=node.getAnimations(),[out,b]=old.getAnimations({subtree:true});
           const all=[slide,a,out,b];
           const width=node.getBoundingClientRect().width;
-          const samples=[0,400,800,1250].map(ms=>{
+          const samples=[0,400,800].map(ms=>{
             for(const anim of all){anim.pause();anim.currentTime=ms}
             const x=el=>parseFloat(getComputedStyle(el).translate)||0;
             const expected=direction*width*Math.min(ms/800,1);
             if(Math.abs(x(node)-(direction*width-expected))>1||
                Math.abs(x(out.effect.target)+expected)>1)throw Error('dystans '+ms);
-            if(Math.abs(+getComputedStyle(node).opacity-ms/1300)>.001)throw Error('czas zanikania');
+            if(Math.abs(+getComputedStyle(node).opacity-(.8+.2*ms/800))>.001)throw Error('czas zanikania');
             return [+getComputedStyle(node).opacity,+getComputedStyle(b.effect.target).opacity];
           });
           all.forEach(anim=>anim.finish());return samples;
         }""",1 if path=='b' else -1)
+        if turn==4:
+            page.evaluate("document.querySelector('hui-view').firstElementChild.remove()")
         print(path,report)
         assert all(x[0]<y[0] and x[1]>y[1] for x,y in zip(report,report[1:]))
         page.wait_for_function("!document.querySelector('body > [inert]')")
