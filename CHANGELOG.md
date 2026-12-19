@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Weather Lab. Płótno pozostaje w dokumencie podczas wymiany zakładek.
 - Weather Lab. Zachowanie ustawień sceny i kamery między zakładkami tego samego silnika.
 - Weather Lab. Trzy zakładki Physical Sky z kartami HA i diagnostyką ponownego użycia WebGL.
 - Weather Lab. Przeniesienie ruchu na nową sekcję po ukryciu starej przez CSS i większe krycie kart w trakcie przesuwania.

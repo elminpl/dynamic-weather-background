@@ -33,7 +33,11 @@ with sync_playwright() as pw:
         if(view){
           history.pushState(null,'','/weather-lab/'+views[index].path);
           dispatchEvent(new CustomEvent('location-changed'));
+          const previous=card.canvas;
           view.remove();
+          if(!previous.isConnected||!document.querySelector('[data-dwb-parked]'))throw Error('płótno odłączone');
+          await new Promise(resolve=>requestAnimationFrame(resolve));
+          if(!previous.getBoundingClientRect().width)throw Error('płótno bez rozmiaru');
         }
         view=Object.assign(document.createElement('hui-view'),{index,lovelace:{config:{views}},hass});
         const layout=document.createElement('hui-sections-view');
@@ -53,6 +57,7 @@ with sync_playwright() as pw:
         };
         await ready();frame();await ready();
         if(card.firstLabFrame)throw Error('brak klatki');
+        if(document.querySelector('[data-dwb-parked]'))throw Error('warstwa nieusunięta');
       }
       await mount(0);
       card.$('scale').value='12';

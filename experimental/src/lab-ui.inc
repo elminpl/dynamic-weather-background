@@ -513,6 +513,7 @@ let parked;
 function discard(){
   if(!parked)return;
   clearTimeout(parked.timeout);
+  parked.holder?.remove();
   parked.state.renderer?.dispose();
   parked=null;
 }
@@ -528,7 +529,19 @@ function park(card){
   const placeholder=card.canvas.cloneNode();
   placeholder.hidden=false;
   card.canvas.replaceWith(placeholder);
-  card.flat?.canvas.remove();
+  let holder;
+  if(card.labTrace){
+    holder=document.createElement('div');
+    holder.dataset.dwbParked='';
+    holder.style.cssText='position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden';
+    const root=holder.attachShadow({mode:'open'});
+    root.innerHTML='<style>canvas{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none}[hidden]{display:none!important}</style>';
+    root.append(state.canvas);
+    if(state.flat)root.append(state.flat.canvas);
+    document.body.append(holder);
+    traceTab('canvas parked connected='+state.canvas.isConnected);
+  }
+  if(!holder)card.flat?.canvas.remove();
   card.canvas=placeholder;
   card.renderer=card.flat=card.pacing=card.mode=null;
   card.wind=[0,0];card.t=card.flatSeconds=0;card.strike=null;
@@ -537,7 +550,7 @@ function park(card){
     const el=card.$(id);
     controls[id]=el.type==='checkbox'?el.checked:el.value;
   }
-  parked={controls,state,key:card.labKey,at:performance.now(),engine:card.$('engine').value,
+  parked={holder,controls,state,key:card.labKey,at:performance.now(),engine:card.$('engine').value,
     moving:card.$('motion').checked,timeout:setTimeout(discard,60000)};
 }
 function resume(card){
@@ -545,7 +558,7 @@ function resume(card){
   card.labKey=JSON.stringify([card._hass.user.id,route().split('/')[1]]);
   if(!parked||card.renderer||card.flat)return;
   if(parked.key!==card.labKey){discard();return}
-  const {state,at,engine,moving,controls}=parked;
+  const {state,at,engine,moving,controls,holder}=parked;
   if(card.labTrace&&engine===card.$('engine').value){
     for(const [id,value] of Object.entries(controls||{})){
       const el=card.$(id);
@@ -557,6 +570,8 @@ function resume(card){
   card.canvas.replaceWith(state.canvas);
   Object.assign(card,state);
   if(card.flat)card.canvas.after(card.flat.canvas);
+  holder?.remove();
+  if(card.labTrace)traceTab('canvas resumed connected='+card.canvas.isConnected);
   if(card.renderer)card.renderer._onLostCb=card.renderer._onRestoredCb=card.wake;
   const dt=Math.max(0,(performance.now()-at)/1000);
   if(moving&&!card.media.matches&&dt<2){

@@ -167,3 +167,7 @@ Diagnostyka pokazuje identyfikatory renderera, kontekstu, płótna i programu, c
 Raport użytkownika potwierdza renderer=1, gl=2, canvas=3 i program=5 w kolejnych widokach. Między zakładkami Physical Sky przerwy wynoszą 33–50 ms, czas animacji rośnie. Przerwa 5183 ms dotyczy pobytu w Classic. Nie stwierdzono restartu kontekstu w raporcie.
 
 Przenosimy teraz także ustawienia kamery, tarczy, pogody i czasu między widokami tego samego silnika w Weather Lab. Poprzednio nowe karty przywracały domyślne wartości kontrolek. Test sześciu przełączeń potwierdził zachowanie azymutu 90° i tarczy 12× oraz tych samych obiektów WebGL. Przeszły navigation, editor i kontrola buildu. Test GPU jest programowy. Efekt wizualny wymaga potwierdzenia na urządzeniu. Powrót przez ha-lab-ui.js z 176841a.
+
+## Płótno podczas wymiany zakładki
+
+Parkowanie odłączało płótno od strony do zamontowania kolejnego widoku. W Weather Lab utrzymujemy je teraz w tymczasowej warstwie dokumentu, usuwanej po wznowieniu lub zwolnieniu sesji. Test sześciu przełączeń sprawdza połączenie płótna i jego rozmiar podczas jednej klatki bez hui-view, zachowanie obiektów WebGL i usunięcie warstwy po wznowieniu. Przeszły też navigation, tab-swap, editor i kontrola buildu. Renderowanie sprawdzono na programowym GPU. Nie potwierdzono jeszcze braku mignięcia w aplikacji HA. Powrót przez ha-lab-ui.js z 74a5a5e.
