@@ -82,8 +82,7 @@ with sync_playwright() as pw:
       card.media={matches:true};
       set('dir',90);draw();
       if(card.travel||card.camera.yaw!==Math.PI/2) throw Error('Ograniczenie ruchu');
-      set('engine','cielo');draw();
-      if(!card.overlay.hidden||!$('dir').closest('details').hidden) throw Error('Cielo');
+      if($('engine').querySelector('[value=cielo]'))throw Error('Stary silnik');
       set('engine','physical');set('dir','auto');draw();
       if(card.camera.yaw!==Math.PI) throw Error('Auto');
       renderer.draw=(s,v)=>{frame=s;view=v};

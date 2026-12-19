@@ -454,7 +454,8 @@ export class SkyRenderer {
     const darkness = scene.coverage / 100 * (scene.time === "night" ? .2 : .36);
     ctx.globalAlpha = darkness; ctx.fillStyle = "#25364c"; ctx.fillRect(0, 0, w, h);
     const coverage=scene.storm?Math.max(85,scene.coverage):scene.coverage;
-    if (c.clouds && coverage > 0) {
+    if (c.clouds && coverage>0 && (route().startsWith('/weather-lab/') || location.pathname.startsWith('/experimental/'))) classicClouds(ctx,w,h,scene,c,coverage,seconds);
+    else if (c.clouds && coverage > 0) {
       for (let layer = 0; layer < 2; layer++) {
         const speed = layer ? c.cloud_speed_secondary : c.cloud_speed;
         for (let i = 0; i < 7; i++) {
@@ -643,7 +644,12 @@ export function findView(node) {
   }
   return null;
 }
-function activeTabView(){
+const tabTypes=["hui-sections-view","hui-masonry-view","hui-panel-view","hui-sidebar-view"];
+function tabLayouts(view){
+  const roots=[view.shadowRoot,view].filter(Boolean);
+  return [...new Set(roots.flatMap(root=>tabTypes.flatMap(tag=>[...root.querySelectorAll(tag)])))].filter(el=>el.getClientRects().length);
+}
+function originalTabView(){
   const root=document.querySelector("home-assistant");
   if(!root)return null;
   const queue=[root],seen=new Set();
@@ -655,11 +661,6 @@ function activeTabView(){
     queue.push(...(node.children||[]));
   }
   return null;
-}
-const tabTypes=["hui-sections-view","hui-masonry-view","hui-panel-view","hui-sidebar-view"];
-function tabLayouts(view){
-  const roots=[view.shadowRoot,view].filter(Boolean);
-  return [...new Set(roots.flatMap(root=>tabTypes.flatMap(tag=>[...root.querySelectorAll(tag)])))].filter(el=>el.getClientRects().length);
 }
 let outgoingTab=null;
 function clearOutgoingTab(){if(outgoingTab){clearTimeout(outgoingTab.timer);outgoingTab.layer.remove();outgoingTab=null;}}
@@ -731,6 +732,59 @@ function captureOutgoingTab(view){
       element.style.transform="translate("+dx+"px,"+dy+"px) scale("+sx+","+sy+")";
     }
     outgoingTab={path:location.pathname.replace(/\/$/,""),layer,sheet,bridge,timer:setTimeout(clearOutgoingTab,1900)};}catch(_){layer.remove();}
+}
+// Dwie bezszwowe warstwy szumu. Koszt generowania ponosimy tylko przy
+// zmianie pory lub pogody. Klatki animacji przesuwają gotowe tekstury.
+let cloudCache;
+function cloudTile(layer,cover,night,storm,low){
+  const tile=document.createElement('canvas'),w=tile.width=512,h=tile.height=192;
+  const ctx=tile.getContext('2d'),img=ctx.createImageData(w,h);
+  let seed=2179+layer*371;
+  const grid=Float32Array.from({length:65536},()=>{
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return seed/4294967296;
+  });
+  const smooth=x=>x*x*(3-2*x);
+  function noise(x,y,n){
+    const u=x*n,v=y*n,i=Math.floor(u),j=Math.floor(v);
+    const a=smooth(u-i),b=smooth(v-j);
+    const p=(j&255)*256,q=((j+1)&255)*256,l=i%n,r=(i+1)%n;
+    return (grid[p+l]*(1-a)+grid[p+r]*a)*(1-b)+(grid[q+l]*(1-a)+grid[q+r]*a)*b;
+  }
+  const shade=night?[28,39,62]:storm?[47,60,78]:low?[96,82,104]:[103,127,154];
+  const lit=night?[107,124,151]:storm?[153,165,179]:low?[255,192,145]:[255,253,248];
+  const field=new Float32Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const u=x/w,v=y/h;
+    const warp=noise(u,v,4)*.15;
+    let f=0;
+    for(let n=4,k=.49;n<=128;n*=2,k*=.53)
+      f+=k*noise(u+warp,v*(layer?1.05:1.75)+warp,n);
+    field[y*w+x]=f;
+  }
+  for(let i=0;i<field.length;i++){
+    const y=Math.floor(i/w),v=y/h,f=field[i];
+    const density=smooth(Math.max(0,Math.min(1,(f-.69+cover*.54-v*v*.12)*5)));
+    const light=Math.max(0,Math.min(1,.93-.58*f-.22*v+2.7*(f-field[Math.max(0,y-5)*w+i%w])));
+    for(let c=0;c<3;c++)img.data[4*i+c]=shade[c]+(lit[c]-shade[c])*light;
+    img.data[4*i+3]=255*density*smooth(Math.min(1,(1-v)*4))*(layer?.89:.64);
+  }
+  ctx.putImageData(img,0,0);
+  return tile;
+}
+function classicClouds(ctx,w,h,scene,c,coverage,seconds){
+  const cover=Math.round(coverage/5)*.05,key=[cover,scene.time,scene.storm].join();
+  if(cloudCache?.key!==key)cloudCache={key,tiles:[0,1].map(layer=>
+    cloudTile(layer,cover,scene.time==='night',scene.storm,['dawn','dusk'].includes(scene.time)))};
+  ctx.save();
+  ctx.globalAlpha=Math.min(1,coverage/20)*c.cloud_opacity/100;
+  cloudCache.tiles.forEach((tile,layer)=>{
+    const speed=layer?c.cloud_speed:c.cloud_speed_secondary;
+    const span=Math.ceil(Math.max(w,h*1.6)*(layer?1.25:1.55));
+    const offset=Math.round((seconds/speed*(scene.storm?1.45:1)%1)*span);
+    for(const x of [offset-span,offset])ctx.drawImage(tile,x,0,span,h*(layer?.84:.74));
+  });
+  ctx.restore();
 }
 
 // Dodatkowe warstwy Classic są rysowane przed chmurami i przed opadami.
@@ -849,7 +903,7 @@ function effective(h,config){
   return local.paths?.includes(route())?{...config,...local.options}:config;
 }
 const english=h=>languageFor(h)==='en';
-const renderers={physical:'WebGL · Physical Sky',classic:'Classic · Canvas 2D',cielo:'WebGL · Cielo'};
+const renderers={physical:'WebGL · Physical Sky',classic:'Classic · Canvas 2D'};
 const choice=(obj,tag)=>Object.hasOwn(obj,tag)?tag:Object.keys(obj)[0];
 
 class LabEditor extends HTMLElement {
@@ -868,6 +922,7 @@ class LabEditor extends HTMLElement {
     const baseline=signature(local);
     this.edited=false;
     const c=this.manager?{entity:this.config.entity,...local.options}:{...this.config};
+    if(c.engine==='cielo')c.engine='physical';
     const root=this.shadowRoot;
     root.innerHTML=`<style>
       :host{display:block;color:var(--primary-text-color,#213547);font:inherit}
@@ -1142,7 +1197,8 @@ function connect(card){
   }
   syncProfile(card._hass);
   card.stopTest?.();
-  const c=effective(card._hass,card.config);
+  const c={...effective(card._hass,card.config)};
+  if(c.engine==='cielo')c.engine='physical';
   if(!card.$('engine').querySelector('[value=off]'))card.$('engine').add(new Option(english(card._hass)?'Cards only':'Tylko karty','off'));
   card.options=c;
   for(const key of ['engine','quality','motion']){
@@ -1277,6 +1333,28 @@ function resume(card){
   }
 }
 
+// Buforowane zakładki HA mogą mieć rozmiar i visibility:visible poza ekranem.
+// Nie zatrzymuj wyszukiwania na pierwszym hui-view z poprzednim indeksem.
+function activeTabView(){
+  if(!route().startsWith('/weather-lab/'))return originalTabView();
+  const target=route().split('/')[2],queue=[document.querySelector('home-assistant')];
+  let fallback;
+  for(const node of queue){
+    if(!node||node.matches('ha-card,ha-dialog,hui-card,[hidden],[inert],[aria-hidden=true]'))continue;
+    if(node.localName==='hui-view'){
+      const rect=node.getBoundingClientRect();
+      if(rect.right<=0||rect.left>=innerWidth||rect.bottom<=0||rect.top>=innerHeight||
+         getComputedStyle(node).visibility==='hidden')continue;
+      const current=node.lovelace?.config?.views?.[node.index];
+      if(current&&String(current.path??node.index)===target)return node;
+      if(!current)fallback??=node;
+      continue;
+    }
+    if(node.shadowRoot)queue.push(...node.shadowRoot.children);
+    queue.push(...node.children);
+  }
+  return fallback;
+}
 function navConfig(view){
   const h=view?.hass||document.querySelector('home-assistant')?.hass;
   const views=view?.lovelace?.config?.views;
@@ -1333,10 +1411,41 @@ window.addEventListener('touchend',e=>{
 },touchOptions);
 
 // Poza hui-view, żeby wynik przetrwał wymianę karty i układu.
-let traceBox,traceOutput;
+// Odczyt geometrii bez przejmowania nawigacji, także przy braku profilu tła.
+const traceScope=()=>/^\/(weather-lab|dashboard-dom)(?:\/|$)/.exec(route())?.[1];
+function visibleCard(layout){
+  const queue=[layout];
+  for(const node of queue){
+    if(node.matches('ha-card,hui-card')&&node.getBoundingClientRect().height>2)return node;
+    if(node.shadowRoot)queue.push(...node.shadowRoot.children);
+    queue.push(...node.children);
+    if(queue.length>500)break;
+  }
+}
+function observeTab(id){
+  const scope=traceScope();
+  if(!scope)return;
+  for(const delay of [100,390,860,1400])setTimeout(()=>{
+    if(transitionId!==id||traceScope()!==scope)return;
+    const view=activeTabView();
+    if(!view){traceTab('#'+id+' no view');return}
+    const layouts=tabLayouts(view);
+    const describe=node=>{
+      if(!node)return '-';
+      const r=node.getBoundingClientRect(),css=getComputedStyle(node);
+      return Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height)+' α='+Number(css.opacity).toFixed(2);
+    };
+    const layout=layouts[0];
+    const card=layout&&visibleCard(layout);
+    traceTab('#'+id+' +'+delay+' index='+view.index+' layouts='+layouts.length+
+      ' animations='+(layout?.getAnimations().length||0)+' layout='+describe(layout)+' card='+describe(card)+
+      ' exit='+describe(outgoingTab?.sheet));
+  },delay);
+}
+let traceBox,traceOutput,traceDashboard;
 const traceLines=[];
 function traceTab(message){
-  if(!route().startsWith('/weather-lab/'))return;
+  if(!traceScope())return;
   traceLines.push(Math.round(performance.now())+' '+message);
   if(traceLines.length>120)traceLines.shift();
   if(traceBox?.open)showTrace();
@@ -1346,10 +1455,11 @@ function showTrace(){
   traceOutput.scrollTop=traceOutput.scrollHeight;
 }
 function tracePanel(){
-  if(!route().startsWith('/weather-lab/')){
-    traceBox?.remove();traceBox=null;traceOutput=null;traceLines.length=0;return;
+  const scope=traceScope();
+  if(traceDashboard!==scope){
+    traceBox?.remove();traceBox=null;traceOutput=null;traceLines.length=0;traceDashboard=scope;
   }
-  if(traceBox||!document.body)return;
+  if(!scope||traceBox||!document.body)return;
   const en=english(document.querySelector('home-assistant')?.hass||{language:navigator.language});
   traceBox=document.createElement('details');
   traceBox.id='dwb-transition-log';
@@ -1368,7 +1478,7 @@ function tracePanel(){
   };
   clear.onclick=()=>{traceLines.length=0;status.textContent='';showTrace()};
   document.body.append(traceBox);
-  traceTab('Weather Lab · ms · '+route().split('/')[2]);
+  traceTab(scope==='dashboard-dom'?'DOM · ms':'Weather Lab · ms · '+route().split('/')[2]);
 }
 tracePanel();
 let previous=route(),transitionId=0,arrival=[];
@@ -1387,9 +1497,9 @@ window.addEventListener('click',e=>{
   if(e.button||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
   const tab=e.composedPath().find(n=>n.matches?.('ha-tab-group-tab,ha-tab,ha-tab-group [role=tab]'));
   if(!tab||tab.dataset.path===route().split('/')[2])return;
+  traceTab('click '+tab.localName);
   const h=document.querySelector('home-assistant')?.hass;
   if(!h||(!route().startsWith('/weather-lab/')&&!prefs(h).paths?.includes(route())))return;
-  traceTab('click '+tab.localName);
   capture(activeTabView());
 },true);
 function transition(event){
@@ -1399,14 +1509,15 @@ function transition(event){
   if(to===from)return;
   previous=to;gesture=null;
   const id=++transitionId;
+  observeTab(id);
   const log=msg=>traceTab('#'+id+' '+msg);
-  if(from.startsWith('/weather-lab/'))log(from.split('/')[2]+' → '+to.split('/')[2]);
-  for(const a of arrival)a.cancel();
+  if(to.startsWith('/weather-lab/')&&from.startsWith('/weather-lab/'))log(from.split('/')[2]+' → '+to.split('/')[2]);
+  for(const a of arrival)if(a.playState!=='finished')a.cancel();
   arrival=[];
   if(from.split('/')[1]!==to.split('/')[1]){clearOutgoingTab();discard();return}
   const h=document.querySelector('home-assistant')?.hass;
   if(!h||reduceMotion()||(!to.startsWith('/weather-lab/')&&!prefs(h).paths?.includes(to))){
-    log(!h?'no hass':'reduced motion / scope');
+    log(!h?'no hass':reduceMotion()?'reduced motion':'outside profile');
     clearOutgoingTab();return;
   }
   const old=outgoingTab?.path===from?outgoingTab:null;

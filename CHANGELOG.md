@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Weather Lab. Wybór widoku według adresu i indeksu, pasywne pomiary kart na DOM, dwie warstwy chmur Classic oraz migracja z osobnego Cielo do Physical Sky.
 - Weather Lab. Lokalna diagnostyka przejść z kopiowaniem raportu, łagodniejszy teren Physical Sky i nieregularne wzgórza Classic.
 - Weather Lab. Trwające przesunięcie przechodzi na nowy układ po opóźnionej wymianie zawartości zakładki.
 - Weather Lab. Przywrócono ruch o szerokość widoku przez 800 ms i liniowe przenikanie przez 1300 ms z Classic.

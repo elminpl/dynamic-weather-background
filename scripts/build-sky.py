@@ -61,9 +61,9 @@ print(hashlib.sha256(bundle).hexdigest())
 classic = (base.parent / 'dist/dynamic-weather-background.js').read_text()
 def section(start, end):
     return classic[classic.index(start):classic.index(end, classic.index(start))]
-core = section('/* Dynamic Weather', 'const owners =') + section('function activeTabView()', 'function globalTabConfig(')
+core = section('/* Dynamic Weather', 'const owners =')
 # Z Classic korzystamy tylko z pasywnego obrazu treści, bez kopiowania tła WebGL.
-core += section('const tabTypes=', 'function activeTabView(')
+core += section('const tabTypes=', 'function globalTabConfig(').replace('function activeTabView()', 'function originalTabView()')
 snapshot = section('let outgoingTab=null;', 'window.addEventListener("click",event=>')
 snapshot = snapshot[:snapshot.index('  const weather=')] + snapshot[snapshot.index('  layer.append(bridge,sheet);'):]
 snapshot = snapshot.replace('copy.src=node.currentSrc||node.src;', 'if(node.currentSrc?.startsWith("data:"))copy.src=node.currentSrc;')
@@ -74,6 +74,12 @@ core = core.replace('el.localName === "dynamic-weather-background"', '["dynamic-
 core = core.replace('el.querySelector?.("dynamic-weather-background")','el.querySelector?.("dynamic-weather-background,dwb-cielo-lab,dwb-lab-settings")')
 core = core.replace('    const darkness = scene.coverage', '    classicLight(ctx,w,h,scene);\n    const darkness = scene.coverage')
 core = core.replace('    this._precipitation(scene, c, q, seconds);','    classicHills(ctx,w,h,scene);\n    this._precipitation(scene, c, q, seconds);')
+# Produkcyjne dashboardy zachowują poprzedni rysunek chmur.
+start = core.index('    if (c.clouds && coverage > 0) {')
+end = core.index('    ctx.globalAlpha = c.effects_opacity', start)
+core = (core[:start] + "    if (c.clouds && coverage>0 && (route().startsWith('/weather-lab/') || location.pathname.startsWith('/experimental/'))) classicClouds(ctx,w,h,scene,c,coverage,seconds);\n    else " +
+        core[start:end].lstrip() + core[end:])
+core += (base/'src/classic-clouds.inc').read_text()
 ui = ('/*\n'+(base.parent/'LICENSE').read_text()+'*/\n'+core+(base/'src/lab-ui.inc').read_text()).encode()
 ui_file = base/'ha-lab-ui.js'
 if len(ui)>LIMIT:

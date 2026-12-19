@@ -115,7 +115,7 @@ function effective(h,config){
   return local.paths?.includes(route())?{...config,...local.options}:config;
 }
 const english=h=>languageFor(h)==='en';
-const renderers={physical:'WebGL · Physical Sky',classic:'Classic · Canvas 2D',cielo:'WebGL · Cielo'};
+const renderers={physical:'WebGL · Physical Sky',classic:'Classic · Canvas 2D'};
 const choice=(obj,tag)=>Object.hasOwn(obj,tag)?tag:Object.keys(obj)[0];
 
 class LabEditor extends HTMLElement {
@@ -134,6 +134,7 @@ class LabEditor extends HTMLElement {
     const baseline=signature(local);
     this.edited=false;
     const c=this.manager?{entity:this.config.entity,...local.options}:{...this.config};
+    if(c.engine==='cielo')c.engine='physical';
     const root=this.shadowRoot;
     root.innerHTML=`<style>
       :host{display:block;color:var(--primary-text-color,#213547);font:inherit}
@@ -408,7 +409,8 @@ function connect(card){
   }
   syncProfile(card._hass);
   card.stopTest?.();
-  const c=effective(card._hass,card.config);
+  const c={...effective(card._hass,card.config)};
+  if(c.engine==='cielo')c.engine='physical';
   if(!card.$('engine').querySelector('[value=off]'))card.$('engine').add(new Option(english(card._hass)?'Cards only':'Tylko karty','off'));
   card.options=c;
   for(const key of ['engine','quality','motion']){
@@ -543,6 +545,28 @@ function resume(card){
   }
 }
 
+// Buforowane zakładki HA mogą mieć rozmiar i visibility:visible poza ekranem.
+// Nie zatrzymuj wyszukiwania na pierwszym hui-view z poprzednim indeksem.
+function activeTabView(){
+  if(!route().startsWith('/weather-lab/'))return originalTabView();
+  const target=route().split('/')[2],queue=[document.querySelector('home-assistant')];
+  let fallback;
+  for(const node of queue){
+    if(!node||node.matches('ha-card,ha-dialog,hui-card,[hidden],[inert],[aria-hidden=true]'))continue;
+    if(node.localName==='hui-view'){
+      const rect=node.getBoundingClientRect();
+      if(rect.right<=0||rect.left>=innerWidth||rect.bottom<=0||rect.top>=innerHeight||
+         getComputedStyle(node).visibility==='hidden')continue;
+      const current=node.lovelace?.config?.views?.[node.index];
+      if(current&&String(current.path??node.index)===target)return node;
+      if(!current)fallback??=node;
+      continue;
+    }
+    if(node.shadowRoot)queue.push(...node.shadowRoot.children);
+    queue.push(...node.children);
+  }
+  return fallback;
+}
 function navConfig(view){
   const h=view?.hass||document.querySelector('home-assistant')?.hass;
   const views=view?.lovelace?.config?.views;
@@ -599,10 +623,41 @@ window.addEventListener('touchend',e=>{
 },touchOptions);
 
 // Poza hui-view, żeby wynik przetrwał wymianę karty i układu.
-let traceBox,traceOutput;
+// Odczyt geometrii bez przejmowania nawigacji, także przy braku profilu tła.
+const traceScope=()=>/^\/(weather-lab|dashboard-dom)(?:\/|$)/.exec(route())?.[1];
+function visibleCard(layout){
+  const queue=[layout];
+  for(const node of queue){
+    if(node.matches('ha-card,hui-card')&&node.getBoundingClientRect().height>2)return node;
+    if(node.shadowRoot)queue.push(...node.shadowRoot.children);
+    queue.push(...node.children);
+    if(queue.length>500)break;
+  }
+}
+function observeTab(id){
+  const scope=traceScope();
+  if(!scope)return;
+  for(const delay of [100,390,860,1400])setTimeout(()=>{
+    if(transitionId!==id||traceScope()!==scope)return;
+    const view=activeTabView();
+    if(!view){traceTab('#'+id+' no view');return}
+    const layouts=tabLayouts(view);
+    const describe=node=>{
+      if(!node)return '-';
+      const r=node.getBoundingClientRect(),css=getComputedStyle(node);
+      return Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height)+' α='+Number(css.opacity).toFixed(2);
+    };
+    const layout=layouts[0];
+    const card=layout&&visibleCard(layout);
+    traceTab('#'+id+' +'+delay+' index='+view.index+' layouts='+layouts.length+
+      ' animations='+(layout?.getAnimations().length||0)+' layout='+describe(layout)+' card='+describe(card)+
+      ' exit='+describe(outgoingTab?.sheet));
+  },delay);
+}
+let traceBox,traceOutput,traceDashboard;
 const traceLines=[];
 function traceTab(message){
-  if(!route().startsWith('/weather-lab/'))return;
+  if(!traceScope())return;
   traceLines.push(Math.round(performance.now())+' '+message);
   if(traceLines.length>120)traceLines.shift();
   if(traceBox?.open)showTrace();
@@ -612,10 +667,11 @@ function showTrace(){
   traceOutput.scrollTop=traceOutput.scrollHeight;
 }
 function tracePanel(){
-  if(!route().startsWith('/weather-lab/')){
-    traceBox?.remove();traceBox=null;traceOutput=null;traceLines.length=0;return;
+  const scope=traceScope();
+  if(traceDashboard!==scope){
+    traceBox?.remove();traceBox=null;traceOutput=null;traceLines.length=0;traceDashboard=scope;
   }
-  if(traceBox||!document.body)return;
+  if(!scope||traceBox||!document.body)return;
   const en=english(document.querySelector('home-assistant')?.hass||{language:navigator.language});
   traceBox=document.createElement('details');
   traceBox.id='dwb-transition-log';
@@ -634,7 +690,7 @@ function tracePanel(){
   };
   clear.onclick=()=>{traceLines.length=0;status.textContent='';showTrace()};
   document.body.append(traceBox);
-  traceTab('Weather Lab · ms · '+route().split('/')[2]);
+  traceTab(scope==='dashboard-dom'?'DOM · ms':'Weather Lab · ms · '+route().split('/')[2]);
 }
 tracePanel();
 let previous=route(),transitionId=0,arrival=[];
@@ -653,9 +709,9 @@ window.addEventListener('click',e=>{
   if(e.button||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
   const tab=e.composedPath().find(n=>n.matches?.('ha-tab-group-tab,ha-tab,ha-tab-group [role=tab]'));
   if(!tab||tab.dataset.path===route().split('/')[2])return;
+  traceTab('click '+tab.localName);
   const h=document.querySelector('home-assistant')?.hass;
   if(!h||(!route().startsWith('/weather-lab/')&&!prefs(h).paths?.includes(route())))return;
-  traceTab('click '+tab.localName);
   capture(activeTabView());
 },true);
 function transition(event){
@@ -665,14 +721,15 @@ function transition(event){
   if(to===from)return;
   previous=to;gesture=null;
   const id=++transitionId;
+  observeTab(id);
   const log=msg=>traceTab('#'+id+' '+msg);
-  if(from.startsWith('/weather-lab/'))log(from.split('/')[2]+' → '+to.split('/')[2]);
-  for(const a of arrival)a.cancel();
+  if(to.startsWith('/weather-lab/')&&from.startsWith('/weather-lab/'))log(from.split('/')[2]+' → '+to.split('/')[2]);
+  for(const a of arrival)if(a.playState!=='finished')a.cancel();
   arrival=[];
   if(from.split('/')[1]!==to.split('/')[1]){clearOutgoingTab();discard();return}
   const h=document.querySelector('home-assistant')?.hass;
   if(!h||reduceMotion()||(!to.startsWith('/weather-lab/')&&!prefs(h).paths?.includes(to))){
-    log(!h?'no hass':'reduced motion / scope');
+    log(!h?'no hass':reduceMotion()?'reduced motion':'outside profile');
     clearOutgoingTab();return;
   }
   const old=outgoingTab?.path===from?outgoingTab:null;

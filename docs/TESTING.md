@@ -95,3 +95,9 @@ W Weather Lab rozwiń „Diagnostyka przejść” (Tab diagnostics) w prawym gó
 Czas w ms liczony jest od uruchomienia strony. Numer po # łączy wpisy danego przejścia. Porównaj click lub swipe, zdarzenia historii, snapshot (kopia treści), park i connect (cykl karty), wait (oczekiwanie na zgodny widok), start, sample (rzeczywisty styl i rozmiar elementu), layout replaced, cancel, finish oraz timeout. Anulowanie przy szybkiej zmianie jest oczekiwane. Samo finish nie gwarantuje widoczności na ekranie. Ostatnie 120 wpisów zostaje w pamięci strony do wyjścia z laboratorium lub przeładowania. Raport nie jest wysyłany automatycznie.
 
 Test python3 scripts/test-landscape.py sprawdza zróżnicowanie kolorów Classic i różnicę między kadrami Physical Sky z terenem i bez niego. Opcjonalny argument to ścieżka PNG do porównania obu pasm krajobrazu.
+
+### Obserwacja przejść na DOM
+Panel diagnostyki z modułu Weather Lab mierzy położenie warstw i pierwszej znalezionej karty po 100, 390, 860 i 1400 ms. To planowane opóźnienia, rzeczywisty czas podaje początek wpisu. Wartości layout, card i exit podają położenie x,y, rozmiar i krycie własne elementu. Znak minus oznacza brak elementu. Komunikat outside profile oznacza pominięcie animacji przez moduł laboratorium, niezależnie od innych modułów. Przed przejściem na inny dashboard skopiuj wynik. Pomiar nie zmienia profilu, konfiguracji widoków ani trybu animacji.
+
+- python3 scripts/test-cached-tabs.py sprawdza cztery przełączenia przy dwóch hui-view zachowanych w drzewie.
+- python3 scripts/test-lab-regression.py sprawdza obserwację bez profilu, ruch i powtarzalność chmur oraz oba silniki lokalnego podglądu.

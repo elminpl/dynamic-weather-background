@@ -48,7 +48,8 @@ with sync_playwright() as pw:
       check(new Set(pixels).size>80,'obraz');
       card.setConfig({...config,card_effect:'frosted'});tick(200);
       check(plate.style.backdropFilter.includes('7.5px'),'frosted');
-      card.setConfig({...config,engine:'physical',card_effect:'none'});tick(300);
+      card.setConfig({...config,engine:'cielo',card_effect:'none'});tick(300);
+      check(card.$('engine').value==='physical'&&card.target.physical,'migracja Cielo');
       check(card.renderer&&card.flat.canvas.hidden&&!plate.style.backdropFilter,'WebGL');
       card.setConfig({...config,engine:'off'});tick(400);
       check(card.canvas.hidden&&card.flat.canvas.hidden&&plate.style.backdropFilter,'tylko karty');

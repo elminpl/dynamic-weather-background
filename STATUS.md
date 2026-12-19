@@ -143,3 +143,9 @@ W Chromium test z opóźnioną wymianą układu po zmianie indeksu przerywał si
 ## Diagnostyka przejść i krajobraz
 
 Po zgłoszeniu, że w HA przesuwa się tylko pierwsza zakładka, dodano niezależny panel z lokalną historią przejść. Instrukcja w docs/TESTING.md. Przyczyna w sesji użytkownika pozostaje do ustalenia. W Classic geometria wzgórz korzysta z pamięci podręcznej, w Physical Sky zmieniono wysokości grzbietów i korony drzew. Obejrzano próbkę dzienną w Chromium. Przeszły tab-swap (w tym odczyt, czyszczenie i zakres dziennika), navigation, editor, sync, sky, camera, landscape i kontrola buildu. WebGL testowano programowo. Powrót przez oba moduły z 41eb75a.
+
+## Kolejne przesunięcia, Classic i wycofanie osobnego Cielo
+
+Raport HA dla przejść 13 i 14 pokazał przesunięcia około +714 i −714 px po 380 ms i zakończenie obu animacji. Anulowanie zakończonego obiektu przy następnej nawigacji zniekształcało dziennik. Raport nie dowodzi, że ruszyły widoczne karty. W Chromium odtworzono brak powrotu przy dwóch zachowanych hui-view. Weather Lab szuka teraz widoku zgodnego z adresem i położeniem. Na DOM dodano za zgodą użytkownika wyłącznie pasywną obserwację. Do weryfikacji pozostaje ruch kart na urządzeniu.
+
+Classic w laboratorium przesuwa dwie tekstury szumu o różnych skalach i prędkościach. Zastąpiono osobny silnik Cielo przez Physical Sky także w podglądzie lokalnym. Zostają identyfikatory karty i ścieżki HA oraz licencja współdzielonego kodu. Przeszły cached-tabs, tab-swap, navigation, editor, camera, sync, sky, landscape, lab-regression i kontrola buildu. WebGL sprawdzono programowo. Powrót przez dwa zasoby z ce8b008.
