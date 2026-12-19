@@ -103,3 +103,6 @@ Panel diagnostyki z modułu Weather Lab mierzy położenie warstw i pierwszej zn
 - python3 scripts/test-lab-regression.py sprawdza obserwację bez profilu, ruch i powtarzalność chmur oraz oba silniki lokalnego podglądu.
 
 Test python3 scripts/test-tab-pixels.py w Chromium odtwarza kolejność 1 → 2 → 3 → 4 → 2 → 1 → 0 na stałym tle. Po rozpoczęciu animacji zatrzymuje ją w 400 ms i odczytuje kolory kart z obu stron zrzutu. Osobny przebieg na symulowanej ścieżce DOM sprawdza poprzednie krycie. Test tab-swap uwzględnia również sekcję ukrytą przez CSS bez odłączenia od strony.
+
+### Widoczność stałej warstwy WebGL
+Uruchom python3 scripts/test-layer-visibility.py. Test używa Chromium i programowego WebGL2. Odtwarza nieprzezroczyste tło aplikacji oraz hui-view-container z natywnym hui-view-background na poziomie -1. Sprawdza obraz Physical Sky, a następnie kontrolowane kolory klatek przez sześć przełączeń. Odczytuje piksele również w przerwie bez hui-view, sprawdza widoczność i klikanie kart oraz niezasłonięty nagłówek i panel boczny. Po wyjściu sprawdza usunięcie warstwy i cofnięcie zmian właściwości stylów. To test kompozycji obrazu w odtworzonej strukturze HA. Nie jest pomiarem fizycznego GPU ani bezpośrednim testem aplikacji użytkownika.

@@ -181,3 +181,9 @@ Nowy raport potwierdza połączenie płótna, zachowanie kontekstu i przerwy rys
 Warstwa płótna jest montowana jako rodzeństwo hui-view w jego stałym kontenerze. Kolejne karty przejmują renderer i sterowanie bez zmiany rodzica płótna. Zrezygnowano z tymczasowej warstwy parkowania i zachowywania bufora w konfiguracji laboratorium. Po wyjściu z Weather Lab warstwa jest usuwana. W DOM dotychczasowe działanie pozostaje bez zmian.
 
 Test webgl-tabs sprawdza połączenie, rozmiar i tożsamość rodzica płótna pomiędzy usunięciem a zamontowaniem sześciu widoków, tożsamość obiektów WebGL, ustawienia kamery oraz usunięcie warstwy po wyjściu. Testy wykonano na programowym GPU. Wygląd w aplikacji HA wymaga potwierdzenia. Powrót przez oba moduły z ee9b906.
+
+## Regresja czarnego tła po wydzieleniu stałej warstwy
+
+Na zrzucie użytkownika renderer działał, ale tło pozostawało czarne. Wersja c306054 umieszczała płótno jako rodzeństwo hui-view na poziomie -1 bez lokalnego kontekstu nakładania kontenera. Natywne tło Lovelace i nieprzezroczyste powierzchnie aplikacji mogły je przykrywać. Test z odtworzonym hui-view-container potwierdził błąd przed poprawką, odczytując piksel (17,17,17) zamiast klatki WebGL.
+
+Kontener ma teraz isolation:isolate, płótno poziom 0, widok kart poziom 1. Dodano cofanie zmian stylów przy usunięciu warstwy, także przez wyłączenie tła w konfiguracji karty. Diagnostyka raportuje kolejność warstw. Test layer-visibility sprawdził obraz Physical Sky i sześć zmian kontrolowanych klatek z pomiarem pikseli przed wymianą, podczas braku hui-view i po wznowieniu. Potwierdził widoczność i klikanie kart, nagłówka i panelu bocznego oraz sprzątanie. Przeszły też webgl-tabs, navigation, editor, tab-swap, tab-pixels, lab-regression i sync. Użyto programowego GPU. Nie sprawdzono efektu w lokalnej sesji HA. Powrót przez dwa zasoby z c306054.

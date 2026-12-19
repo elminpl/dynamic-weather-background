@@ -363,6 +363,12 @@ function traceDraw(card,now){
       ' program='+program+' frame='+count+' t='+card.t.toFixed(3)+
       ' gap='+(old?Math.round(now-old.now)+'ms':'-')+' '+r.quality+' '+r.canvas.width+'x'+r.canvas.height+
       ' skipped='+card.labSkipped+' motion='+card.moving+' lost='+r.gl.isContextLost());
+    if(first){
+      const container=card.portal?.parentNode?.host||card.portal?.parentElement;
+      traceTab('layer connected='+card.canvas.isConnected+' z='+getComputedStyle(card.portal).zIndex+
+        ' container='+container?.localName+' isolation='+(container?getComputedStyle(container).isolation:'-')+
+        ' view-z='+getComputedStyle(card.view).zIndex);
+    }
     card.nextLabSample=first?now+650:Infinity;
     card.firstLabFrame=false;
   }
@@ -508,13 +514,52 @@ function classic(card,rect,now){
   card.$('status').textContent='Classic · Canvas 2D · '+s.condition+' · '+s.time;
   card.dirty=false;
 }
+// Stała warstwa ma własny kontekst nad tłem hui-view-background (-1).
+// Widoki są nad płótnem. Zapisujemy tylko własne zmiany i cofamy je przy wyjściu.
+function layerStyles(){
+  const saved=[];
+  return {
+    set(el,property,value){
+      saved.push({el,property,value:el.style.getPropertyValue(property),priority:el.style.getPropertyPriority(property),
+        hadStyle:el.hasAttribute('style'),applied:value});
+      el.style.setProperty(property,value,'important');
+    },
+    restore(){
+      for(const row of saved.reverse()){
+        const {el,property,value,priority,hadStyle,applied}=row;
+        if(el.style.getPropertyValue(property)!==applied||el.style.getPropertyPriority(property)!=='important')continue;
+        if(value)el.style.setProperty(property,value,priority);else el.style.removeProperty(property);
+        if(!hadStyle&&!el.style.length)el.removeAttribute('style');
+      }
+      saved.length=0;
+    }
+  };
+}
+function layerStack(portal,view){
+  if(!portal.dwbStack){
+    const container=portal.parentNode?.host||portal.parentElement;
+    const styles=layerStyles();
+    if(container)styles.set(container,'isolation','isolate');
+    portal.dwbStack=styles;
+  }
+  portal.style.zIndex='0';
+  const styles=layerStyles();
+  if(getComputedStyle(view).position==='static')styles.set(view,'position','relative');
+  styles.set(view,'z-index','1');
+  return ()=>styles.restore();
+}
+function releasePortal(portal){
+  if(parked?.portal===portal)return;
+  portal.dwbStack?.restore();
+  portal.remove();
+}
 // Jedna sesja tła na użytkownika i dashboard. Bez drugiej pętli animacji.
 let parked;
 function discard(){
   if(!parked)return;
   clearTimeout(parked.timeout);
   parked.holder?.remove();
-  parked.portal?.remove();
+  if(parked.portal){parked.portal.dwbStack?.restore();parked.portal.remove();}
   parked.state.renderer?.dispose();
   parked=null;
 }
@@ -522,7 +567,7 @@ const sharedKeys=['renderer','canvas','flat','t','wind','flatSeconds','prevFlat'
   'current','camera','strike','mode','pacing','cameraTime','size'];
 function park(card){
   if(card.portal?.hasAttribute('data-dwb-persistent')&&!route().startsWith('/weather-lab/')){
-    card.portal.remove();return;
+    releasePortal(card.portal);return;
   }
   traceTab('park index='+card.view?.index+' engine='+card.$('engine')?.value);
   if(!card.portal||!card.labKey||(!card.renderer&&!card.flat))return;
@@ -871,7 +916,7 @@ function transition(event){
 window.navigation?.addEventListener('currententrychange',()=>queueMicrotask(transition));
 window.addEventListener('location-changed',transition);
 window.addEventListener('popstate',transition);
-Object.assign(LabEditor,{connect,classic,effective,park,resume,persistentPortal:()=>parked?.portal});
+Object.assign(LabEditor,{connect,classic,effective,park,resume,layerStack,releasePortal,persistentPortal:()=>parked?.portal});
 if(!customElements.get('dwb-lab-editor')){
   customElements.define('dwb-lab-editor',LabEditor);
   customElements.define('dwb-lab-settings',LabSettings);
