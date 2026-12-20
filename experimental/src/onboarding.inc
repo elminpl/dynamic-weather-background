@@ -32,7 +32,7 @@ async function inspectSetup(h){
 }
 function setupConfig(entity,engine,en){
   return {views:[
-    {title:en?'Settings':'Ustawienia',path:'settings',icon:'mdi:tune-variant',type:'masonry',cards:[{type:'custom:dwb-lab-settings',entity}]},
+    {title:en?'Settings':'Ustawienia',path:'settings',icon:'mdi:tune-variant',type:'masonry',cards:[{type:'custom:dwb-lab-settings',entity,engine}]},
     {title:en?'Preview':'Podgląd',path:'preview',icon:'mdi:weather-partly-cloudy',type:'sections',max_columns:3,
       sections:[{type:'grid',cards:[{type:'custom:dwb-cielo-lab',entity,engine,quality:'auto',background:true,motion:true}]}]}
   ]};

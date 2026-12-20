@@ -137,7 +137,7 @@ class LabEditor extends HTMLElement {
     const local=this.manager?prefs(this.h):{};
     const baseline=signature(local);
     this.edited=false;
-    const c=this.manager?{entity:this.config.entity,...local.options}:{...this.config};
+    const c=this.manager?{entity:this.config.entity,...(this.config.engine?{engine:this.config.engine}:{}),...local.options}:{...this.config};
     if(c.engine==='cielo')c.engine='physical';
     const root=this.shadowRoot;
     root.innerHTML=`<style>

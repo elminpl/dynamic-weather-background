@@ -67,6 +67,10 @@ with sync_playwright() as pw:
     assert page.evaluate("dashboards[0].show_in_sidebar&&dashboards[0].require_admin")
     assert page.evaluate("configs['dynamic-weather-background'].views[0].cards[0].entity")=='weather.second'
     assert page.evaluate("configs['dynamic-weather-background'].views[1].sections[0].cards[0].engine")=='classic'
+    assert page.evaluate("""()=>{const settings=document.createElement('dwb-lab-settings');settings.hass=h;
+      settings.setConfig(configs['dynamic-weather-background'].views[0].cards[0]);document.body.append(settings);
+      return settings.shadowRoot.getElementById('engine').value}""")=='classic'
+
     page.locator('dwb-setup-wizard').wait_for(state='detached')
     page.close()
     print('OK: pierwsze uruchomienie, PL, telefon, wybór encji/silnika, podwójne kliknięcie')

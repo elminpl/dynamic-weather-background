@@ -276,10 +276,13 @@ Dodano moduł onboarding.inc do deterministycznego buildu ustawień. Po wczytani
 
 Test onboarding sprawdza pierwszy start bez zapisu przed kliknięciem, PL/EN, telefon, wybór encji i silnika, podwójne kliknięcie, ponowną instalację, własną nazwę dashboardu, zajęty adres, błąd zapisu, utratę odpowiedzi po utworzeniu i zapisie, wznowienie pustego dashboardu, błąd odczytu, brak pogody, brak administratora, zmianę konta, Później i ręczny powrót. To symulacja API HA z prawdziwym interfejsem w Chromium. Przeszły też editor, sync, release-package i navigation. Test webgl-tabs jest kontrolą regresji ciągłości. Renderer i astronomia pozostają bez zmian, bez nowych pomiarów sprzętowych.
 
-Odtworzono i obejrzano zrzuty kreatora PL/EN. UI ma 113 577 B, poniżej limitu inline. Przygotowano wersję 2.1.0, README i notatki PL/EN. Kontynuowany jest uzgodniony cykl publikacji i testowania instalacji przez Marketplace. Według odczytu HA użytkownik odinstalował pakiet do własnej próby. Nie instalujemy go ponownie za użytkownika i nie zmieniamy konfiguracji jego dashboardów.
+Odtworzono i obejrzano zrzuty kreatora PL/EN. UI mieści się w limicie 128 000 B, poniżej limitu inline. Przygotowano wersję 2.1.0, README i notatki PL/EN. Kontynuowany jest uzgodniony cykl publikacji i testowania instalacji przez Marketplace. Według odczytu HA użytkownik odinstalował pakiet do własnej próby. Nie instalujemy go ponownie za użytkownika i nie zmieniamy konfiguracji jego dashboardów.
 
 
 Dodano limit 12 s na pojedyncze żądanie kreatora. Brak odpowiedzi API kończy się czytelnym ponowieniem zamiast trwałego zablokowania formularza. Test z kontrolowanym zegarem Chromium potwierdził timeout i brak zapisu. Test obejmuje również utratę odpowiedzi po utworzeniu metadanych dashboardu oraz kontrolę zmiany konta przed zapisem.
 
 
 CI wykryło wyścig w sprawdzeniu końca testu kreatora. Zmiana URL jest synchroniczna, natywne zdarzenie close dialogu jest kolejkowane przez przeglądarkę. Test czeka teraz na odłączenie zamkniętego formularza zamiast odczytywać liczbę elementów natychmiast po zmianie adresu. Nie zmieniono logiki tworzenia dashboardu.
+
+
+Wybrany w kreatorze silnik jest zapisywany zarówno w Podglądzie, jak i karcie Ustawień. Edytor używa tego wyboru jako ustawienia początkowego, zachowując pierwszeństwo wcześniej zapisanego profilu. Test montuje prawdziwą kartę ustawień utworzoną przez kreator i potwierdza, że wybór Classic nie wraca do Physical Sky.

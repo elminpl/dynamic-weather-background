@@ -925,7 +925,7 @@ class LabEditor extends HTMLElement {
     const local=this.manager?prefs(this.h):{};
     const baseline=signature(local);
     this.edited=false;
-    const c=this.manager?{entity:this.config.entity,...local.options}:{...this.config};
+    const c=this.manager?{entity:this.config.entity,...(this.config.engine?{engine:this.config.engine}:{}),...local.options}:{...this.config};
     if(c.engine==='cielo')c.engine='physical';
     const root=this.shadowRoot;
     root.innerHTML=`<style>
@@ -1862,7 +1862,7 @@ async function inspectSetup(h){
 }
 function setupConfig(entity,engine,en){
   return {views:[
-    {title:en?'Settings':'Ustawienia',path:'settings',icon:'mdi:tune-variant',type:'masonry',cards:[{type:'custom:dwb-lab-settings',entity}]},
+    {title:en?'Settings':'Ustawienia',path:'settings',icon:'mdi:tune-variant',type:'masonry',cards:[{type:'custom:dwb-lab-settings',entity,engine}]},
     {title:en?'Preview':'Podgląd',path:'preview',icon:'mdi:weather-partly-cloudy',type:'sections',max_columns:3,
       sections:[{type:'grid',cards:[{type:'custom:dwb-cielo-lab',entity,engine,quality:'auto',background:true,motion:true}]}]}
   ]};
