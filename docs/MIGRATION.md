@@ -1,5 +1,12 @@
 # Migrating from an inline resource
 
+## Kreator 2.1
+
+Po instalacji przez Marketplace / HACS otwórz dowolny dashboard HA i odśwież stronę jako administrator. Wybierz encję pogody, silnik i „Utwórz i otwórz”. Powstaną Ustawienia i Podgląd w dashboardzie z własną pozycją w menu. Istniejący dashboard ustawień jest wykorzystywany ponownie, bez nadpisywania zawartości. Zapis następuje dopiero po kliknięciu. Kreator nie zmienia profilu tła na innych dashboardach. W Ustawieniach wskaż te, na których tło ma działać.
+
+Przycisk „Później” odkłada kreator w bieżącej sesji przeglądarki. Wrócisz do niego przez „Kreator instalacji” w Ustawieniach albo kartę „Dynamic Weather Background · Setup / Instalacja” w selektorze kart. Nie musisz pisać YAML. Bez encji weather.* kreator poprosi najpierw o integrację pogody. Konto bez praw administratora nie tworzy dashboardów.
+
+
 ## Migracja do 2.0
 
 Wersja 2.0 zawiera trzy lokalne moduły JS. Rejestruj tylko `dynamic-weather-background.js`, a dwa pliki towarzyszące pozostaw w tym samym katalogu. Szczegóły instalacji i przykłady kart są w [README](../README.md).
@@ -11,7 +18,7 @@ Zachowano dotychczasowe karty Classic i klucze profilu. Przed przejściem z inli
 Poniższa szczegółowa dokumentacja dotyczy zgodnej karty Classic `custom:dynamic-weather-background`. Model Physical Sky i jego ograniczenia opisuje [PHYSICAL-SKY](PHYSICAL-SKY.md).
 
 
-**Documented version:** 2.0.0
+**Documented version:** 2.1.0
 
 The project originated from an inline Lovelace module.
 
@@ -30,7 +37,7 @@ Publishing files on GitHub leaves your existing Home Assistant installation unch
 
 # Migracja z modułu inline
 
-**Wersja opisana w dokumencie:** 2.0.0
+**Wersja opisana w dokumencie:** 2.1.0
 
 Projekt powstał na podstawie modułu inline w zasobach Lovelace.
 

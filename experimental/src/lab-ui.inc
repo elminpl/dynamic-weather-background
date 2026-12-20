@@ -271,6 +271,7 @@ class LabEditor extends HTMLElement {
     }
     const save=add(box,'button',t('Zapisz w Home Assistant','Save to Home Assistant'));save.className='save';
     const reload=add(box,'button',t('Wczytaj profil z HA','Reload HA profile'));
+    if(this.h.user?.is_admin){const setup=add(box,'button',t('Kreator instalacji','Setup wizard'));setup.onclick=()=>showDwbSetup(this.h)}
     const note=add(box,'div');note.setAttribute('role','status');
     const conflict=t('Profil zmieniono na innym urządzeniu. Wczytaj go ponownie.','Profile changed on another device. Reload it first.');
     this.refresh=()=>{

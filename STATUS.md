@@ -268,3 +268,12 @@ Marketplace zarejestrował jeden moduł wejściowy z katalogu /local/community/d
 Test bezpośredniego HTTP prywatnego adresu HA z kontenera zatrzymał brak rozwiązywania nazwy DNS. Nie jest to błąd pobrania plików. Nie wykonano oceny wizualnej prywatnego HA po migracji. Użytkownik powinien odświeżyć przeglądarkę lub frontend aplikacji, a następnie sprawdzić oba silniki i przejścia. Sprzętowe FPS P30 i synchronizacja na dwóch rzeczywistych urządzeniach pozostają do oceny.
 
 Kopie inline sprzed migracji są w /workspace/work/dwb-publish/inline-backup poza repozytorium. Aby cofnąć migrację, odtwórz trzy moduły inline z v2.0.0 lub 01bf307 i usuń jeden zasób sklepu, unikając równoczesnej rejestracji obu wariantów. Nie przywracaj całej konfiguracji HA.
+
+
+## Kreator pierwszego uruchomienia 2.1
+
+Dodano moduł onboarding.inc do deterministycznego buildu ustawień. Po wczytaniu zasobu przez dashboard administrator otrzymuje kreator PL/EN z wyborem encji pogody i silnika. Zapis po kliknięciu korzysta z natywnych lovelace/dashboards/create oraz lovelace/config/save. Schematy zweryfikowano w źródłach HA. Powstają Ustawienia i Podgląd oraz pozycja w menu bocznym. Gotowy dashboard jest wykorzystywany ponownie, pusty można dokończyć, zajęta zawartość nie jest nadpisywana. Własne nazwy dashboardów są rozpoznawane po karcie ustawień. Kreator można odłożyć lub otworzyć ponownie przyciskiem w ustawieniach i kartą z selektora.
+
+Test onboarding sprawdza pierwszy start bez zapisu przed kliknięciem, PL/EN, telefon, wybór encji i silnika, podwójne kliknięcie, ponowną instalację, własną nazwę dashboardu, zajęty adres, błąd zapisu, utratę odpowiedzi po utworzeniu i zapisie, wznowienie pustego dashboardu, błąd odczytu, brak pogody, brak administratora, zmianę konta, Później i ręczny powrót. To symulacja API HA z prawdziwym interfejsem w Chromium. Przeszły też editor, sync, release-package i navigation. Test webgl-tabs jest kontrolą regresji ciągłości. Renderer i astronomia pozostają bez zmian, bez nowych pomiarów sprzętowych.
+
+Odtworzono i obejrzano zrzuty kreatora PL/EN. UI ma 113 314 B, poniżej limitu inline. Przygotowano wersję 2.1.0, README i notatki PL/EN. Kontynuowany jest uzgodniony cykl publikacji i testowania instalacji przez Marketplace. Według odczytu HA użytkownik odinstalował pakiet do własnej próby. Nie instalujemy go ponownie za użytkownika i nie zmieniamy konfiguracji jego dashboardów.

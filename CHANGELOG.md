@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 2.1.0 (2026-12-20)
+
+![First-run setup](https://raw.githubusercontent.com/elminpl/dynamic-weather-background/v2.1.0/docs/screenshots/v2-setup-en.png)
+
+- Added an automatic PL/EN first-run setup wizard for administrators. Choose a weather entity and Classic or Physical Sky, then create a sidebar dashboard with Settings and Preview in one click.
+- Reuse existing settings dashboards on reinstallation, including renamed ones. Preserve unrelated dashboards, resume an interrupted setup and prevent duplicate submissions.
+- Added a Setup card in the card picker and a setup button in Settings for reopening the wizard. Configuration is written only after an explicit click.
+- Open any HA dashboard and refresh after installing to launch setup. The plugin cannot run the browser wizard while its frontend resource is not loaded.
+
 ## 2.0.0 (2026-12-20)
 
 ### Screenshots
@@ -86,6 +95,15 @@ Earlier versions, including the internal 1.7.1, were development builds.
 # Historia zmian
 
 ## Niewydane
+
+## 2.1.0 (2026-12-20)
+
+![Kreator pierwszego uruchomienia](https://raw.githubusercontent.com/elminpl/dynamic-weather-background/v2.1.0/docs/screenshots/v2-setup-pl.png)
+
+- Dodano automatyczny kreator pierwszego uruchomienia PL/EN dla administratora. Wybierz encję pogody i Classic lub Physical Sky, aby jednym kliknięciem utworzyć dashboard z Ustawieniami, Podglądem i pozycją w menu bocznym.
+- Ponowna instalacja wykorzystuje istniejący dashboard ustawień, także po zmianie nazwy. Kreator zachowuje obcą zawartość, pozwala dokończyć przerwaną instalację i blokuje wielokrotne wysłanie formularza.
+- Dodano kartę Instalacja w selektorze kart i przycisk kreatora w Ustawieniach. Zapis konfiguracji następuje dopiero po świadomym kliknięciu użytkownika.
+- Po instalacji otwórz dowolny dashboard HA i odśwież przeglądarkę. Kreator nie uruchomi się przed wczytaniem zasobu frontendu.
 
 ## 2.0.0 (2026-12-20)
 

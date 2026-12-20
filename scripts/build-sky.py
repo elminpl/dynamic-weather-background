@@ -83,7 +83,7 @@ end = core.index('    ctx.globalAlpha = c.effects_opacity', start)
 core = (core[:start] + "    if (c.clouds && coverage>0 && (route().startsWith('/weather-lab/') || location.pathname.startsWith('/experimental/'))) classicClouds(ctx,w,h,scene,c,coverage,seconds);\n    else " +
         core[start:end].lstrip() + core[end:])
 core += (base/'src/classic-clouds.inc').read_text()
-ui = ('/*\n'+(base.parent/'LICENSE').read_text()+'*/\n'+core+(base/'src/lab-ui.inc').read_text()).encode()
+ui = ('/*\n'+(base.parent/'LICENSE').read_text()+'*/\n'+core+(base/'src/lab-ui.inc').read_text()+(base/'src/onboarding.inc').read_text()).encode()
 ui_file = base/'ha-lab-ui.js'
 if len(ui)>LIMIT:
     raise SystemExit("Przekroczony limit edytora")

@@ -136,3 +136,10 @@ Uruchom python3 scripts/test-webgl-tabs.py dashboard-dom oraz python3 scripts/te
 
 
 Test editor sprawdza brak przycisku testu wydajności, brak funkcji pomiarowej i ukryty status renderera w zwykłym trybie. Test diagnostics otwiera stronę z dwb_debug, aby świadomie włączyć pomiar. Tryb debugowania nie jest wymagany do działania automatycznego doboru jakości, który korzysta z własnych próbek czasu klatek.
+
+
+## Kreator pierwszego uruchomienia
+
+`python3 scripts/test-onboarding.py` odtwarza WebSocket HA i uruchamia prawdziwy formularz kreatora w Chromium. Sprawdza brak zapisu przed kliknięciem, PL/EN na telefonie, wybraną encję i silnik, utworzenie dashboardu z menu, ponowną instalację i dowolną nazwę istniejących ustawień, kolizję adresu, błąd zapisu, utratę odpowiedzi po zapisie, wznowienie pustego dashboardu, brak pogody, brak administratora, odłożenie i ręczny powrót. Zrzuty kreatora odtworzysz przez `DWB_CAPTURE_DIR=docs/screenshots python3 scripts/test-onboarding.py`.
+
+Test nie tworzy dashboardów w prywatnym HA. Przed sprawdzeniem rzeczywistej pierwszej instalacji zachowaj istniejący dashboard albo użyj instancji testowej. Kontrola kreatora na koncie bez administratora nie powinna wykonać żadnego zapisu. Browser-only plugin może uruchomić kreator dopiero po otwarciu dashboardu i wczytaniu zasobu, a nie w chwili pobierania plików przez Marketplace.

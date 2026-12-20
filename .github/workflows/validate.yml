@@ -18,7 +18,8 @@ jobs:
         run: |
           python3 -m pip install playwright==1.58.0
           python3 -m playwright install --with-deps chromium
-      - name: Single resource installation
+      - name: Installation and setup wizard
         run: |
           export DWB_CHROMIUM="$(python3 -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
           python3 scripts/test-release-package.py
+          python3 scripts/test-onboarding.py

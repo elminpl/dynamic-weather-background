@@ -2,11 +2,13 @@
 from pathlib import Path
 import json
 import os
+import re
 import subprocess
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
 subprocess.run(['python3', 'scripts/build-sky.py', '--check'], cwd=root, check=True)
+version = re.search(r'export const VERSION = "([0-9.]+)";', (root/'dist/dynamic-weather-background.js').read_text())[1]
 manifest = json.loads((root / 'hacs.json').read_text())
 assert 'filename' not in manifest, 'HACS musi pobrać wszystkie moduły JS'
 assert set(p.name for p in (root / 'dist').glob('*.js')) == {
@@ -28,12 +30,12 @@ with sync_playwright() as pw:
         else:
             route.fulfill(content_type='text/html', body='''<home-assistant></home-assistant>
               <script>document.querySelector('home-assistant').hass={user:{id:'test'},language:'en',states:{}};</script>
-              <script type="module" src="/dynamic-weather-background.js?v=2.0.0"></script>''')
+              <script type="module" src="/dynamic-weather-background.js?v=PACKAGE_VERSION"></script>'''.replace('PACKAGE_VERSION',version))
     page.route('**/*', serve)
     page.goto('http://package.test/weather-lab/cielo')
-    page.wait_for_function("['dynamic-weather-background','dwb-lab-settings','dwb-cielo-lab'].every(k=>customElements.get(k))")
+    page.wait_for_function("['dynamic-weather-background','dwb-lab-settings','dwb-cielo-lab','dwb-setup'].every(k=>customElements.get(k))")
     assert len([r for r in requests if '.js' in r]) == 3, requests
-    assert all('?v=2.0.0' in r for r in requests if '.js' in r)
+    assert all('?v='+version in r for r in requests if '.js' in r)
     assert page.locator('#dwb-transition-log').count() == 0
     assert page.evaluate("customElements.get('dynamic-weather-background').getStubConfig({states:{'weather.example':{}}}).entity") == 'weather.example'
     assert page.evaluate("""()=>{
