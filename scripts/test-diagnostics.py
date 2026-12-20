@@ -13,7 +13,8 @@ with sync_playwright() as pw:
         page=browser.new_page(viewport={'width':w,'height':h},has_touch=goal!=60,device_scale_factor=2 if goal!=60 else 1)
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
-        page.set_content('<hui-view></hui-view>')
+        page.route('http://diagnostics.test/**',lambda r:r.fulfill(content_type='text/html',body='<hui-view></hui-view>'))
+        page.goto('http://diagnostics.test/weather-lab/cielo?dwb_debug=1')
         page.evaluate("""async ([sources,goal])=>{
           for(const src of sources)await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
           const card=window.lab=document.createElement('dwb-cielo-lab');

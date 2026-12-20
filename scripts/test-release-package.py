@@ -36,6 +36,12 @@ with sync_playwright() as pw:
     assert all('?v=2.0.0' in r for r in requests if '.js' in r)
     assert page.locator('#dwb-transition-log').count() == 0
     assert page.evaluate("customElements.get('dynamic-weather-background').getStubConfig({states:{'weather.example':{}}}).entity") == 'weather.example'
+    assert page.evaluate("""()=>{
+      const editor=document.createElement('dynamic-weather-background-editor');
+      editor.hass={language:'en',states:{}};editor.setConfig({entity:'weather.example'});
+      document.body.append(editor);
+      return !editor.shadowRoot.querySelector('#weather-diagnostics');
+    }""")
     assert not errors, errors
     print('OK: jeden zasób HACS ładuje trzy lokalne moduły, rejestracja Classic/WebGL/ustawień, diagnostyka domyślnie wyłączona')
     browser.close()

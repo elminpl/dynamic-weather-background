@@ -44,6 +44,7 @@ with sync_playwright() as pw:
       function tick(t){cancelAnimationFrame(card.raf);card.tick(t)}
       tick(100);
       check(!card.renderer&&card.flat&&plate.style.backdropFilter.includes('5px'),'classic glass');
+      check(!card.$('benchStart')&&!card.measure&&card.$('status').hidden,'bez diagnostyki w zwykłym trybie');
       const ctx=card.flat.ctx, pixels=ctx.getImageData(0,0,390,800).data;
       check(new Set(pixels).size>80,'obraz');
       card.setConfig({...config,card_effect:'frosted'});tick(200);

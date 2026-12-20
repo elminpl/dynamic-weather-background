@@ -1177,7 +1177,7 @@ function traceDraw(card,now){
   }
 }
 function diagnostics(card){
-  if(card.measure)return;
+  if(!transitionDebug||card.measure)return;
   const en=english(card._hass),t=(pl,us)=>en?us:pl;
   const panel=document.createElement('details');
   panel.style.cssText='width:100%;line-height:1.75';
@@ -1244,6 +1244,7 @@ function diagnostics(card){
 }
 
 function connect(card){
+  card.$('status').hidden=!transitionDebug;
   card.labTrace=route().startsWith('/weather-lab/');
   if(card.labTrace){
     card.firstLabFrame=true;card.labSkipped=0;

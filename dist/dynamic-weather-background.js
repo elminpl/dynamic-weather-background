@@ -1103,9 +1103,11 @@ export class DynamicWeatherBackgroundEditor extends HTMLElement {
         }
         groups.get(key).append(label);
       }
-      const diagnostic=document.createElement("details");diagnostic.innerHTML='<summary style="font-weight:600;padding:12px 0;cursor:pointer"></summary><pre id="weather-diagnostics" style="white-space:pre-wrap;font:12px monospace"></pre>';
-      diagnostic.querySelector("summary").textContent = translate(language, "diagnostics");
-      this.shadowRoot.append(diagnostic);
+      if(new URLSearchParams(location.search).has("dwb_debug")){
+        const diagnostic=document.createElement("details");diagnostic.innerHTML='<summary style="font-weight:600;padding:12px 0;cursor:pointer"></summary><pre id="weather-diagnostics" style="white-space:pre-wrap;font:12px monospace"></pre>';
+        diagnostic.querySelector("summary").textContent = translate(language, "diagnostics");
+        this.shadowRoot.append(diagnostic);
+      }
       const reset = document.createElement("button"); reset.type = "button"; reset.textContent = translate(language, "reset");
       reset.addEventListener("click", () => {
         this._temporary=null; window.dispatchEvent(new CustomEvent("dynamic-weather-temporary-preview", {detail:{path:location.pathname,preview:null}})); this._build(); this._diagnostics();

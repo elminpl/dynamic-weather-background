@@ -236,3 +236,15 @@ Kopie sprzed wdrożenia zapisano w /workspace/work/dwb-2-release poza repozytori
 
 
 Pierwszy przebieg GitHub Actions potwierdził build i składnię, ale instalacja Chromium nie powiodła się. ubuntu-latest wskazuje obecnie Ubuntu 26.04, którego przypięty Playwright 1.58.0 nie obsługuje. Przypięto oba workflow do Ubuntu 24.04 i checkout v5 z konkretnym SHA. Kod wdrożony do HA pozostaje bez zmian.
+
+
+## Korekta diagnostyki i opis wydania 2.0
+
+Zgłoszenie użytkownika było zasadne. Poprzedni krok wyłączał panel przejść, ale pozostawiał widoczną diagnostykę wydajności i status renderera. Teraz zwykły interfejs nie tworzy panelu pomiarowego ani funkcji measure i ukrywa techniczny status. Edytor starszej karty Classic również nie dodaje panelu diagnostyki bez dwb_debug. Raport błędu trybu awaryjnego nadal może się pojawić. Nie wyłączono wewnętrznych pomiarów potrzebnych do Auto. Diagnostyka jest dostępna po otwarciu strony z parametrem dwb_debug i przeładowaniu.
+
+README, changelog 2.0 i nowe docs/RELEASE-NOTES-2.0.md wskazują początek WebGL w Cielo Weather Card Fabio Scarparo, link do oryginału i licencję MIT. Repozytorium i licencję zweryfikowano przez GitHub API. Szczegółowy opis Physical Sky rozdziela wdrożone funkcje od przybliżeń i ograniczeń źródłowych map. Skorygowano stare zdania sugerujące konieczność ręcznego wyboru każdej nowej zakładki oraz dostępność osobnego Cielo dla użytkownika.
+
+Przeszły testy editor, release-package, tab-swap, webgl-tabs i diagnostyki Telefon w trybie debug. Editor sprawdza brak panelu i funkcji pomiarowej oraz ukryty status w zwykłym trybie. Test pakietu sprawdza również brak diagnostyki w starym edytorze Classic. Przebieg Telefon na SwiftShaderze uzyskał 9,4 FPS i P95 150 ms. To sprawdzenie instrumentacji, nie pomiar sprzętu. Main pozostaje bez zmian. Publiczne wydanie wymaga jeszcze końcowego przeglądu i oceny na urządzeniach.
+
+
+Korektę diagnostyki wdrożono do HA. Ponowny odczyt potwierdził skróty modułu wejściowego fb135b22f47b0e26c62a79facfe61d758c575f4c01759ce1f5cc8558dc42955e, Physical Sky 35183a63f4e0c517e6e1eedfca111866f3ee599e352c41474c082927425107cc i ustawień eb34f0a1eb1b93c02ff1f5060516fc27a28363d06220f14a73101900d6ea8fd8. Konfiguracje dashboardów nie były modyfikowane. Powrót przez trzy moduły z 9d94074. Przeglądarki wymagają pełnego odświeżenia, aby wczytać zmienione zasoby inline.
