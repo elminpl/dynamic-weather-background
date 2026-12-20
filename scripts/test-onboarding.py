@@ -10,15 +10,17 @@ with sync_playwright() as pw:
         page=browser.new_page(viewport={'width':390,'height':844})
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.route('http://setup.test/**',lambda r:r.fulfill(content_type='text/html',body='<home-assistant></home-assistant>'))
+        if (options or {}).get('clock'):page.clock.install()
         page.goto('http://setup.test/lovelace/home')
         page.evaluate("""async ([source,opt])=>{
           window.calls=[];window.dashboards=opt.dashboards||[];window.configs=opt.configs||{};
-          window.failSave=opt.failSave;window.failList=opt.failList;window.uncertainSave=opt.uncertainSave;window.uncertainCreate=opt.uncertainCreate;
+          window.failSave=opt.failSave;window.failList=opt.failList;window.uncertainSave=opt.uncertainSave;window.uncertainCreate=opt.uncertainCreate;window.stallList=opt.stallList;
           window.h=document.querySelector('home-assistant').hass={user:{id:'demo',is_admin:opt.admin!==false},language:opt.language||'pl',
             states:opt.noWeather?{}:{'weather.first':{attributes:{friendly_name:'Pogoda'}},'weather.second':{attributes:{friendly_name:'Stacja'}}},
             callWS:async msg=>{
               calls.push(structuredClone(msg));
               if(msg.type==='lovelace/dashboards/list'){
+                if(window.stallList)return new Promise(()=>{});
                 if(window.failList){window.failList=false;throw Error('offline')}
                 return structuredClone(dashboards);
               }
@@ -133,6 +135,11 @@ with sync_playwright() as pw:
     assert page.evaluate('writes().length')==0
     page.close()
     print('OK: zmiana konta w trakcie odczytu blokuje zapis')
+    page=device({'clock':True,'stallList':True});page.clock.run_for(400);page.clock.fast_forward(13000)
+    w=wizard(page);assert w.locator('.primary').inner_text()=='Spróbuj ponownie'
+    assert page.evaluate('writes().length')==0
+    page.close()
+    print('OK: brak odpowiedzi API kończy się możliwością ponowienia')
     if capture:=os.environ.get('DWB_CAPTURE_DIR'):
         page=device({'language':'en'});wizard(page).screenshot(path=str(Path(capture)/'v2-setup-en.png'));page.close()
     assert not errors,errors

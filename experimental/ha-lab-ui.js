@@ -1833,13 +1833,18 @@ const setupTitle='Dynamic Weather Background';
 function hasSetupSettings(value){
   return !!value&&typeof value==='object'&&(value.type==='custom:dwb-lab-settings'||Object.values(value).some(hasSetupSettings));
 }
+async function setupCall(h,message){
+  let timer;
+  try{return await Promise.race([Promise.resolve().then(()=>h.callWS(message)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('setup_timeout')),12000)})])}
+  finally{clearTimeout(timer)}
+}
 const emptySetupConfig=c=>!c||Object.keys(c).every(k=>['views','title'].includes(k))&&(!c.views||Array.isArray(c.views)&&c.views.length===0);
 async function readSetupConfig(h,path){
-  try{return await h.callWS({type:'lovelace/config',url_path:path})}
+  try{return await setupCall(h,{type:'lovelace/config',url_path:path})}
   catch(e){if(e.code==='config_not_found')return null;throw e}
 }
 async function inspectSetup(h){
-  const dashboards=await h.callWS({type:'lovelace/dashboards/list'});
+  const dashboards=await setupCall(h,{type:'lovelace/dashboards/list'});
   if(!Array.isArray(dashboards))throw Error('dashboard_list');
   let empty;
   const candidate=d=>['weather-lab','dynamic-weather-background'].includes(d.url_path)||d.title===setupTitle;
@@ -1922,12 +1927,12 @@ class DwbSetupWizard extends HTMLElement {
           const path=this.state.path;
           if(path!==state.path)throw Error('dashboard_changed');
           this.pendingPath=path;
-          target=await h.callWS({type:'lovelace/dashboards/create',url_path:path,title:setupTitle,icon:'mdi:weather-partly-cloudy',show_in_sidebar:true,require_admin:true,mode:'storage'});
+          target=await setupCall(h,{type:'lovelace/dashboards/create',url_path:path,title:setupTitle,icon:'mdi:weather-partly-cloudy',show_in_sidebar:true,require_admin:true,mode:'storage'});
           if(target?.url_path!==path)throw Error('create_unconfirmed');
           this.created=target;
         }
         if(document.querySelector('home-assistant')?.hass?.user?.id!==h.user.id)throw Error('account_changed');
-        await h.callWS({type:'lovelace/config/save',url_path:target.url_path,config:setupConfig(weather.value,form.elements.engine.value,en)});
+        await setupCall(h,{type:'lovelace/config/save',url_path:target.url_path,config:setupConfig(weather.value,form.elements.engine.value,en)});
         const saved=await readSetupConfig(h,target.url_path);
         if(!saved?.views?.some(hasSetupSettings))throw Error('save_unconfirmed');
         setupFound=true;dialog.close();setupNavigate(target.url_path);
