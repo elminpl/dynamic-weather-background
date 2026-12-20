@@ -5,9 +5,9 @@ Animated weather backgrounds for Home Assistant dashboards. Choose **Physical Sk
 [![Latest release](https://img.shields.io/github/v/release/elminpl/dynamic-weather-background)](https://github.com/elminpl/dynamic-weather-background/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**Source version:** 2.0.0 · **Interface languages:** English and Polish · **License:** MIT.
+**Source version:** 2.1.0 · **Interface languages:** English and Polish · **License:** MIT.
 
-Version 2.0 brings Physical Sky WebGL, compatible Classic rendering and synchronized dashboard profiles.
+Version 2.1 adds first-run setup to Physical Sky WebGL, compatible Classic rendering and synchronized dashboard profiles.
 
 ## Origins of the WebGL renderer
 
@@ -23,9 +23,23 @@ For manual installation, copy **all three files** from `dist` or the release ass
 - `dwb-settings.js` — settings, profiles, Classic and transitions
 - `dwb-physical-sky.js` — Physical Sky renderer
 
-Add `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.0.0` as a JavaScript module resource. Companion modules load from that same directory. Remove previous inline copies before installing the file package, following [migration](docs/MIGRATION.md).
+Add `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.1.0` as a JavaScript module resource. Companion modules load from that same directory. Remove previous inline copies before installing the file package, following [migration](docs/MIGRATION.md).
 
-## Setup
+## First-run setup
+
+After installation, **open any Home Assistant dashboard and refresh the browser**. Sign in as an administrator. The setup wizard appears automatically on a new installation.
+
+1. Select your weather entity and Physical Sky or Classic.
+2. Click **Create and open**. The wizard adds **Dynamic Weather Background** to the sidebar with Settings and Preview views.
+3. In Settings, select the dashboards where the background should run and save.
+
+An existing settings dashboard is reused on reinstallation. The wizard can also be opened from **Settings → Setup wizard**, or by adding **Dynamic Weather Background · Setup / Instalacja** through the card picker. Creating a dashboard always requires your click. Other dashboards are preserved.
+
+| Setup in English | Kreator po polsku |
+| --- | --- |
+| ![Setup wizard EN](docs/screenshots/v2-setup-en.png) | ![Kreator instalacji PL](docs/screenshots/v2-setup-pl.png) |
+
+### Manual configuration (optional)
 
 Add the **Dynamic Weather Background · Classic / WebGL** card using the card picker or YAML.
 
@@ -68,6 +82,7 @@ Rzeczywisty renderer i ustawienia 2.0, lokalny podgląd z przykładowymi danymi 
 
 ## Documentation and development
 
+- [Setup wizard in 2.1](docs/RELEASE-NOTES-2.1.md)
 - [Detailed 2.0 release notes](docs/RELEASE-NOTES-2.0.md)
 - [2.0 release preparation and verification](docs/RELEASE-2.0.md)
 - [Configuration](docs/CONFIGURATION.md) and [migration](docs/MIGRATION.md)
@@ -82,9 +97,9 @@ Build using `python3 scripts/build-sky.py`, verify using `python3 scripts/build-
 
 Animowane tło pogody dla dashboardów Home Assistant. Do wyboru **Physical Sky WebGL** i **Classic**, oddzielne efekty wyglądu kart oraz synchronizacja ustawień przez konto HA.
 
-**Wersja źródłowa:** 2.0.0 · **Języki interfejsu:** polski i angielski · **Licencja:** MIT.
+**Wersja źródłowa:** 2.1.0 · **Języki interfejsu:** polski i angielski · **Licencja:** MIT.
 
-Wersja 2.0 łączy Physical Sky WebGL, zgodny silnik Classic i synchronizowane profile dashboardów.
+Wersja 2.1 zawiera kreator pierwszego uruchomienia, Physical Sky WebGL, zgodny silnik Classic i synchronizowane profile dashboardów.
 
 ## Początki wersji WebGL
 
@@ -94,7 +109,17 @@ Punktem wyjścia do prac nad wersją WebGL był [Cielo Weather Card](https://git
 
 W HACS / Marketplace dodaj `https://github.com/elminpl/dynamic-weather-background` jako własne repozytorium kategorii **Dashboard**. Pobierz Dynamic Weather Background i odśwież przeglądarkę. HACS pobiera trzy pliki JS z wydania. Jedynym rejestrowanym zasobem jest `dynamic-weather-background.js`.
 
-Przy instalacji ręcznej skopiuj **wszystkie trzy pliki** z `dist` lub załączników wydania do `/config/www/dynamic-weather-background/`. Zarejestruj moduł `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.0.0`. Dwa moduły towarzyszące są ładowane z tego samego katalogu. Poprzednie zasoby inline usuń zgodnie z [instrukcją migracji](docs/MIGRATION.md).
+Przy instalacji ręcznej skopiuj **wszystkie trzy pliki** z `dist` lub załączników wydania do `/config/www/dynamic-weather-background/`. Zarejestruj moduł `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.1.0`. Dwa moduły towarzyszące są ładowane z tego samego katalogu. Poprzednie zasoby inline usuń zgodnie z [instrukcją migracji](docs/MIGRATION.md).
+
+Po instalacji **otwórz dowolny dashboard HA i odśwież przeglądarkę** jako administrator. Przy pierwszym uruchomieniu pojawi się kreator.
+
+1. Wybierz encję pogody i silnik Physical Sky lub Classic.
+2. Kliknij **Utwórz i otwórz**. Kreator doda menu **Dynamic Weather Background** z Ustawieniami i Podglądem.
+3. W Ustawieniach zaznacz dashboardy, na których ma działać tło, i zapisz.
+
+Przy ponownej instalacji wykorzystany zostanie istniejący dashboard. Kreator można uruchomić ponownie przyciskiem **Kreator instalacji** w Ustawieniach lub kartą **Dynamic Weather Background · Setup / Instalacja** z selektora kart. Zapis dashboardu wymaga kliknięcia. Inne dashboardy pozostają zachowane.
+
+### Konfiguracja ręczna (opcjonalna)
 
 Dodaj kartę **Dynamic Weather Background · Classic / WebGL**. Przykład YAML powyżej wybiera Physical Sky i pełne tło zakładki. W osobnej zakładce ustawień umieść `custom:dwb-lab-settings` z własną encją `weather.*`.
 
