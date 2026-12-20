@@ -255,3 +255,16 @@ Korektę diagnostyki wdrożono do HA. Ponowny odczyt potwierdził skróty moduł
 Użytkownik zaakceptował wygląd, następnie zlecił publikację 2.0, dodanie zrzutów i test instalacji przez HACS/Marketplace. Ta zgoda obejmuje połączenie PR z main, publikację publicznego wydania i migrację zasobów inline do instalacji sklepowej. Ograniczenia wcześniejszych etapów dotyczące pozostawienia main bez zmian nie blokują tej jawnie zleconej publikacji. Pomiary sprzętowe P30 pozostają niepotwierdzone.
 
 Dodano pięć zrzutów rzeczywistego kodu 2.0 na lokalnych danych demonstracyjnych, bez danych prywatnego HA. Skrypt scripts/capture-release.py odtwarza Physical Sky w dzień i nocą, Classic oraz ustawienia PL/EN z wyborem całego dashboardu i Frosted. Obrazy obejrzano. README i changelog obu języków zawierają galerię oraz wyjaśnienie pochodzenia zrzutów. Test instalacji z jednego zasobu przeszedł ponownie przed publikacją.
+
+
+## Publikacja v2.0.0 i test instalacji Marketplace
+
+PR #1 połączono z main jako 3570d6d66a6f954677c00c238e2cef52a83e1038 po zgodzie użytkownika na publikację. Workflow Wydanie wtyczki 50599231978 zakończył się powodzeniem. Publiczne wydanie https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.0.0 ma trzy moduły JS, MIT i atrybucję zasobów. Odczyt notatek potwierdził sekcje English i Polski, szczegóły Physical Sky, pochodzenie Cielo i pięć obrazów. Zrzuty przedstawiają kod 2.0 na danych demonstracyjnych.
+
+Pobrano trzy załączniki z publicznego wydania i porównano bajt w bajt z dist. Test przeglądarkowy uruchomiony na pobranych plikach przeszedł. Marketplace odświeżył dane i zainstalował v2.0.0 po osobnej, jawnej akceptacji ostrzeżenia sklepu przez użytkownika. Zweryfikowano pliki również w rzeczywistej instalacji HA, przez działający File editor i odczyt SHA-256. Sumy wszystkich trzech modułów są zgodne z wydaniem. Pliki mają 77 588, 101 359 i 121 264 B.
+
+Marketplace zarejestrował jeden moduł wejściowy z katalogu /local/community/dynamic-weather-background/. Po wykonaniu kopii i kontroli poprzednich sum usunięto trzy wpisy inline tego projektu. Pozostałe 18 zasobów zachowano bez zmian. Końcowo jest 19 zasobów, w tym dokładnie jeden wpis Dynamic Weather Background. Marketplace raportuje installed_version v2.0.0 i brak oczekującej aktualizacji. Konfiguracje DOM i dashboardu ustawień zachowały skróty c0b25302086f0f91 oraz 7d9c50ea92b544dc. Nie zapisywano profili konta.
+
+Test bezpośredniego HTTP prywatnego adresu HA z kontenera zatrzymał brak rozwiązywania nazwy DNS. Nie jest to błąd pobrania plików. Nie wykonano oceny wizualnej prywatnego HA po migracji. Użytkownik powinien odświeżyć przeglądarkę lub frontend aplikacji, a następnie sprawdzić oba silniki i przejścia. Sprzętowe FPS P30 i synchronizacja na dwóch rzeczywistych urządzeniach pozostają do oceny.
+
+Kopie inline sprzed migracji są w /workspace/work/dwb-publish/inline-backup poza repozytorium. Aby cofnąć migrację, odtwórz trzy moduły inline z v2.0.0 lub 01bf307 i usuń jeden zasób sklepu, unikając równoczesnej rejestracji obu wariantów. Nie przywracaj całej konfiguracji HA.

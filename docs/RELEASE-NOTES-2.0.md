@@ -35,7 +35,7 @@ Diagnostyka przejść, test wydajności i techniczny pasek statusu są wyłączo
 
 ### Stan publikacji
 
-Build i test instalacji HACS przez jeden zasób są zautomatyzowane. Pakiet zawiera trzy lokalne moduły JS. Wyniki testów SwiftShadera nie zastępują sprzętowych pomiarów telefonu i P30. Przed stabilnym wydaniem pozostają końcowy przegląd PR, ocena wizualna na urządzeniach użytkownika i potwierdzenie rzeczywistej synchronizacji na dwóch urządzeniach HA. Przyjęcie do domyślnego katalogu HACS wymaga osobnego zgłoszenia i akceptacji.
+Build i test instalacji HACS przez jeden zasób są zautomatyzowane. Pakiet zawiera trzy lokalne moduły JS. Wyniki testów SwiftShadera nie zastępują sprzętowych pomiarów telefonu i P30. Wydanie v2.0.0 opublikowano po przeglądzie PR i zgodzie na publikację. Instalację przez Marketplace zweryfikowano na rzeczywistym HA, w tym sumy trzech plików i pojedynczy zasób wejściowy. Ocena widoku po odświeżeniu, sprzętowych FPS i synchronizacji na dwóch urządzeniach HA pozostaje częścią testów na urządzeniach. Przyjęcie do domyślnego katalogu HACS wymaga osobnego zgłoszenia i akceptacji.
 
 Pełne ograniczenia modelu opisano w [PHYSICAL-SKY.md](PHYSICAL-SKY.md), a źródła i licencje danych w [atrybucji zasobów](../experimental/assets/README.md).
 

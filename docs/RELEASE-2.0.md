@@ -1,6 +1,6 @@
-# Przygotowanie wydania 2.0
+# Wydanie 2.0 — publikacja i instalacja
 
-Gałąź wydania to `feature/cielo-renderer`. Nie twórz tagu ani publicznego wydania przed przeglądem i zgodą na połączenie z main.
+Wydanie [v2.0.0](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.0.0) opublikowano po przeglądzie PR #1 i zgodzie użytkownika. Tag wskazuje połączenie przygotowanej gałęzi z main. Poniżej opisano strukturę pakietu i procedurę weryfikacji.
 
 Szczegółowy opis funkcji oraz pochodzenie WebGL od Cielo są w [notatkach wydania](RELEASE-NOTES-2.0.md).
 
@@ -23,11 +23,15 @@ Zachowano identyfikatory `dwb-cielo-lab`, `dwb-lab-settings`, klucz profilu `dwb
 
 ## Wdrożenie i wycofanie w bieżącym HA
 
-Bieżąca instancja używa trzech zasobów inline, więc każdy aktualizuje się osobno z kontrolą skrótu i odczytem po zapisie. Wejście inline pomija importy względne. Dashboard ustawień zachowuje adres `/weather-lab`, aby nie zmieniać zakładek, linków i profili użytkownika. Usunięto trzy tymczasowe zakładki testowe z dashboardu podglądu. Ich publiczny odpowiednik pozostaje w `examples/weather-lab-transitions.json` jako fixture do regresji.
+Bieżącą instancję przeniesiono z trzech zasobów inline do v2.0.0 z Marketplace. Sklep pobrał trzy moduły i zarejestrował jeden zasób wejściowy. Po kontroli plików i zapisaniu kopii usunięto stare wpisy inline. Profile kont i konfiguracje dashboardów pozostały bez zmian. Wariant inline pozostaje narzędziem deweloperskim i wymaga trzech osobnych zasobów. Dashboard ustawień zachowuje adres `/weather-lab`, aby nie zmieniać zakładek, linków i profili użytkownika. Usunięto trzy tymczasowe zakładki testowe z dashboardu podglądu. Ich publiczny odpowiednik pozostaje w `examples/weather-lab-transitions.json` jako fixture do regresji.
 
 Wycofanie wymaga odtworzenia trzech zasobów z poprzedniego commitu i przywrócenia nazwy dashboardu. Zapisany wybór całego dashboardu można zamienić na wybór zakładek w ustawieniach przed powrotem do starszej wersji. Nie cofaj całej konfiguracji HA.
 
 
-## Ocena gotowości
+## Wyniki instalacji
 
-Pakiet i instalacja przez jeden zasób przeszły test lokalny i CI dla przygotowania 2.0. Ostatnia korekta usuwa także panel wydajności i dane techniczne z normalnego interfejsu. Nadal wymagane są przegląd PR i decyzja o połączeniu z main, końcowa ocena na urządzeniach oraz potwierdzenie synchronizacji konta HA na dwóch rzeczywistych urządzeniach. Brak sprzętowego pomiaru P30 nie pozwala obiecać osiągnięcia 15 kl./s. Nie opublikowano jeszcze v2.0.0 ani zgłoszenia do katalogu domyślnego HACS.
+Publiczne załączniki JS są zgodne bajt w bajt z dist, a uruchomiony na nich test instalacji przez jeden zasób przeszedł w Chromium. Marketplace zgłasza zainstalowane v2.0.0 i brak oczekującej aktualizacji. Wszystkie trzy pliki w HA mają zgodne sumy SHA-256, a lista zasobów zawiera jeden wpis projektu. Nie zmieniono pozostałych zasobów ani treści dashboardów.
+
+Po migracji wymagane jest pełne odświeżenie przeglądarki, a w Companion wyczyszczenie pamięci podręcznej frontendu, jeżeli trzyma starszy moduł. Nie trzeba restartować HA. Ocena prywatnego widoku po migracji, sprzętowych FPS P30 i rzeczywistej synchronizacji na dwóch urządzeniach pozostaje po stronie testów na urządzeniach. Pomiary SwiftShadera tego nie zastępują.
+
+Repozytorium jest dostępne jako własne repozytorium Marketplace / HACS. Nie oznacza to przyjęcia do domyślnego katalogu, które wymaga osobnego zgłoszenia i akceptacji.
