@@ -4,6 +4,14 @@
 
 ## 2.0.0 (2026-12-20)
 
+### Screenshots
+
+Local demo captures with sample data, including the actual Physical Sky and Classic renderers and PL/EN settings. The demo page is not the user's private HA dashboard.
+
+![Physical Sky day](https://raw.githubusercontent.com/elminpl/dynamic-weather-background/v2.0.0/docs/screenshots/v2-physical-day.png)
+![Physical Sky night](https://raw.githubusercontent.com/elminpl/dynamic-weather-background/v2.0.0/docs/screenshots/v2-physical-night.png)
+![English settings](https://raw.githubusercontent.com/elminpl/dynamic-weather-background/v2.0.0/docs/screenshots/v2-settings-en.png)
+
 ### Origins of the WebGL renderer
 
 Work on the WebGL version started from [Cielo Weather Card](https://github.com/fabioscarparo/cielo-weather-card) by **Fabio Scarparo**, distributed under the **MIT license**. Cielo provided the starting rendering modules. Physical Sky was then developed in this repository with the astronomical, atmospheric, weather and HA integration features described below. The original Cielo engine is no longer a separate selectable renderer. The original copyright and MIT notices are retained in the distributed code. This project is independently maintained.
@@ -80,6 +88,13 @@ Earlier versions, including the internal 1.7.1, were development builds.
 ## Niewydane
 
 ## 2.0.0 (2026-12-20)
+
+### Zrzuty ekranu
+
+Lokalne zrzuty demonstracyjne z przykładowymi danymi, rzeczywistymi rendererami Physical Sky i Classic oraz ustawieniami PL/EN. Strona demonstracyjna nie jest prywatnym dashboardem użytkownika.
+
+![Classic w dzień](https://raw.githubusercontent.com/elminpl/dynamic-weather-background/v2.0.0/docs/screenshots/v2-classic-day.png)
+![Ustawienia po polsku](https://raw.githubusercontent.com/elminpl/dynamic-weather-background/v2.0.0/docs/screenshots/v2-settings-pl.png)
 
 ### Początki wersji WebGL
 

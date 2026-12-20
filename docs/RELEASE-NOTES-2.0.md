@@ -1,6 +1,8 @@
 # Dynamic Weather Background 2.0
 
-Opis przygotowanego wydania. Publikacja następuje po przeglądzie PR i zgodzie na połączenie z main.
+Opis funkcji i ograniczeń wydania 2.0.
+
+[Galeria zrzutów PL/EN](../README.md#screenshots--zrzuty-ekranu).
 
 ## Początki wersji WebGL
 

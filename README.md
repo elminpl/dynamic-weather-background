@@ -7,7 +7,7 @@ Animated weather backgrounds for Home Assistant dashboards. Choose **Physical Sk
 
 **Source version:** 2.0.0 · **Interface languages:** English and Polish · **License:** MIT.
 
-Version 2.0 is prepared on `feature/cielo-renderer`. It becomes a public release after review and merge into `main`.
+Version 2.0 brings Physical Sky WebGL, compatible Classic rendering and synchronized dashboard profiles.
 
 ## Origins of the WebGL renderer
 
@@ -50,6 +50,22 @@ Physical Sky offers observer-based Sun/Moon positions, lunar relief, stars, laye
 
 Transition and performance diagnostics, including the technical renderer status, are disabled by default. Open a dashboard with `?dwb_debug=1` and reload to enable local diagnostics. Reports are never sent automatically. [Testing instructions](docs/TESTING.md) distinguish browser emulation from hardware results.
 
+## Screenshots / Zrzuty ekranu
+
+Actual 2.0 rendering and settings captured locally with sample data in Chromium (SwiftShader). The demonstration header and weather card are example page content, not a screenshot of a private HA instance.
+
+Rzeczywisty renderer i ustawienia 2.0, lokalny podgląd z przykładowymi danymi w Chromium (SwiftShader). Nagłówek i karta pogody są treścią strony demonstracyjnej. Zrzuty nie pochodzą z prywatnej instancji HA.
+
+| Physical Sky — day / dzień | Physical Sky — night / noc |
+| --- | --- |
+| ![Physical Sky day](docs/screenshots/v2-physical-day.png) | ![Physical Sky night](docs/screenshots/v2-physical-night.png) |
+
+![Classic day / dzień](docs/screenshots/v2-classic-day.png)
+
+| English settings | Ustawienia po polsku |
+| --- | --- |
+| ![English settings](docs/screenshots/v2-settings-en.png) | ![Ustawienia PL](docs/screenshots/v2-settings-pl.png) |
+
 ## Documentation and development
 
 - [Detailed 2.0 release notes](docs/RELEASE-NOTES-2.0.md)
@@ -68,7 +84,7 @@ Animowane tło pogody dla dashboardów Home Assistant. Do wyboru **Physical Sky 
 
 **Wersja źródłowa:** 2.0.0 · **Języki interfejsu:** polski i angielski · **Licencja:** MIT.
 
-Wersja 2.0 jest przygotowywana na `feature/cielo-renderer`. Publiczne wydanie następuje po przeglądzie i połączeniu z `main`.
+Wersja 2.0 łączy Physical Sky WebGL, zgodny silnik Classic i synchronizowane profile dashboardów.
 
 ## Początki wersji WebGL
 

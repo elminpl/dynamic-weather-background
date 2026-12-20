@@ -248,3 +248,10 @@ Przeszły testy editor, release-package, tab-swap, webgl-tabs i diagnostyki Tele
 
 
 Korektę diagnostyki wdrożono do HA. Ponowny odczyt potwierdził skróty modułu wejściowego fb135b22f47b0e26c62a79facfe61d758c575f4c01759ce1f5cc8558dc42955e, Physical Sky 35183a63f4e0c517e6e1eedfca111866f3ee599e352c41474c082927425107cc i ustawień eb34f0a1eb1b93c02ff1f5060516fc27a28363d06220f14a73101900d6ea8fd8. Konfiguracje dashboardów nie były modyfikowane. Powrót przez trzy moduły z 9d94074. Przeglądarki wymagają pełnego odświeżenia, aby wczytać zmienione zasoby inline.
+
+
+## Zgoda na publikację i zrzuty 2.0
+
+Użytkownik zaakceptował wygląd, następnie zlecił publikację 2.0, dodanie zrzutów i test instalacji przez HACS/Marketplace. Ta zgoda obejmuje połączenie PR z main, publikację publicznego wydania i migrację zasobów inline do instalacji sklepowej. Ograniczenia wcześniejszych etapów dotyczące pozostawienia main bez zmian nie blokują tej jawnie zleconej publikacji. Pomiary sprzętowe P30 pozostają niepotwierdzone.
+
+Dodano pięć zrzutów rzeczywistego kodu 2.0 na lokalnych danych demonstracyjnych, bez danych prywatnego HA. Skrypt scripts/capture-release.py odtwarza Physical Sky w dzień i nocą, Classic oraz ustawienia PL/EN z wyborem całego dashboardu i Frosted. Obrazy obejrzano. README i changelog obu języków zawierają galerię oraz wyjaśnienie pochodzenia zrzutów. Test instalacji z jednego zasobu przeszedł ponownie przed publikacją.
