@@ -9,6 +9,10 @@ Animated weather backgrounds for Home Assistant dashboards. Choose **Physical Sk
 
 Version 2.0 is prepared on `feature/cielo-renderer`. It becomes a public release after review and merge into `main`.
 
+## Origins of the WebGL renderer
+
+Work on the WebGL version started from [Cielo Weather Card](https://github.com/fabioscarparo/cielo-weather-card) by **Fabio Scarparo**, distributed under the **MIT license**. Cielo provided the starting rendering modules. Physical Sky was then developed in this repository with the astronomical, atmospheric, weather and HA integration features described below. The original Cielo engine is no longer a separate selectable renderer. The original copyright and MIT notices are retained in the distributed code. This project is independently maintained.
+
 ## Installation
 
 In HACS / Marketplace add `https://github.com/elminpl/dynamic-weather-background` as a custom **Dashboard** repository. Download Dynamic Weather Background and reload the browser. HACS downloads all three JavaScript files from the release. Register only `dynamic-weather-background.js` as a module.
@@ -44,10 +48,11 @@ Select **Entire dashboard — including future views** to enable the background 
 
 Physical Sky offers observer-based Sun/Moon positions, lunar relief, stars, layered clouds, precipitation, fog and atmospheric optics. Terrain and city light are procedural approximations. Auto adapts quality to measured frame timing, P30 targets 15 FPS. Hardware performance requires testing on the target device. Glass/Frosted effects are configured independently of the weather renderer.
 
-Transition debugging is disabled by default. Open a dashboard with `?dwb_debug=1` and reload to enable local diagnostics. Reports are never sent automatically. [Testing instructions](docs/TESTING.md) distinguish browser emulation from hardware results.
+Transition and performance diagnostics, including the technical renderer status, are disabled by default. Open a dashboard with `?dwb_debug=1` and reload to enable local diagnostics. Reports are never sent automatically. [Testing instructions](docs/TESTING.md) distinguish browser emulation from hardware results.
 
 ## Documentation and development
 
+- [Detailed 2.0 release notes](docs/RELEASE-NOTES-2.0.md)
 - [2.0 release preparation and verification](docs/RELEASE-2.0.md)
 - [Configuration](docs/CONFIGURATION.md) and [migration](docs/MIGRATION.md)
 - [Physical Sky model and limitations](docs/PHYSICAL-SKY.md)
@@ -65,6 +70,10 @@ Animowane tło pogody dla dashboardów Home Assistant. Do wyboru **Physical Sky 
 
 Wersja 2.0 jest przygotowywana na `feature/cielo-renderer`. Publiczne wydanie następuje po przeglądzie i połączeniu z `main`.
 
+## Początki wersji WebGL
+
+Punktem wyjścia do prac nad wersją WebGL był [Cielo Weather Card](https://github.com/fabioscarparo/cielo-weather-card) autorstwa **Fabio Scarparo**, udostępniony na licencji **MIT**. Z Cielo pochodzą początkowe moduły renderowania. W tym repozytorium rozwinięto na tej podstawie Physical Sky oraz opisane niżej obliczenia astronomiczne, atmosferę, pogodę i integrację z HA. Oryginalny Cielo nie jest już osobnym silnikiem do wyboru. W dystrybuowanym kodzie zachowano oryginalny copyright i treść licencji MIT. Projekt jest rozwijany niezależnie.
+
 ## Instalacja i ustawienia
 
 W HACS / Marketplace dodaj `https://github.com/elminpl/dynamic-weather-background` jako własne repozytorium kategorii **Dashboard**. Pobierz Dynamic Weather Background i odśwież przeglądarkę. HACS pobiera trzy pliki JS z wydania. Jedynym rejestrowanym zasobem jest `dynamic-weather-background.js`.
@@ -77,4 +86,4 @@ Opcja **Cały dashboard — także nowe zakładki** obejmuje obecne i przyszłe 
 
 Physical Sky uwzględnia położenie obserwatora, Słońce, Księżyc, gwiazdy, warstwy chmur, opady, mgłę i optykę atmosferyczną. Krajobraz i światła miast są przybliżeniami proceduralnymi. Auto dostosowuje jakość do czasu klatek, a P30 celuje w 15 kl./s. Ocena wydajności wymaga pomiaru na docelowym urządzeniu. Efekty Glass/Frosted mają osobne ustawienia.
 
-Diagnostyka przejść jest domyślnie wyłączona. Dodaj do adresu `?dwb_debug=1` i przeładuj stronę, aby ją uruchomić. Raport pozostaje lokalny. [Instrukcja testów](docs/TESTING.md) oddziela emulację od wyników sprzętowych. Licencje i pochodzenie map oraz katalogu gwiazd opisano w [atrybucji zasobów](experimental/assets/README.md).
+Diagnostyka przejść, panel pomiaru wydajności i techniczny pasek renderera są domyślnie wyłączone. Dodaj do adresu `?dwb_debug=1` i przeładuj stronę, aby ją uruchomić. Raport pozostaje lokalny. [Instrukcja testów](docs/TESTING.md) oddziela emulację od wyników sprzętowych. Licencje i pochodzenie map oraz katalogu gwiazd opisano w [atrybucji zasobów](experimental/assets/README.md).

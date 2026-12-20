@@ -7,9 +7,13 @@ Dla promienia skierowanego nad horyzont przyjmujemy sferyczną atmosferę o gęs
 
 Weryfikacja obejmuje geometrię kolumny dla H = 8 i 1,2 km. Nie ocenia profilu ozonu, jasności nieba, rozpraszania wielokrotnego ani promieni poniżej horyzontu.
 
+## Początki wersji WebGL
+
+Punktem wyjścia do prac nad wersją WebGL był [Cielo Weather Card](https://github.com/fabioscarparo/cielo-weather-card) autorstwa **Fabio Scarparo**, udostępniony na licencji **MIT**. Z Cielo pochodzą początkowe moduły renderowania. W tym repozytorium rozwinięto na tej podstawie Physical Sky oraz opisane niżej obliczenia astronomiczne, atmosferę, pogodę i integrację z HA. Oryginalny Cielo nie jest już osobnym silnikiem do wyboru. W dystrybuowanym kodzie zachowano oryginalny copyright i treść licencji MIT. Projekt jest rozwijany niezależnie.
+
 ## Księżyc w Physical Sky
 
-Skrócone szeregi z rozdziału 47 książki J. Meeusa „Astronomical Algorithms” obejmują 30 wyrazów długości i promienia oraz 18 szerokości. Model odejmuje wektor obserwatora WGS84 z wysokością HA. Azymut jest liczony od północy zgodnie z ruchem wskazówek zegara. Wysokość jest geometryczna, bez refrakcji. Pole range zawiera odległość od obserwatora w km. Panel pokazuje odległość od środka Ziemi i geocentryczny procent oświetlenia. Kierunek jasnego brzegu korzysta z lokalnego kąta godzinnego. Przyjęto TT−UTC = 69,184 s i UT1 ≈ UTC. Pominięto nutację. Starszy model pozostaje w Cielo. Projekcja kamery nadal kompresuje kąty.
+Skrócone szeregi z rozdziału 47 książki J. Meeusa „Astronomical Algorithms” obejmują 30 wyrazów długości i promienia oraz 18 szerokości. Model odejmuje wektor obserwatora WGS84 z wysokością HA. Azymut jest liczony od północy zgodnie z ruchem wskazówek zegara. Wysokość jest geometryczna, bez refrakcji. Pole range zawiera odległość od obserwatora w km. Panel pokazuje odległość od środka Ziemi i geocentryczny procent oświetlenia. Kierunek jasnego brzegu korzysta z lokalnego kąta godzinnego. Przyjęto TT−UTC = 69,184 s i UT1 ≈ UTC. Pominięto nutację. Starszy model Cielo pozostaje wyłącznie referencją testową. Projekcja kamery nadal kompresuje kąty.
 
 ## Refrakcja i rozmiar tarczy
 
@@ -19,7 +23,7 @@ Promień Księżyca w radianach wynosi asin(1737,4 km / odległość od obserwat
 
 ## Orientacja powierzchni
 
-Physical Sky oblicza optyczną librację z topocentrycznego kierunku Księżyca według rozdziału 53 Meeusa. Od kąta pozycyjnego bieguna odejmujemy kąt paralaktyczny. Obrót powierzchni jest niezależny od oświetlenia. Pominięto fizyczne drgania osi. Mapa 256×208 korzysta z kanału B atlasu szumu. Cielo zachowuje proceduralny wygląd. Źródło i warunki użycia opisuje [dokumentacja mapy](../experimental/assets/README.md).
+Physical Sky oblicza optyczną librację z topocentrycznego kierunku Księżyca według rozdziału 53 Meeusa. Od kąta pozycyjnego bieguna odejmujemy kąt paralaktyczny. Obrót powierzchni jest niezależny od oświetlenia. Pominięto fizyczne drgania osi. Mapa 256×208 korzysta z kanału B atlasu szumu. Źródło i warunki użycia opisuje [dokumentacja mapy](../experimental/assets/README.md).
 
 ## Cienie terenu Księżyca
 
@@ -27,7 +31,7 @@ Kanał alfa atlasu szumu zawiera wysokości LOLA. Shader obraca kierunek świat�
 
 ## Gwiazdy i Droga Mleczna
 
-Physical Sky przelicza lokalny czas gwiazdowy i osie obserwatora do J2000 z precesją IAU 1976. Pomijamy m.in. ruchy własne, aberrację i refrakcję gwiazd. Tabela 1024×512 RGBA przechowuje przesunięcie do pobliskiej gwiazdy, jasność i barwę. Rozmiar punktu liczymy w pikselach po projekcji. Bardzo bliskie pary mogą zlać się w jeden punkt. W laboratorium kierunki ciał niebieskich obracają się razem z kamerą. Cielo zachowuje dotychczasową kamerę.
+Physical Sky przelicza lokalny czas gwiazdowy i osie obserwatora do J2000 z precesją IAU 1976. Pomijamy m.in. ruchy własne, aberrację i refrakcję gwiazd. Tabela 1024×512 RGBA przechowuje przesunięcie do pobliskiej gwiazdy, jasność i barwę. Rozmiar punktu liczymy w pikselach po projekcji. Bardzo bliskie pary mogą zlać się w jeden punkt. W laboratorium kierunki ciał niebieskich obracają się razem z kamerą.
 
 Orientacja pasa i kierunek centrum wynikają z osi galaktycznych ICRS. Rozkład światła, pyłu i tłumienie przez blask Księżyca są umowne. Księżyc zasłania tło gwiezdne. Jasność i barwy nie są kalibrowaną fotometrią. [Pochodzenie i licencja danych](../experimental/assets/README.md).
 
@@ -94,7 +98,7 @@ Build tworzy dwa lokalne moduły HA. `experimental/ha-cielo-lab.js` zawiera kart
 
 W lewym menu otwórz Dynamic Weather Background → Ustawienia. W sekcji tła wybierz silnik i animację. Wygląd kart ma osobną sekcję z podglądem, przezroczystością, połyskiem, cieniem, obramowaniem i rozmyciem. „Tylko wygląd kart” wyłącza warstwę pogody. „Bez zmian” pozostawia wygląd kart pod kontrolą HA. Na urządzeniach dotykowych limit rozmycia wynosi 8 px.
 
-Rozwiń dashboard, zaznacz zakładki i zapisz. Panel pobiera konfigurację zakładek przez połączenie HA tylko po rozwinięciu. Wspólny profil i lista ścieżek są zapisane na koncie HA. Nowe zakładki trzeba zaznaczyć osobno. Na widokach bez karty profil tworzy tymczasowe tło. Widoki ze starszą kartą dynamic-weather-background są pomijane, aby nie dublować kontrolerów. Odznaczenie i zapis usuwa nadpisanie profilu. Na zakładkach z kartą dwb-cielo-lab przywraca jej konfigurację. Rozpoznawanie widoku zależy od struktury hui-view w HA.
+Rozwiń dashboard, zaznacz zakładki i zapisz. Panel pobiera konfigurację zakładek przez połączenie HA tylko po rozwinięciu. Wspólny profil i lista ścieżek są zapisane na koncie HA. Wybór całego dashboardu obejmuje także przyszłe zakładki. Przy wyborze pojedynczych ścieżek nowe zakładki trzeba zaznaczyć osobno. Na widokach bez karty profil tworzy tymczasowe tło. Widoki ze starszą kartą dynamic-weather-background są pomijane, aby nie dublować kontrolerów. Odznaczenie i zapis usuwa nadpisanie profilu. Na zakładkach z kartą dwb-cielo-lab przywraca jej konfigurację. Rozpoznawanie widoku zależy od struktury hui-view w HA.
 
 Do trwałego ustawienia osobnej karty w konfiguracji HA służy jej edytor wizualny PL/EN. Profil konta ma pierwszeństwo na zaznaczonych ścieżkach. Panel testowy scen w Dynamic Weather Background pozostaje polski.
 
@@ -112,7 +116,7 @@ Animujemy układ treści niezależnie od tła. Między pełnoekranowymi kartami 
 
 ## Diagnostyka wydajności
 
-W zakładce Physical Sky rozwiń „Diagnostyka wydajności”. Możesz tam też wybrać silnik Classic. Włącz animację i ustaw scenę oraz jakość. Wybierz cel (P30 15 FPS, telefon 30 FPS, komputer 60 FPS) i naciśnij „Uruchom test”. Cel wyznacza próg oceny, jakość pozostaje pod kontrolą wybranego profilu. Wynik pozostaje w panelu i nie jest wysyłany do HA.
+Otwórz zakładkę Physical Sky z `?dwb_debug=1`, przeładuj i rozwiń „Diagnostyka wydajności”. Możesz tam też wybrać silnik Classic. Włącz animację i ustaw scenę oraz jakość. Wybierz cel (P30 15 FPS, telefon 30 FPS, komputer 60 FPS) i naciśnij „Uruchom test”. Cel wyznacza próg oceny, jakość pozostaje pod kontrolą wybranego profilu. Wynik pozostaje w panelu i nie jest wysyłany do HA.
 
 Po 2 s rozgrzewki test zbiera odstępy między zleceniami rysowania przez co najmniej 15 s. Podaje faktyczne rozmiary bufora, średnie tempo, medianę, P95 i maksimum odstępów. P95 to czas, którego nie przekroczyło 95% odstępów. Opóźniony odstęp przekracza 150% czasu przewidzianego przez cel. Liczba pominięć GPU dotyczy kontroli kolejki w adaptacyjnych trybach WebGL2. Zero przy ręcznej jakości, w Classic lub w WebGL1 nie potwierdza braku obciążenia GPU. Pomiar nie obejmuje prezentacji przez ekran. Przy zbyt małej liczbie próbek pojawia się komunikat. Zmiana sceny, wyjście z karty i ukrycie strony przerywają próbę.
 
@@ -130,4 +134,4 @@ Zasoby HA mogą ładować Classic równocześnie z Dynamic Weather Background. S
 
 Zaznaczenie „Cały dashboard — także nowe zakładki” zapisuje regułę obejmującą nowe widoki. Lista pojedynczych zakładek pozostaje zgodna z dotychczasowym profilem. Odznaczenie zakładki przy aktywnej regule całego dashboardu zamienia ją na jawny wybór obecnych zakładek. Wygląd kart i ustawienia tła nadal mają osobne sekcje.
 
-Przejścia można diagnozować po otwarciu strony z parametrem `?dwb_debug=1` i przeładowaniu. Domyślnie panel oraz dodatkowe pomiary klatek przejścia są wyłączone. Zachowano dawny adres `/weather-lab` i identyfikatory kart, aby istniejące profile i linki działały po zmianie nazwy.
+Przejścia można diagnozować po otwarciu strony z parametrem `?dwb_debug=1` i przeładowaniu. Domyślnie panele diagnostyczne, techniczny status renderera oraz dodatkowe pomiary klatek przejścia są wyłączone. Zachowano dawny adres `/weather-lab` i identyfikatory kart, aby istniejące profile i linki działały po zmianie nazwy.

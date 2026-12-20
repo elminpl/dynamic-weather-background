@@ -4,7 +4,7 @@
 
 Test instalacji z jednego zasobu to `python3 scripts/test-release-package.py`. Sprawdza lokalne importy trzech plików z `dist`, zachowanie rejestracji kart i domyślne wyłączenie panelu diagnostycznego.
 
-Diagnostyka przejść wymaga teraz otwarcia strony z `?dwb_debug=1` i pełnego przeładowania. Dotychczasowe instrukcje Weather Lab poniżej odnoszą się do dashboardu o nowej nazwie Dynamic Weather Background, pod zachowanym adresem `/weather-lab`. Trzy tymczasowe zakładki próbne usunięto z HA, fixture w `examples/weather-lab-transitions.json` pozostaje do odtworzenia testów.
+Diagnostyka przejść, panel pomiaru wydajności i techniczny status renderera wymagają teraz otwarcia strony z `?dwb_debug=1` i pełnego przeładowania. Dotychczasowe instrukcje Weather Lab poniżej odnoszą się do dashboardu o nowej nazwie Dynamic Weather Background, pod zachowanym adresem `/weather-lab`. Trzy tymczasowe zakładki próbne usunięto z HA, fixture w `examples/weather-lab-transitions.json` pozostaje do odtworzenia testów.
 
 Test editor obejmuje utworzenie nowej zakładki po zapisaniu wyboru całego dashboardu. Test sync sprawdza wildcard między dwoma kontekstami przeglądarki i przejście na jawny wybór po odznaczeniu jednej zakładki. Testy regresji przejść nadal są utrzymywane. Ich usunięcie utrudniłoby wykrycie nawrotu mignięć.
 
@@ -133,3 +133,6 @@ Moduł Classic tworzy kopię starej zakładki tylko przy istniejącej konfigurac
 
 ### Ciągłość na dashboardzie objętym profilem
 Uruchom python3 scripts/test-webgl-tabs.py dashboard-dom oraz python3 scripts/test-layer-visibility.py dashboard-dom. Pierwszy test sprawdza tożsamość obiektów WebGL i zachowanie ustawień sceny, drugi widoczność podczas wymiany widoku i kontenera HA. Dodatkowy argument legacy w teście layer-visibility odtwarza starszy układ z div#view. Pomiar kończy się po upływie co najmniej 1,4 s i zakończeniu bieżącej animacji, żeby objąć również dłuższe przejścia profilu DOM.
+
+
+Test editor sprawdza brak przycisku testu wydajności, brak funkcji pomiarowej i ukryty status renderera w zwykłym trybie. Test diagnostics otwiera stronę z dwb_debug, aby świadomie włączyć pomiar. Tryb debugowania nie jest wymagany do działania automatycznego doboru jakości, który korzysta z własnych próbek czasu klatek.
