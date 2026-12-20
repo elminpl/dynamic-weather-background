@@ -280,3 +280,6 @@ Odtworzono i obejrzano zrzuty kreatora PL/EN. UI ma 113 577 B, poniżej limitu i
 
 
 Dodano limit 12 s na pojedyncze żądanie kreatora. Brak odpowiedzi API kończy się czytelnym ponowieniem zamiast trwałego zablokowania formularza. Test z kontrolowanym zegarem Chromium potwierdził timeout i brak zapisu. Test obejmuje również utratę odpowiedzi po utworzeniu metadanych dashboardu oraz kontrolę zmiany konta przed zapisem.
+
+
+CI wykryło wyścig w sprawdzeniu końca testu kreatora. Zmiana URL jest synchroniczna, natywne zdarzenie close dialogu jest kolejkowane przez przeglądarkę. Test czeka teraz na odłączenie zamkniętego formularza zamiast odczytywać liczbę elementów natychmiast po zmianie adresu. Nie zmieniono logiki tworzenia dashboardu.
