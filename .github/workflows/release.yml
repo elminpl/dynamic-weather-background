@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - dist/dynamic-weather-background.js
+      - dist/**
       - CHANGELOG.md
       - .github/workflows/release.yml
   workflow_dispatch:
@@ -22,14 +22,14 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       BUMP: ${{ inputs.bump || 'none' }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           fetch-depth: 0
       - name: Validate and publish
@@ -42,7 +42,10 @@ jobs:
           fi
           if [ "$BUMP" != none ]; then
             python3 scripts/prepare-release.py "$BUMP"
+            python3 scripts/build-sky.py
           fi
+          python3 scripts/build-sky.py --check
+          for module in dist/*.js; do node --input-type=module --check < "$module"; done
           version="$(sed -nE 's/^export const VERSION = "([0-9]+\.[0-9]+\.[0-9]+)";$/\1/p' dist/dynamic-weather-background.js)"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           tag="v$version"
@@ -66,7 +69,7 @@ jobs:
           if [ "$BUMP" != none ]; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add dist/dynamic-weather-background.js README.md CHANGELOG.md docs/CONFIGURATION.md docs/MIGRATION.md
+            git add dist/ experimental/ha-lab-ui.js experimental/ha-cielo-lab.js README.md CHANGELOG.md docs/CONFIGURATION.md docs/MIGRATION.md
             git commit -m "release: $tag"
             git push origin HEAD:refs/heads/main
           fi
@@ -78,4 +81,4 @@ jobs:
             git push origin "refs/tags/$tag"
           fi
           gh release create "$tag" --verify-tag --title "$tag" \
-            --notes-file "$RUNNER_TEMP/release-notes.md" dist/dynamic-weather-background.js
+            --notes-file "$RUNNER_TEMP/release-notes.md" dist/*.js LICENSE experimental/assets/README.md

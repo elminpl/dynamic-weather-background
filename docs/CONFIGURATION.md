@@ -1,6 +1,17 @@
 # Configuration — Dynamic Weather Background
 
-**Documented version:** 1.4.0
+## Konfiguracja 2.0
+
+Wersja 2.0 zawiera trzy lokalne moduły JS. Rejestruj tylko `dynamic-weather-background.js`, a dwa pliki towarzyszące pozostaw w tym samym katalogu. Szczegóły instalacji i przykłady kart są w [README](../README.md).
+
+Karta `custom:dwb-cielo-lab` obsługuje `engine: physical` lub `classic`, `entity: weather.*`, `background: true`, `hide_controls: true`, `quality: auto/p30/lite/low/medium/high/cinema` i `motion: true/false`. Edytor oddziela wygląd kart od tła. `custom:dwb-lab-settings` zapisuje wybór dashboardów i zakładek w profilu konta HA. Cały dashboard zapisuje regułę `/<dashboard>/*`, która obejmuje nowe zakładki. Nie wyłącza jawnych kart tła w istniejących widokach.
+
+Zachowano dotychczasowe karty Classic i klucze profilu. Przed przejściem z inline na pliki usuń poprzednie trzy zasoby modułów tego projektu, po zapisaniu ich kopii. Nie usuwaj zasobów innych kart. Zarejestruj jeden nowy zasób i wykonaj pełne odświeżenie. Pozostawienie inline i pakietu jednocześnie może dublować obsługę zdarzeń.
+
+Poniższa szczegółowa dokumentacja dotyczy zgodnej karty Classic `custom:dynamic-weather-background`. Model Physical Sky i jego ograniczenia opisuje [PHYSICAL-SKY](PHYSICAL-SKY.md).
+
+
+**Documented version:** 2.0.0
 
 The tables list the defaults. You can also use the visual card editor in Home Assistant.
 
@@ -72,7 +83,7 @@ Configuration normalization removes the obsolete `target_path`, `target_paths`, 
 
 # Konfiguracja — Dynamic Weather Background
 
-**Wersja opisana w dokumencie:** 1.4.0
+**Wersja opisana w dokumencie:** 2.0.0
 
 Poniżej opisano wartości domyślne. Kartę można skonfigurować również wizualnie w interfejsie Home Assistant.
 

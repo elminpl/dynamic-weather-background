@@ -1,0 +1,257 @@
+# Stan przekazania — 17.12.2026
+Aktualny zakres naprawy przejść. Użytkownik zezwolił na poprawkę globalnego modułu Classic i wdrożenie jej również w DOM. Zgoda obejmuje naprawę przejść i ciągłości tła. Treść widoków i gałąź main pozostają bez zmian.
+
+Gałąź feature/cielo-renderer; punkt kodu przed dokumentacją: 0d16e75790ebab1f94e878021bb6e8c576693beb. Główny prototyp: experimental/ha-cielo-lab.js (samodzielny moduł HA, ~90 KB). experimental/cielo-engine.js i index.html to starsze demo, nie są synchronizowane z najnowszym adapterem. Produkcyjny dist pozostaje oddzielny. Weather Lab /weather-lab/cielo korzysta z inline resource, nie automatycznie z GitHub; wdrożenia wykonujemy osobno. Dashboard DOM ma pozostać nietknięty.
+
+Potwierdzone zrzutami użytkownika: tło całego widoku, WebGL2 Cinema, panel na dole, symulacja czasu i pogody, wybór Cielo/Physical Sky, brak ziemi, bezchmurna noc po poprawce. Ostatnie uwagi: noc za pusta, chmury świtu zbyt jednolicie czerwone, Księżyc nadal sztuczny, niewielka różnica silników. Płynność przejść i wydajność nie zmierzone. Brak automatycznej walidacji shaderów po dotychczasowych zmianach.
+
+Physical Sky alpha: analityczne pojedyncze rozpraszanie Rayleigh/Mie, przybliżony ozon, wilgotność jako proxy aerozoli, wysokość HA, uproszczone efemerydy, faza i kąt Księżyca, proceduralna powierzchnia, płynna interpolacja, wolumetryczne chmury Cielo. Nie jest pełną fizyką. Brak rzeczywistego katalogu gwiazd, tekstury NASA, dokładnej refrakcji, wielokrotnego rozpraszania, ekspozycji adaptacyjnej, ciągłości między widokami i Auto FPS. Błyskawice wyłączone w prototypie. Clear-night/sunny wymuszają zero chmur nawet przy atrybucie zachmurzenia; rozważyć odróżnienie trybu testowego od live z wiarygodnym pomiarem.
+
+## Aktualizacja po przekazaniu
+
+Build z experimental/src odtworzył prototyp adca8df bajt w bajt. Po korekcie Rayleigha i zmierzchu SHA-256 experimental/ha-cielo-lab.js wynosi 0b812fd3126bf8a2ce7dbc8a2d39af6214d095f54d66310320cbcd6dc63fcd55. Składnia modułu i Classic poprawna, dist bez zmian. Instrukcje i wycofanie w docs/TESTING.md.
+
+Chromium ze SwiftShaderem przeszedł test 15 stanów pogody dla obu silników, bez błędów konsoli i żądań HTTP. Obrazy częściowego zachmurzenia obu silników różniły się w każdym profilu (WebGL1 lite–high, WebGL2 Cinema). Wszystkie 10 skrótów dla tej sceny na poziomie morza pozostało zgodnych z bazą. Dodatkowo wyrenderowano bezchmurną noc w medium. Do sprawdzenia pozostają wysokości górskie, referencyjna głębokość optyczna, efemerydy, pełne testy wizualne Classic i sprzętowe FPS. Panel i adapter nadal współdzielą jeden fragment. Bez wdrożenia.
+
+## Panel i masa optyczna
+
+Panel wydzielono do panel.inc. Testy wyboru własnej godziny i resetu oraz ponowny test WebGL1/2 ze SwiftShaderem przeszły. Po zmianie atmosfery zachowano skróty wszystkich sześciu obrazów Cielo i bezchmurnej nocy Physical Sky. Pięć dziennych obrazów Physical Sky zmieniło się. W 72 próbkach maksymalny błąd względny masy optycznej względem całkowania spadł z 14,289% do 0,646%. To nie jest walidacja całej symulacji. Następne prace obejmują wspólny model stanu, testy czasu i efemeryd oraz pomiary sprzętowe.
+
+SHA-256 modułu po zmianach wynosi 65c573502b40873badea17e83d9f2396cbba0c4ff5a4a0402faa8a9a4dbfaf72. Aby wrócić do wersji sprzed wydzielenia panelu, pobierz moduł z commitu 85a9014. Bez wdrożenia do HA.
+
+## Czas obserwatora w Weather Lab
+
+Wdrożono moduł o SHA-256 16e418141b3a882e3a8f24bd3eae07fb34206bbe395b676e5b50c2532cc6767a i potwierdzono sumę po odczycie z HA. Powrót do poprzedniego podglądu wymaga przywrócenia zasobu inline z experimental/ha-cielo-lab.js z c19241c. Konfiguracja dashboardów bez zmian.
+
+Przeszły testy czasu, resetu, 15 stanów pogody, WebGL1/2 (SwiftShader, Cinema wymuszone testowo) i 72 próbek atmosfery (maks. 0,646%). Wszystkie 12 skrótów kontrolnych obrazów zgodne z c19241c. Pozostaje ocena na urządzeniu, pomiary GPU i walidacja efemeryd Księżyca.
+
+## Efemerydy Księżyca w Weather Lab
+
+Wdrożono i odczytano SHA-256 ea4f946166046309f06f75a707468d0db2dad017e92ed3cc84fee2f8b471ea8c. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js w f969cff. Maksymalne odchylenia w 366 próbkach od PyEphem wyniosły po zaokrągleniu 0,01604°, 35,54 km i 0,02445 punktu procentowego. Przeszły testy buildu, składni, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Zachowano wszystkie kontrolne skróty Cielo. Do sprawdzenia na urządzeniu pozostają orientacja tarczy i projekcja. Refrakcja i tekstura źródłowa są nadal w planie.
+
+## Refrakcja i projekcja w Weather Lab
+
+Wdrożono i odczytano SHA-256 ff4f1fcfb1966eec13eef70abd4e57ba91bf5dad1e72b4cac387d064bf78acb3. Powrót przez przywrócenie modułu inline z experimental/ha-cielo-lab.js z 19e5dfe. Dziewięć pomiarów maski dało różnicę osi do 1 px. Przeszły testy refrakcji, 366 porównań geometrycznych z PyEphem, 72 próbek atmosfery, panelu i WebGL1/2 na SwiftShaderze. Skróty Cielo bez zmian. Brak oceny na sprzęcie i pomiarów rzeczywistej refrakcji.
+
+## Mapa LROC w Weather Lab
+
+Wdrożono i odczytano SHA-256 aa1cc63830eac9b5af94c9b55e81a49bbaf37c283487870a0e1f44c32d005154. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z 1c6709e. Dla 122 dat maksymalne różnice libracji względem PyEphem wyniosły 0,0483° w długości i 0,0645° w szerokości. Przeszły testy obrotu mapy, maski tarczy, efemeryd, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Zachowano skróty obrazów Cielo. Pozostaje niezależna weryfikacja kąta bieguna i ocena na urządzeniu.
+
+## Rzeźba terenu w Weather Lab
+
+Wdrożono moduł 122 566 B i potwierdzono odczytem HA SHA-256 f868285c3d41b7024b142d953520ee0d63e14225c759a4a35d8cde19db979fc8. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z abc01bc. Przeszły testy kierunku cienia w okolicy Tycho, obrotu mapy, maski tarczy, efemeryd, libracji, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Zachowano skróty Cielo. Pozostaje ocena na sprzęcie i weryfikacja wyglądu w HA. Dekodowanie atlasu wymaga obsługi WebP i createImageBitmap.
+
+## Gwiazdy HYG i Droga Mleczna
+
+Wdrożono 123 668 B i potwierdzono odczytem HA SHA-256 58381c8645620f6fa19654bb3b3be701235f9737831ee08fb90a01bda5f8d371. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z cb06631. Build pomija osobne linie komentarzy // po nagłówku, zachowuje MIT i atrybucję HYG. Maksymalne odchylenie w 108 porównaniach pozycji z PyEphem wyniosło 0,01271°. Obejrzano obrazy stycznia i lipca po korekcie kształtu gwiazd. Przeszły testy Księżyca, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Skróty Cielo bez zmian. Do sprawdzenia na urządzeniu pozostają czytelność słabych gwiazd i koszt GPU.
+
+## Kamera i oznaczenia
+
+Wdrożono 126 447 B do Weather Lab i potwierdzono odczytem HA SHA-256 d8c192b9e5bea2f4e41d835b1371c7e96a8855c5063bb58ed712fabc9a235c72. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z 5323a9f. Po odrzuceniu pierwszego pliku (128 464 B) build usuwa część wcięć i pilnuje limitu 128 000 B.
+
+Przeszły testy kamery i Polarnej w Chromium, 108 porównań gwiazd, 366 efemeryd Księżyca, 122 libracji, maski i cieni tarczy, 72 próbek atmosfery oraz panelu i WebGL1/2 na SwiftShaderze. Skróty obrazów Auto i Cielo bez zmian. Do oceny na urządzeniu pozostają wygoda panelu i płynność suwaków.
+
+## Płynna kamera, krajobraz i 12×
+
+Weather Lab potwierdził odczytem moduł 125 308 B, SHA-256 84585407b45e710219e0f0fb1695a3c3a049afb6a1b82882f2ccc3ddd0e36bb2. Powrót przez przywrócenie zasobu inline z experimental/ha-cielo-lab.js z 17a961f. Przeszły testy kamery, 12 masek tarczy, cieni, gwiazd, libracji, efemeryd, atmosfery, panelu i WebGL1/2 na SwiftShaderze. Obrazy Cielo zachowały skróty. Obejrzano trzy lokalne obrazy Physical Sky (kwadra 12×, południe i świt). Płynność na urządzeniu użytkownika wymaga sprawdzenia.
+
+## Wielowarstwowe chmury
+
+Weather Lab potwierdził odczytem moduł 127 111 B, SHA-256 7e4e7187f64d6ddffa6f8b88ff7301dabd384d83a931802bb95f6a69815ea4c9. Do limitu inline pozostaje 889 B. Przywrócenie poprzedniego widoku wymaga przywrócenia zasobu inline z experimental/ha-cielo-lab.js z cb6f1e6.
+
+Obejrzano lokalne obrazy świtu i południa przed i po zmianie. Test masek wykazał średnie różnice po pełnym okresie wiatru 0,013 i 0,004 w skali 0–255. Przeszły testy kamery, gwiazd, Księżyca, atmosfery, panelu i WebGL1/2 (SwiftShader, Cinema wymuszone testowo). Zachowano skróty Cielo i bezchmurnej nocy Physical Sky. Brak sprzętowego pomiaru FPS i oceny na urządzeniu HA.
+
+## Zapas miejsca w module Weather Lab
+
+Bezstratna kompresja GLSL zmniejszyła moduł ze 127 111 do 107 004 B. Pozostało 20 996 B z limitu 128 000 B. Rozpakowany moduł jest identyczny bajt w bajt z wersją be6fcd9. Przeglądarka musi obsługiwać DecompressionStream dla deflate.
+
+W Chromium ze SwiftShaderem wszystkie 12 porównań RGBA dało identyczny obraz, także przy testowo wymuszonym Cinema. Po przywróceniu kontekstu WebGL1 i WebGL2 obraz również pozostał identyczny. Przeszły testy kamery, chmur, atmosfery, gwiazd, efemeryd, libracji, tekstury LROC i tarczy. Nie mierzono wydajności na sprzętowym GPU ani czasu startu na urządzeniu HA.
+
+Po wdrożeniu odczyt zasobu Weather Lab potwierdził SHA-256 c20e84d24108eb756bd3104930b4c9cdf448705c3a008f126ba7692aadf9d905. Aby wycofać zmianę, przywróć w tym zasobie zawartość experimental/ha-cielo-lab.js z be6fcd9.
+
+## Wiatr, panorama i pioruny
+
+W Weather Lab potwierdzono odczytem moduł 277dce5 o rozmiarze 107 944 B (zapas 20 056 B), SHA-256 99036cc422f1c9b8dbe99d772616e300c98724123019c0e27d5906903224f22a. Powrót przez zasób inline z 0d5ed88.
+
+Przeszły test-camera.py (wektor zachodniego wiatru, przesunięcie terenu przez północ, piksele kanału w obu burzach i blokady błysków), test-clouds.py, test-sky.py i test-context.py. Chromium ze SwiftShaderem, animacja wymuszona tylko w teście. Bez pomiarów sprzętowych ani kontroli wizualnej na urządzeniu HA.
+
+## Opady, widoczność i światło Księżyca
+
+Weather Lab ma moduł bda44b5 (110 740 B, zapas 17 260 B). Odczyt po zapisie potwierdził SHA-256 4e8fe7e41434f10f40c3ac8fc6d6515807fdc8c9078a197dc9df8e07fead238e. Powrót przez zasób inline z ca1661e. W chwili sprawdzenia encja podawała wilgotność, temperaturę i punkt rosy, bez liczbowej widoczności i natężenia opadów. Działają oszacowanie zamglenia i opad według stanu pogody.
+
+Przeszły testy weather, camera, sky, clouds, context, atmosphere i disc oraz kontrola buildu i składni. W Chromium na SwiftShaderze suma pionowych różnic kanału czerwonego w dolnej części kadru spadła z 18 989 do 3064 przy zmianie widoczności z 30 do 0,3 km. Dodatkowe światło chmur nie zmieniło pikseli bezchmurnej nocy ani przy zerowej widoczności tarczy. Dane pomiarowe w testach były syntetyczne. Pozostaje ocena sprzętowa, w tym na telefonie i P30.
+
+## Optyka atmosferyczna i krajobraz
+
+Odczyt Weather Lab potwierdził wersję modułu 9b58348, 112 812 B, zapas 15 188 B, SHA-256 fa23b211d982945cdfc54447997ac4ed032c52e5aea616d252981651c1da93e5. Powrót przez zasób inline z eb5908a.
+
+W diagnostycznym przekroju WebGL1 maksima halo słonecznego i księżycowego wyniosły 22,16° i 22,55°, a tęczy RGB 42,16°, 41,38° i 40,60°. Obejrzano cztery lokalne rendery z syntetycznym kierunkiem źródła. Przeszły testy optics, sky, camera, weather, clouds, context, atmosphere, disc i lroc oraz sprawdzenie buildu i składni. Chromium ze SwiftShaderem, bez oceny sprzętowej. Światła i teren są symulowane. Nadal potrzebne są pomiary GPU na urządzeniach docelowych.
+
+## Auto i P30
+
+Odczyt Weather Lab potwierdził moduł 956e135 (116 682 B, zapas 11 318 B), SHA-256 332742bfc9bf18aa423e12df90f84373b472ece68e412bc223d35fdb5baad480. Powrót przez zasób inline z bc6b59c.
+
+Przeszły testy pacing, sky, camera, context, weather, optics i clouds. Wszystkie 12 referencyjnych buforów przy ręcznej jakości było zgodnych z bc6b59c. Zegar P30 wyznaczył 150 terminów w 10 s przy symulowanych 60, 90 i 120 Hz. W symulacji zajętego GPU bufor zmalał ze 147 456 do najwyżej 72 000 pikseli. W osobnym pomiarze WebGL2 na SwiftShaderze sześć klatek deszczu 180×390 po rozgrzewce zajęło 182, 196, 182, 195, 131 i 202 ms. Fizyczny P30 nie był dostępny. Cel 15 kl./s wymaga weryfikacji sprzętowej.
+
+## Edytor, Classic i wygląd kart
+
+Weather Lab ma trzy zakładki (cielo, classic, settings). W zakładce classic karta laboratorium używa silnika Classic i efektu Frosted z przezroczystością 50%. Pozostawiono prognozę i opis. Nie aktywowano lokalnych profili na innych dashboardach. Pozycja Weather Lab w menu bocznym zachowuje wymaganie administratora.
+
+Wdrożenie f6c480e potwierdzono ponownym odczytem dashboardu i obu zasobów. SHA-256 modułu WebGL (118 491 B) fd3ffb25bfc19f7dece552371d2b1abfcf814a1df0a7496d80e182dc2e9e9fda. SHA-256 edytora i Classic (55 610 B) 557b60493b2d17d62f36bd0ed35c134bbafd4d15a04ce1a48703c1c33638d01b. Wycofanie w Weather Lab wymaga usunięcia zakładki settings, przywrócenia w classic typu custom:dynamic-weather-background bez pól engine, background, hide_controls, card_effect, card_background_transparency, glass_blur, odtworzenia ha-cielo-lab.js z 6672ceb i usunięcia dodatkowego zasobu edytora.
+
+Przeszły testy editor, sky, camera, pacing i context oraz kontrola buildu i składni. Edytor i zakres sprawdzono w Chromium na syntetycznym widoku szerokości 390 px. Po demontażu nie pozostały aktywne właściwości stylu, w Chromium może pozostać pusty atrybut style. Weryfikacja HA obejmowała zasoby i konfigurację, bez oceny obrazu na rzeczywistym urządzeniu.
+
+## Synchronizacja konta HA i desktopowe Auto
+
+Weather Lab ma oba zasoby 8c4368f. Odczyt potwierdził SHA-256 WebGL e62ee755dd16fdb6c32ff26d90b6724c8c81590ebc10184ffe1d86bc81020424 (119 384 B) i edytora 5c2568eae78733c0702e724b2a020ed6d98108141ec8cd41ef74b747cb5e1c0c (59 244 B). Powrót przez oba moduły z afb38a1. Nie zapisano preferencji użytkownika w trakcie wdrożenia.
+
+Przeszły testy sync, editor, pacing, sky, camera, context i weather. W symulacji 1956×1166 przy DPR 2 desktopowe Auto zaczęło od 2006×1196 i przy trwałym przeciążeniu osiągnęło 1099×655. Nie jest to pomiar na komputerze użytkownika. Synchronizację sprawdzono na symulowanym API HA w dwóch kontekstach Chromium. Pozostaje weryfikacja rzeczywistej subskrypcji na dwóch urządzeniach po pierwszym zapisie.
+
+## Swipe i przejścia między zakładkami
+
+Weather Lab ma oba zasoby 64692ac. Odczyt po zapisie potwierdził SHA-256 WebGL f88fb82133a51278d76dd333739bb504b49a75e48ef62302b57ee75446d7a298 i edytora 496e1a7e4e13c2837c73847dbaf4267c8826d774e2a7017def63ecf9f520ca5d. Powrót przez oba zasoby z 7d5d1ea.
+
+Przeszły testy navigation, editor, sync, sky, camera, context i pacing. Na syntetycznym widoku w Chromium potwierdzono ponowne użycie Canvas 2D i WebGL, kontynuację czasu i wiatru, blokady gestów i zwolnienie renderera po zmianie dashboardu. Ocena płynności na fizycznym P30 i gestów w aplikacji HA pozostaje otwarta.
+
+## Diagnostyka płynności i wymiana widoków HA
+
+Wersja a162bfe wdrożona w Weather Lab. Odczyt po zapisie potwierdził SHA-256 WebGL 36acb3da3ecbd35da7c788b4c675eee40f1db26a80ae2a4af65d7b183079da0d i edytora 751b2464d6481d0be3a3f144382414f5045bce4f0794824267b777a4c8a0749b. Powrót przez oba moduły z 2f7a783.
+
+Test tab-swap potwierdził zmianę krycia obu warstw w czterech punktach przejścia przy wymianie hui-view w obu kierunkach. Przeszły też navigation, editor, sync, sky, camera, pacing i context. Test diagnostyki w Chromium przy deszczu na programowym GPU dał następujące wyniki.
+
+| Okno testowe | Tryb | FPS | P95 w ms |
+| --- | --- | ---: | ---: |
+| 360×780 | P30 | 9,5 | 150 |
+| 390×844 | Auto | 8,2 | 166,7 |
+| 1920×1080 | lite | 2,9 | 383,4 |
+| 1920×1080 | Classic | 1,2 | 999,9 |
+
+W desktopowym Auto zabrakło próbek do obliczenia P95. Wyniki służą sprawdzeniu diagnostyki w środowisku testowym. Wydajność fizycznych urządzeń oraz efekt przejścia w aplikacji HA wymagają osobnej weryfikacji.
+
+## Płynność i nocny krajobraz
+
+Auto i P30 w oknach dwusekundowych liczą P95 odstępów między zleceniami rysowania. Silne przeciążenie powoduje redukcję po jednym oknie, umiarkowane po dwóch. Powrót wymaga sześciu stabilnych okien i upływu 30 s od redukcji. Światła skupiają się w pasmach, z różną barwą i łagodnym wygaszaniem zależnym od rozdzielczości.
+
+W tle pełnoekranowym płótna były ułożone pionowo. Teraz nakładają się, a zanikanie przez 480 ms rusza po narysowaniu nowej sceny. Test navigation mierzy położenie i krycie obu silników w obu kierunkach. Przeszły też tab-swap, pacing, sky, optics, context, editor i diagnostyka Telefon. Chromium ze SwiftShaderem w oknie 390×844 uzyskał 10,4 FPS, P95 133,4 ms i 56 pominięć GPU. Auto zmniejszyło bufor z 195×422 do 140×303. To test reakcji na obciążenie. Do sprawdzenia na sprzęcie pozostają wygląd świateł, przejścia w HA i płynność. Powrót przez oba moduły z 0be0f61.
+
+## Przejście jak w Classic
+
+Odczyt konfiguracji Weather Lab z HA potwierdził dwa widoki sections. Przywrócono pełną szerokość ruchu w 800 ms i niezależną zmianę krycia w 1300 ms. Test tab-swap w Chromium sprawdził oba kierunki i cztery punkty czasu. Test navigation potwierdził zachowanie kontekstu. Bezpośredni podgląd HA z chmury zatrzymał błąd połączenia ERR_TUNNEL_CONNECTION_FAILED. Zrzuty HA są wyłączone. Wycofanie przez moduł ha-lab-ui.js z aee4f11.
+
+## Kolejne zmiany zakładek
+
+W Chromium test z opóźnioną wymianą układu po zmianie indeksu przerywał się na drugim przejściu w wersji c552b48. Po zmianie animacja wejścia zachowuje czas startu po wymianie układu. Navigation API uzupełnia brakujące powiadomienia HA. Przeszło sześć przełączeń i cztery szybkie powroty w testowym układzie, a także navigation, editor, sync i kontrola buildu. Brak podglądu lokalnej sesji HA. Powrót przez ha-lab-ui.js z c552b48.
+
+## Diagnostyka przejść i krajobraz
+
+Po zgłoszeniu, że w HA przesuwa się tylko pierwsza zakładka, dodano niezależny panel z lokalną historią przejść. Instrukcja w docs/TESTING.md. Przyczyna w sesji użytkownika pozostaje do ustalenia. W Classic geometria wzgórz korzysta z pamięci podręcznej, w Physical Sky zmieniono wysokości grzbietów i korony drzew. Obejrzano próbkę dzienną w Chromium. Przeszły tab-swap (w tym odczyt, czyszczenie i zakres dziennika), navigation, editor, sync, sky, camera, landscape i kontrola buildu. WebGL testowano programowo. Powrót przez oba moduły z 41eb75a.
+
+## Kolejne przesunięcia, Classic i wycofanie osobnego Cielo
+
+Raport HA dla przejść 13 i 14 pokazał przesunięcia około +714 i −714 px po 380 ms i zakończenie obu animacji. Anulowanie zakończonego obiektu przy następnej nawigacji zniekształcało dziennik. Raport nie dowodzi, że ruszyły widoczne karty. W Chromium odtworzono brak powrotu przy dwóch zachowanych hui-view. Weather Lab szuka teraz widoku zgodnego z adresem i położeniem. Na DOM dodano za zgodą użytkownika wyłącznie pasywną obserwację. Do weryfikacji pozostaje ruch kart na urządzeniu.
+
+Classic w laboratorium przesuwa dwie tekstury szumu o różnych skalach i prędkościach. Zastąpiono osobny silnik Cielo przez Physical Sky także w podglądzie lokalnym. Zostają identyfikatory karty i ścieżki HA oraz licencja współdzielonego kodu. Przeszły cached-tabs, tab-swap, navigation, editor, camera, sync, sky, landscape, lab-regression i kontrola buildu. WebGL sprawdzono programowo. Powrót przez dwa zasoby z ce8b008.
+
+## Kolejne przesunięcia w Weather Lab
+
+Raport DOM pokazał ruch karty i układu oraz zakończenie sześciu przejść. Przy 390 ms krycie wejścia wynosiło 26–29%. W Weather Lab tryb fade_slide używa teraz 80–100% krycia w ciągu 800 ms, w połowie obie warstwy mają 90%. Wersja 684da66 w teście z ukryciem poprzedniej sekcji przez CSS straciła animację przy czwartym przełączeniu. Teraz widoczna sekcja kontynuuje ruch. Raport nie potwierdza tego scenariusza na urządzeniu.
+
+Przeszły tab-pixels, tab-swap, cached-tabs, navigation, lab-regression, editor, sync i kontrola buildu. W DOM zachowano poprzednie działanie i diagnostykę. Powrót przez ha-lab-ui.js z 684da66.
+
+## Trzy zakładki jednego silnika
+
+Dodano do Weather Lab Pogodę, Słońce i Historię z identycznym Physical Sky oraz przykładowymi kartami HA. Plik examples/weather-lab-transitions.json używa przykładowej encji weather.demo, przy wdrożeniu podstawiono istniejącą encję pogody. Specjalne zakładki zachowują ustalone ustawienia silnika także przy innym profilu konta.
+
+Diagnostyka pokazuje identyfikatory renderera, kontekstu, płótna i programu, czas animacji, liczbę klatek, przerwy i zajętość GPU. Test webgl-tabs potwierdził sześć wymian hui-view przy zachowaniu tych samych czterech obiektów i rosnącym czasie animacji. Wymuszono ruch na programowym GPU wyłącznie w teście. Przeszły też navigation, tab-swap i kontrola buildu. Raport DOM potwierdza ruch kart, nie dowodzi restartu WebGL. Odczyt konfiguracji HA potwierdził trzy nowe ścieżki. Powrót przez usunięcie test-pogoda, test-slonce, test-historia oraz moduł ha-lab-ui.js z 6750fee.
+
+## Ciągłość sceny w zakładkach testowych
+
+Raport użytkownika potwierdza renderer=1, gl=2, canvas=3 i program=5 w kolejnych widokach. Między zakładkami Physical Sky przerwy wynoszą 33–50 ms, czas animacji rośnie. Przerwa 5183 ms dotyczy pobytu w Classic. Nie stwierdzono restartu kontekstu w raporcie.
+
+Przenosimy teraz także ustawienia kamery, tarczy, pogody i czasu między widokami tego samego silnika w Weather Lab. Poprzednio nowe karty przywracały domyślne wartości kontrolek. Test sześciu przełączeń potwierdził zachowanie azymutu 90° i tarczy 12× oraz tych samych obiektów WebGL. Przeszły navigation, editor i kontrola buildu. Test GPU jest programowy. Efekt wizualny wymaga potwierdzenia na urządzeniu. Powrót przez ha-lab-ui.js z 176841a.
+
+## Płótno podczas wymiany zakładki
+
+Parkowanie odłączało płótno od strony do zamontowania kolejnego widoku. W Weather Lab utrzymujemy je teraz w tymczasowej warstwie dokumentu, usuwanej po wznowieniu lub zwolnieniu sesji. Test sześciu przełączeń sprawdza połączenie płótna i jego rozmiar podczas jednej klatki bez hui-view, zachowanie obiektów WebGL i usunięcie warstwy po wznowieniu. Przeszły też navigation, tab-swap, editor i kontrola buildu. Renderowanie sprawdzono na programowym GPU. Nie potwierdzono jeszcze braku mignięcia w aplikacji HA. Powrót przez ha-lab-ui.js z 74a5a5e.
+
+## Zachowanie ostatniego obrazu WebGL
+
+Nowy raport potwierdza połączenie płótna, zachowanie kontekstu i przerwy rysowania 33–50 ms. Samo isConnected nie sprawdza zawartości obrazu. W Weather Lab kontekst zachowuje teraz bufor po prezentacji przez preserveDrawingBuffer. Pozostałe użycia renderera mają dotychczasową wartość false. Może to zwiększyć koszt GPU. Test webgl-tabs po sześciu wymianach odczytuje niepuste piksele w tymczasowej warstwie przed kolejnym draw. Przeszedł również navigation. Programowy GPU nie zastępuje potwierdzenia efektu w aplikacji HA. Powrót przez ha-cielo-lab.js z 8a71dfe.
+
+## Stała warstwa Weather Lab
+
+Warstwa płótna jest montowana jako rodzeństwo hui-view w jego stałym kontenerze. Kolejne karty przejmują renderer i sterowanie bez zmiany rodzica płótna. Zrezygnowano z tymczasowej warstwy parkowania i zachowywania bufora w konfiguracji laboratorium. Po wyjściu z Weather Lab warstwa jest usuwana. W DOM dotychczasowe działanie pozostaje bez zmian.
+
+Test webgl-tabs sprawdza połączenie, rozmiar i tożsamość rodzica płótna pomiędzy usunięciem a zamontowaniem sześciu widoków, tożsamość obiektów WebGL, ustawienia kamery oraz usunięcie warstwy po wyjściu. Testy wykonano na programowym GPU. Wygląd w aplikacji HA wymaga potwierdzenia. Powrót przez oba moduły z ee9b906.
+
+## Regresja czarnego tła po wydzieleniu stałej warstwy
+
+Na zrzucie użytkownika renderer działał, ale tło pozostawało czarne. Wersja c306054 umieszczała płótno jako rodzeństwo hui-view na poziomie -1 bez lokalnego kontekstu nakładania kontenera. Natywne tło Lovelace i nieprzezroczyste powierzchnie aplikacji mogły je przykrywać. Test z odtworzonym hui-view-container potwierdził błąd przed poprawką, odczytując piksel (17,17,17) zamiast klatki WebGL.
+
+Kontener ma teraz isolation:isolate, płótno poziom 0, widok kart poziom 1. Dodano cofanie zmian stylów przy usunięciu warstwy, także przez wyłączenie tła w konfiguracji karty. Diagnostyka raportuje kolejność warstw. Test layer-visibility sprawdził obraz Physical Sky i sześć zmian kontrolowanych klatek z pomiarem pikseli przed wymianą, podczas braku hui-view i po wznowieniu. Potwierdził widoczność i klikanie kart, nagłówka i panelu bocznego oraz sprzątanie. Przeszły też webgl-tabs, navigation, editor, tab-swap, tab-pixels, lab-regression i sync. Użyto programowego GPU. Nie sprawdzono efektu w lokalnej sesji HA. Powrót przez dwa zasoby z c306054.
+
+## Widoczność przez całe przejście
+
+Warstwa nadal należała do hui-view-container. Ukrycie tego elementu ukrywało również płótno. Test z wersją 2c6a99d i 100 ms display:none na kontenerze odtworzył zanik obrazu. Płótno umieszczono poza tym kontenerem. Tymczasowo przezroczyste tło kontenera i ukryte hui-view-background przepuszczają scenę. Obserwator obsługuje odtworzenie tych elementów.
+
+Nowy test sześciu pełnych przejść zebrał 516 próbek RAF i 319 klatek kompozytora. Wszystkie próbki miały widoczne płótno z tym samym rodzicem. Kontrolowany piksel pozostał niezmienny także w przerwie bez hui-view, podczas ukrycia kontenera i po jego wymianie. Raport laboratorium dodaje ograniczony do czasu przejścia pomiar każdej RAF, bez odczytów GPU. To test odtworzonego cyklu HA na programowym GPU, nie potwierdzenie efektu w aplikacji użytkownika. Powrót przez dwa zasoby z 2c6a99d.
+
+## Przyczyna nieruchomej starej zakładki na czarnym tle
+
+Nagranie użytkownika około 3,5–5 s pokazuje nieruchomą kopię Pogody z błędnym układem tekstu, mimo aktywnej zakładki Słońce. Raport laboratoryjny poprawnie rejestrował animację, która odbywała się pod dodatkową warstwą. W zasobach HA równocześnie działa starszy moduł Classic. Jego warunek n.config?.mode !== "off" przepuszcza brak konfiguracji. Moduł tworzy wtedy własną kopię z nieprzezroczystym bridge, po czym kończy obsługę bez animacji i pozostawia kopię na 1900 ms.
+
+Test ze wspólnie załadowanymi modułami odtworzył objaw. Pierwsze przejście miało jedną kopię i widoczne tło, drugie dwie kopie i piksel (17,17,17). W Weather Lab dodatkowa kopia starszego modułu jest teraz usuwana po rozpoznaniu jej struktury. Własne kopie mają jawny znacznik. Po poprawce sześć przejść miało po jednej kopii, niezmienny piksel tła i właściwe położenie karty w połowie animacji. Sześć przejść kontrolnych na ścieżce DOM zachowało dotychczasowe działanie. Inne elementy inert pozostają nietknięte. Produkcyjnego zasobu ani dashboardu DOM nie zmieniono. Wcześniejsze testy nie ładowały obu modułów razem i pomijały tę kolizję. Powrót przez ha-lab-ui.js z 2cecffc.
+
+
+## Globalna naprawa kolizji kopii przejścia
+
+Za zgodą użytkownika przeniesiono naprawę do źródła błędu w dist/dynamic-weather-background.js. Moduł Classic wymaga teraz istniejącej konfiguracji przed przechwyceniem starego widoku, a przy braku ustawień lub opcji off usuwa własną zbędną kopię. Obejmuje to wszystkie dashboardy, w tym DOM korzystający z profilu WebGL. Dotychczasowe ustawienia wyboru dashboardów i zakładek pozostają zachowane.
+
+Test na profilu DOM odtworzył błąd przed poprawką przy drugiej zmianie, z dwiema kopiami i czarnym tłem. Po zmianie przeszło sześć przejść dla każdego z pięciu wariantów. Test obejmuje Weather Lab, profil DOM, sterowanie Classic, opcję off i brak konfiguracji. Produkcyjny zasób HA otrzymuje wyłącznie dwie poprawki logiki. Zachowano jego dotychczasowe metadane wersji 1.3.9. Oczekiwany SHA-256 po zapisie wynosi 3785afd20f2472154f894d30b4c5cbf799c64f347882d90bf064afb6f501dcea. Hash pliku repozytorium z metadanymi 1.4.0 wynosi 48f6d33c4445d821d57de43cff157aad28a45271e25eb680accdc5ad5861df54.
+
+Powrót przez odwrócenie dwóch zmian w produkcyjnym zasobie do wersji logiki z 3a589f2. Treść dashboardów pozostaje bez zmian. Nie publikowano wydania HACS. Test w odtworzonej przeglądarce nie zastępuje potwierdzenia na urządzeniu użytkownika.
+
+
+## Drobne mrugnięcie DOM po usunięciu kolizji
+
+Weather Lab zachowywał stałą warstwę płótna, a pozostałe dashboardy nadal odłączały ją przy wymianie karty. Test wersji f660c04 na profilu DOM wykrył odłączone płótno po usunięciu widoku. Mechanizm stałej warstwy obejmuje teraz zakładki wybrane w profilu konta. Zachowuje także ustawienia sceny przy tym samym silniku. Obsługiwany jest zarówno hui-view-container, jak i starszy kontener #view. Przed przejęciem sesji sprawdzany jest klucz użytkownika i dashboardu.
+
+Test DOM sprawdził sześć przełączeń, zachowanie obiektów WebGL, rodzica płótna, kamery i tarczy oraz usunięcie warstwy po wyjściu poza profil. Pomiar widoczności DOM zebrał 500 klatek kompozytora bez zaniku kontrolowanego obrazu. Przeszły też analogiczne testy Weather Lab, edytor, synchronizacja i współdziałanie obu modułów. Testy wykorzystują programowy GPU. Nie sprawdzono efektu w lokalnej aplikacji użytkownika. Powrót przez dwa zasoby eksperymentalne z f660c04. Globalna poprawka Classic pozostaje bez zmian.
+
+
+## Przygotowanie 2.0 i całe dashboardy
+
+Na feature/cielo-renderer dodano regułę całego dashboardu obejmującą nowe zakładki, zgodną z dotychczasowym formatem profilu konta. Odznaczenie zakładki zamienia wildcard na jawny wybór istniejących zakładek. Nazwa interfejsu to Dynamic Weather Background. Adres /weather-lab i identyfikatory kart pozostają zgodne. Diagnostyka przejść wymaga parametru dwb_debug przy otwieraniu strony. Domyślnie nie uruchamia panelu ani dodatkowego pomiaru klatek.
+
+Przygotowano wersję 2.0.0, trzy moduły w dist, importy z jednego zasobu HACS, workflow walidacji i publikację trzech modułów po późniejszym połączeniu z main. README, konfiguracja, migracja i notatki wydania opisują oba silniki. Zestaw testowy przejść pozostaje do regresji, trzy tymczasowe zakładki HA usunięto z dashboardu podglądu.
+
+Przeszły testy release-package, editor, sync, tab-swap, lab-regression, navigation, shared-navigation, webgl-tabs, layer-visibility, sky, context i pacing. Test instalacji HTTP potwierdził trzy lokalne żądania modułów i brak domyślnego panelu diagnostyki. Test editor sprawdził nową zakładkę utworzoną po zapisaniu całego dashboardu. Test sync sprawdził regułę na dwóch izolowanych kontekstach. Test widoczności przeanalizował 318 klatek kompozytora podczas sześciu przejść. Chromium używał SwiftShadera. Nie są to pomiary fizycznego P30 ani ocena prywatnego HA na ekranie użytkownika.
+
+Gałąź main pozostaje bez zmian. Publiczny tag, release i zgłoszenie do domyślnego katalogu HACS nie zostały wykonane. Kolejne kroki wydania opisano w docs/RELEASE-2.0.md.
+
+
+Wdrożenie 2.0 do HA potwierdzono ponownym odczytem. Moduł wejściowy ma 77 509 B i SHA-256 5ee85340242de56eec35bbfe1668bf46e7c41aafb3d778ed153a7e7189672e09, Physical Sky 121 234 B i c876aa01d1c1c97a64d896b6859d44c83242b7bb7e91e9d1c8a512eaab73768c, ustawienia 101 297 B i 56de8baf52f4a0ad75c463819829e3fb922d1c74873e2c3ca5044441dc8f85cc. Dashboard Dynamic Weather Background ma widoki Physical Sky, Klasyczny i Ustawienia, zachowany adres /weather-lab i skrót konfiguracji 7d9c50ea92b544dc. Konfiguracja DOM zachowała skrót c0b25302086f0f91. Nie zmieniano profilu konta użytkownika ani treści DOM. Przeszły dodatkowe przebiegi webgl-tabs na ścieżce DOM i layer-visibility w starszym układzie DOM, obejmujące 497 klatek kompozytora.
+
+Kopie sprzed wdrożenia zapisano w /workspace/work/dwb-2-release poza repozytorium. Wycofanie kodu jest też możliwe przez zasoby z 84a2fef, przy zachowaniu wcześniejszej metadanej wersji 1.3.9 w module produkcyjnym. Widoczną zmianę w prywatnym HA trzeba ocenić po pełnym odświeżeniu przeglądarki.
+
+
+Pierwszy przebieg GitHub Actions potwierdził build i składnię, ale instalacja Chromium nie powiodła się. ubuntu-latest wskazuje obecnie Ubuntu 26.04, którego przypięty Playwright 1.58.0 nie obsługuje. Przypięto oba workflow do Ubuntu 24.04 i checkout v5 z konkretnym SHA. Kod wdrożony do HA pozostaje bez zmian.
+
+
+## Korekta diagnostyki i opis wydania 2.0
+
+Zgłoszenie użytkownika było zasadne. Poprzedni krok wyłączał panel przejść, ale pozostawiał widoczną diagnostykę wydajności i status renderera. Teraz zwykły interfejs nie tworzy panelu pomiarowego ani funkcji measure i ukrywa techniczny status. Edytor starszej karty Classic również nie dodaje panelu diagnostyki bez dwb_debug. Raport błędu trybu awaryjnego nadal może się pojawić. Nie wyłączono wewnętrznych pomiarów potrzebnych do Auto. Diagnostyka jest dostępna po otwarciu strony z parametrem dwb_debug i przeładowaniu.
+
+README, changelog 2.0 i nowe docs/RELEASE-NOTES-2.0.md wskazują początek WebGL w Cielo Weather Card Fabio Scarparo, link do oryginału i licencję MIT. Repozytorium i licencję zweryfikowano przez GitHub API. Szczegółowy opis Physical Sky rozdziela wdrożone funkcje od przybliżeń i ograniczeń źródłowych map. Skorygowano stare zdania sugerujące konieczność ręcznego wyboru każdej nowej zakładki oraz dostępność osobnego Cielo dla użytkownika.
+
+Przeszły testy editor, release-package, tab-swap, webgl-tabs i diagnostyki Telefon w trybie debug. Editor sprawdza brak panelu i funkcji pomiarowej oraz ukryty status w zwykłym trybie. Test pakietu sprawdza również brak diagnostyki w starym edytorze Classic. Przebieg Telefon na SwiftShaderze uzyskał 9,4 FPS i P95 150 ms. To sprawdzenie instrumentacji, nie pomiar sprzętu. Main pozostaje bez zmian. Publiczne wydanie wymaga jeszcze końcowego przeglądu i oceny na urządzeniach.
+
+
+Korektę diagnostyki wdrożono do HA. Ponowny odczyt potwierdził skróty modułu wejściowego fb135b22f47b0e26c62a79facfe61d758c575f4c01759ce1f5cc8558dc42955e, Physical Sky 35183a63f4e0c517e6e1eedfca111866f3ee599e352c41474c082927425107cc i ustawień eb34f0a1eb1b93c02ff1f5060516fc27a28363d06220f14a73101900d6ea8fd8. Konfiguracje dashboardów nie były modyfikowane. Powrót przez trzy moduły z 9d94074. Przeglądarki wymagają pełnego odświeżenia, aby wczytać zmienione zasoby inline.
+
+
+## Zgoda na publikację i zrzuty 2.0
+
+Użytkownik zaakceptował wygląd, następnie zlecił publikację 2.0, dodanie zrzutów i test instalacji przez HACS/Marketplace. Ta zgoda obejmuje połączenie PR z main, publikację publicznego wydania i migrację zasobów inline do instalacji sklepowej. Ograniczenia wcześniejszych etapów dotyczące pozostawienia main bez zmian nie blokują tej jawnie zleconej publikacji. Pomiary sprzętowe P30 pozostają niepotwierdzone.
+
+Dodano pięć zrzutów rzeczywistego kodu 2.0 na lokalnych danych demonstracyjnych, bez danych prywatnego HA. Skrypt scripts/capture-release.py odtwarza Physical Sky w dzień i nocą, Classic oraz ustawienia PL/EN z wyborem całego dashboardu i Frosted. Obrazy obejrzano. README i changelog obu języków zawierają galerię oraz wyjaśnienie pochodzenia zrzutów. Test instalacji z jednego zasobu przeszedł ponownie przed publikacją.

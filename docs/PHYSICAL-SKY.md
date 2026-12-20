@@ -1,0 +1,137 @@
+# Założenia Physical Sky
+Obliczenia lokalne, bez obowiązkowych API. Oddziel dokładność efemeryd od kosztu grafiki. Dane HA: weather, sun, latitude/longitude/elevation/time_zone, dostępne atrybuty meteorologiczne wraz z jednostkami i walidacją. Brak danych oznacza jawny domyślny parametr, nie pomiar. Nie podwajaj korekty ciśnienia i wysokości. Model atmosfery powinien mieć spójne jednostki, dodatnią energię, rozdzielone rozpraszanie/absorpcję i ciągłość świtu/nocy. Porównaj analityczny model z referencyjnym całkowaniem optycznej głębokości; LUT dopiero po pomiarach. Chmury muszą korzystać z tego samego oświetlenia co niebo. Ciała niebieskie mają poprawną projekcję i proporcje, fazę, orientację względem obserwatora; ewentualne powiększenie tarcz jawnie konfigurowalne. Zanieczyszczenie światłem i aerozole konfigurowalne, bez udawania rzeczywistych lokalnych pomiarów. Gwiazdy i tekstura Księżyca lokalne, źródło i licencja w repo. Tryb Eco/Balanced/High/Cinema/Auto: budżety jakości niezależne od astronomii. Symulacja przybliżona, nie prognoza dokładnego wyglądu chmur.
+
+## Masa optyczna nad obserwatorem
+
+Dla promienia skierowanego nad horyzont przyjmujemy sferyczną atmosferę o gęstości względnej exp(−z/H). Funkcja atmosphereMass zwraca stosunek kolumny wzdłuż promienia do kolumny pionowej. Przy horyzoncie z ≈ s²/(2r), więc całka podzielona przez H dąży w przybliżeniu do √(πr/(2H)). Stąd współczynnik 8/π pod pierwiastkiem w mianowniku. Dla dużego sinusa elewacji współczynnik 4 przybliża pierwszą poprawkę od krzywizny. Przejście między nimi jest empiryczne. H i promień r podajemy w kilometrach.
+
+Weryfikacja obejmuje geometrię kolumny dla H = 8 i 1,2 km. Nie ocenia profilu ozonu, jasności nieba, rozpraszania wielokrotnego ani promieni poniżej horyzontu.
+
+## Początki wersji WebGL
+
+Punktem wyjścia do prac nad wersją WebGL był [Cielo Weather Card](https://github.com/fabioscarparo/cielo-weather-card) autorstwa **Fabio Scarparo**, udostępniony na licencji **MIT**. Z Cielo pochodzą początkowe moduły renderowania. W tym repozytorium rozwinięto na tej podstawie Physical Sky oraz opisane niżej obliczenia astronomiczne, atmosferę, pogodę i integrację z HA. Oryginalny Cielo nie jest już osobnym silnikiem do wyboru. W dystrybuowanym kodzie zachowano oryginalny copyright i treść licencji MIT. Projekt jest rozwijany niezależnie.
+
+## Księżyc w Physical Sky
+
+Skrócone szeregi z rozdziału 47 książki J. Meeusa „Astronomical Algorithms” obejmują 30 wyrazów długości i promienia oraz 18 szerokości. Model odejmuje wektor obserwatora WGS84 z wysokością HA. Azymut jest liczony od północy zgodnie z ruchem wskazówek zegara. Wysokość jest geometryczna, bez refrakcji. Pole range zawiera odległość od obserwatora w km. Panel pokazuje odległość od środka Ziemi i geocentryczny procent oświetlenia. Kierunek jasnego brzegu korzysta z lokalnego kąta godzinnego. Przyjęto TT−UTC = 69,184 s i UT1 ≈ UTC. Pominięto nutację. Starszy model Cielo pozostaje wyłącznie referencją testową. Projekcja kamery nadal kompresuje kąty.
+
+## Refrakcja i rozmiar tarczy
+
+Physical Sky stosuje wzór Sæmundssona do geometrycznej wysokości środka Księżyca. Poprawka przy horyzoncie wynosi ok. 0,483° dla 10°C i 1010 hPa. Poniżej −1° wygasa do zera przy −2°. Ciśnienie szacujemy z wysokości tylko raz. Temperatura w trybie na żywo pochodzi z HA (°C lub °F), poza zakresem −90…60°C, bez danych i w symulacji przyjmujemy 10°C. Wysokość pozorna steruje kierunkiem i widocznością. Nie modelujemy spłaszczenia tarczy ani anomalnej refrakcji.
+
+Promień Księżyca w radianach wynosi asin(1737,4 km / odległość od obserwatora). Słońce ma przybliżony promień 0,00465 rad. Obie tarcze używają tej samej skali stycznej przy horyzoncie i okrągłej maski w pikselach. 1× oznacza skalę odniesienia kamery, 6× to domyślne powiększenie dla czytelności. Położenie środka nadal podlega kompresji kadru. Panel pokazuje średnicę kątową przed powiększeniem.
+
+## Orientacja powierzchni
+
+Physical Sky oblicza optyczną librację z topocentrycznego kierunku Księżyca według rozdziału 53 Meeusa. Od kąta pozycyjnego bieguna odejmujemy kąt paralaktyczny. Obrót powierzchni jest niezależny od oświetlenia. Pominięto fizyczne drgania osi. Mapa 256×208 korzysta z kanału B atlasu szumu. Źródło i warunki użycia opisuje [dokumentacja mapy](../experimental/assets/README.md).
+
+## Cienie terenu Księżyca
+
+Kanał alfa atlasu szumu zawiera wysokości LOLA. Shader obraca kierunek światła razem z mapą i mierzy nachylenie w przekroju skierowanym ku Słońcu. Przy granicy dnia i nocy sprawdza profil horyzontu w ośmiu krokach po 22 km z poprawką na krzywiznę Księżyca. Wygładzenie progu ogranicza ostre przejście cienia. To lokalne przybliżenie, szczególnie przy biegunach. Siatka ma około 27 × 21 km na równiku, więc małe kratery, szczegóły koron i dokładne długości cieni nie są rozdzielone. Kontur tarczy pozostaje kulisty.
+
+## Gwiazdy i Droga Mleczna
+
+Physical Sky przelicza lokalny czas gwiazdowy i osie obserwatora do J2000 z precesją IAU 1976. Pomijamy m.in. ruchy własne, aberrację i refrakcję gwiazd. Tabela 1024×512 RGBA przechowuje przesunięcie do pobliskiej gwiazdy, jasność i barwę. Rozmiar punktu liczymy w pikselach po projekcji. Bardzo bliskie pary mogą zlać się w jeden punkt. W laboratorium kierunki ciał niebieskich obracają się razem z kamerą.
+
+Orientacja pasa i kierunek centrum wynikają z osi galaktycznych ICRS. Rozkład światła, pyłu i tłumienie przez blask Księżyca są umowne. Księżyc zasłania tło gwiezdne. Jasność i barwy nie są kalibrowaną fotometrią. [Pochodzenie i licencja danych](../experimental/assets/README.md).
+
+## Kamera i oznaczenia Dynamic Weather Background
+
+Auto kieruje widok ku równikowi. Wybór N, NE, E, SE, S, SW, W, NW lub ruch suwaka ustala azymut od północy zgodnie z ruchem wskazówek zegara. FOV zależy od proporcji ekranu (66–129°). Pionowa współrzędna tan(wysokość/2) mieści sylwetki gór i większość nieba. Teren jest proceduralny, bez danych o okolicy. Podpisy 25 gwiazd są opcjonalne i mogą wskazywać obiekty przesłonięte przez chmury.
+
+Obrót do wybranego kierunku trwa od 0,8 do ok. 1,59 s i wybiera krótszy łuk. Suwak śledzi zmiany z wygładzeniem wykładniczym. Skala 1×, 3×, 6× lub 12× zmienia się przez 0,8 s przy nieruchomej kamerze. Wyłączenie pogody animowanej zachowuje krótkie przejścia, preferencja ograniczenia ruchu w systemie je wyłącza.
+
+Chmury i teren obracają się wraz z kierunkiem obserwacji. Rozkład światła na chmurach zależy od wysokości w warstwie, głębokości optycznej i położenia Słońca. Przybliżone ścinanie zmienia kształt chmur wraz z wysokością. Powyżej 6× nachylenie powierzchni Księżyca jest stopniowo liczone z mniejszym odstępem próbek (11 zamiast 22 km przy 12×). Rozdzielczość danych wysokościowych pozostaje bez zmian.
+
+## Trzy piętra chmur
+
+W Physical Sky za niską warstwą wolumetryczną (1–2,6 km w skali modelu) znajdują się dwie cienkie powłoki. Warstwa średnia na 4,6 km tworzy ławice altocumulus, a wysoka na 9 km rozciągnięte włókna cirrus. Odległość do powłoki uwzględnia przybliżoną krzywiznę Ziemi. Shader nakłada je od najdalszej, tłumiąc światło tła i tarcz wykładniczo. Przy horyzoncie zmniejsza kontrast. Rozproszone światło i blask przy zmierzchu korzystają z parametrów nieba. Od medium dodatkowe próbki kształtują krawędzie oraz cieniowanie ławic po stronie źródła światła.
+
+Wysokości, udział pięter i ścinanie wiatru są założeniami wizualnymi. HA nie dostarcza tu pionowego profilu atmosfery. Dwa wyższe piętra używają wspólnego zachmurzenia i odmiennych przekształceń wektora wiatru. Nie są pełnymi objętościami 3D i nie rzucają geometrycznych cieni na teren.
+
+## Wiatr, panorama i burze
+
+Kierunek HA oznacza stronę, z której wieje. Próbki szumu przesuwają się przeciwnie do widocznego ruchu chmur. Wiatr zachodni niesie niskie chmury na wschód, a górne piętra zachowują modelowane ścinanie. Przy 0 m/s ustaje dryf, pozostaje ewolucja kształtów. Przy braku danych przyjmujemy do wizualizacji zachód i 3 m/s (9 m/s dla wariantów wietrznych). Prędkość wizualna jest ograniczona przy 20 m/s.
+
+Każdy grzbiet próbkuje szum na okręgu według azymutu świata. Błyskawice są symulowane w widocznym wycinku burzy po 1,2 s animacji, potem co 6–13 s. Zatrzymanie animacji lub systemowe ograniczenie ruchu wyłącza błyski.
+
+## Opad i widoczność w trybie na żywo
+
+Opcjonalne pola karty `visibility_entity` i `precipitation_rate_entity` wskazują czujniki z jednostką `unit_of_measurement`. Poprawne pomiary mają pierwszeństwo przed atrybutami encji pogody. Widoczność przyjmujemy w km, m, mi lub ft. Dla `precipitation_rate` i `precipitation` obsługujemy mm/h, mm/hr, in/h, in/hr i cm/h. Suma w mm oraz prawdopodobieństwo opadu nie wyznaczają natężenia. Zero wyłącza opad. Rodzaj cząstek wynika ze stanu pogody, przy dodatnim odczycie bez rodzaju przyjmujemy deszcz. Scenariusze ręczne pomijają te pomiary.
+
+Przy widoczności V w km przyjmujemy współczynnik ekstynkcji 3/V (próg kontrastu 5%, dolna granica V wynosi 50 m). Kontrast grzbietów maleje wykładniczo na umownych dystansach 0,45, 2 i 6 km. Bez pomiaru szacujemy wygląd zamglenia ze stanu pogody, wilgotności, różnicy temperatury i punktu rosy, zachmurzenia i wiatru. Panel oznacza źródło efektu. Model nie wyznacza rzeczywistej widoczności z wilgotności.
+
+Dodatkowe rozpraszanie księżycowe zależy od kierunku, widoczności i oświetlonej części tarczy. Najmocniej rozjaśnia półprzezroczyste chmury blisko Księżyca. To przybliżenie wizualne bez kalibracji fotometrycznej.
+
+## Tęcza, halo i panorama nocna
+
+Physical Sky odwraca pionową kompresję kamery przed pomiarem odległości kątowej na sferze. Powiększenie tarczy nie zmienia promienia halo. Na ekranie pierścienie podlegają projekcji nieba, dlatego mogą być spłaszczone.
+
+- Wybierz „Deszcz ze słońcem”, ustaw niskie Słońce nad horyzontem i skieruj kamerę przeciwnie do Słońca. Łuk pierwotny ma pasy około 40–42° od punktu antysłonecznego. Gęste zachmurzenie i mgła tłumią efekt. W trybie na żywo przy deszczu uwzględniamy rzeczywisty udział chmur, jeśli jest dostępny.
+- Wybierz „Chmury lodowe” i skieruj kamerę ku Słońcu albo jasnemu Księżycowi nocą. Halo około 22° zależy od kierunku, a nocą także od fazy. Bez informacji o kryształach lodu słabe halo przy częściowym zachmurzeniu to założenie wizualne. Preset wzmacnia efekt.
+- Nocą dwa symulowane skupiska świateł leżą w okolicach azymutów 127° i 286°. Poświata maleje z wysokością i odbija się od podstaw chmur. Pole karty `city_glow` przyjmuje wartości od 0 do 1 (domyślnie 0,65). Zero wyłącza nowe źródła miejskie.
+- Grzbiety mają proceduralne oświetlenie zboczy, iglaste zagajniki, domieszkę śniegu przy opadzie i fakturę łąki. Teren i światła obracają się z panoramą. Nie wykorzystują map miejsca obserwacji.
+
+## Automatyczna jakość i P30
+
+Domyślny tryb Auto startuje od low dla wskaźnika zgrubnego (np. dotyk) lub high przy 30 kl./s dla precyzyjnego wskaźnika. Na ekranie dotykowym dochodzi do medium. Osobny profil P30 wybiera się w polu jakości. Zaczyna od lite i celuje w 15 kl./s również po przejściu na low. Nie rozpoznajemy modelu urządzenia po nazwie. Cinema i stałe poziomy jakości pozostają do ręcznego wyboru.
+
+Tabela dotyczy urządzeń dotykowych i P30.
+
+| Poziom | Shader | Limit pikseli | Cel Auto w kl./s |
+| --- | --- | ---: | ---: |
+| 0 | lite ze skalą liniową zmniejszoną o 28% | 72 000 | 15 |
+| 1 | lite | 148 000 | 15 |
+| 2 | low | 245 000 | 30 |
+| 3 | medium | 480 000 | 30 |
+| 4 | high | 950 000 | 60 |
+
+Na komputerze Auto używa osobnych limitów. Startuje z high i limitem 2,4 mln pikseli, po stabilizacji próbuje 60 kl./s. Przy spowolnieniu najpierw obniża tempo do 30 kl./s na high, potem wybiera medium (1,65 lub 1,1 mln pikseli) i ostatecznie low (720 tys. pikseli, 15 kl./s). Są to limity maksymalne zależne od rozmiaru okna i DPR. Rozmiar opadów Physical Sky uwzględnia wysokość w pikselach CSS.
+
+Co około dwie sekundy kontroler sprawdza tempo zlecania klatek, opóźnienia i zajętość GPU. W WebGL2 pyta bez czekania o zakończenie poprzedniej klatki. W WebGL1 korzysta z zegara animacji. Spadek poniżej 82% celu, ponad 18% pominięć przez zajęte GPU lub częste opóźnienia obniżają poziom. Na komputerze wymagane są dwa kolejne przeciążone okna. Awans wymaga sześciu stabilnych okien oraz upływu 30 s od ostatniej redukcji. Zmiana budżetu zachowuje stan kamery i wiatru.
+
+Przy programowym WebGL tryby Auto i P30 pokazują statyczną scenę. Ograniczenie ruchu zatrzymuje animację. Panel podaje aktywny shader, rozmiar bufora, tempo zlecania klatek i średni odstęp między nimi. Nie mierzy prezentacji obrazu przez ekran ani czasu wykonania samego shadera.
+
+## Edytor i zakres Dynamic Weather Background
+
+Build tworzy dwa lokalne moduły HA. `experimental/ha-cielo-lab.js` zawiera kartę i silniki WebGL. `experimental/ha-lab-ui.js` rejestruje edytor, panel ustawień oraz obsługę Canvas 2D i wyglądu kart. Oba zasoby mają typ module. Kod Classic i obsługa stylów pochodzą z dist, bez rejestracji drugiej kopii produkcyjnej karty Classic. Nowe warstwy światła oraz cztery plany krajobrazu dotyczą Classic w laboratorium.
+
+W lewym menu otwórz Dynamic Weather Background → Ustawienia. W sekcji tła wybierz silnik i animację. Wygląd kart ma osobną sekcję z podglądem, przezroczystością, połyskiem, cieniem, obramowaniem i rozmyciem. „Tylko wygląd kart” wyłącza warstwę pogody. „Bez zmian” pozostawia wygląd kart pod kontrolą HA. Na urządzeniach dotykowych limit rozmycia wynosi 8 px.
+
+Rozwiń dashboard, zaznacz zakładki i zapisz. Panel pobiera konfigurację zakładek przez połączenie HA tylko po rozwinięciu. Wspólny profil i lista ścieżek są zapisane na koncie HA. Wybór całego dashboardu obejmuje także przyszłe zakładki. Przy wyborze pojedynczych ścieżek nowe zakładki trzeba zaznaczyć osobno. Na widokach bez karty profil tworzy tymczasowe tło. Widoki ze starszą kartą dynamic-weather-background są pomijane, aby nie dublować kontrolerów. Odznaczenie i zapis usuwa nadpisanie profilu. Na zakładkach z kartą dwb-cielo-lab przywraca jej konfigurację. Rozpoznawanie widoku zależy od struktury hui-view w HA.
+
+Do trwałego ustawienia osobnej karty w konfiguracji HA służy jej edytor wizualny PL/EN. Profil konta ma pierwszeństwo na zaznaczonych ścieżkach. Panel testowy scen w Dynamic Weather Background pozostaje polski.
+
+### Synchronizacja przez Home Assistant
+
+W Dynamic Weather Background → Ustawienia wybierz „Zapisz w Home Assistant” na urządzeniu z preferowaną konfiguracją. Stary profil lokalny jest zachowany do pierwszego zapisu. Na pozostałych urządzeniach tego samego konta profil z HA ma pierwszeństwo. Przełączniki testowe bieżącej sceny pozostają tymczasowe. Automatyczna jakość dostosowuje się do urządzenia, a ręczny wybór profilu jakości jest wspólny.
+
+Moduł używa poleceń WebSocket frontend/get_user_data, frontend/set_user_data i frontend/subscribe_user_data z kluczem dwb_weather_lab_v1. Przy braku subskrypcji odpytywanie działa co 30 s na widocznej stronie. Pamięć lokalna przechowuje kopię. Zapis poprzedza kontrola konfliktu i kończy odczyt zwrotny. Jednoczesny zapis w dwóch klientach nie jest transakcją. Przy konflikcie „Wczytaj profil z HA” odrzuca niezapisane zmiany. Konfiguracje dashboardów nie są zapisywane tą drogą.
+
+## Nawigacja i ciągłość tła
+
+Dynamic Weather Background → Ustawienia → Nawigacja udostępnia gest poziomy oraz przejścia treści 480 ms (przesunięcie i zanikanie, samo zanikanie, samo przesunięcie lub wyłączenie). Domyślnie działa gest i przejście łączone. Zapis korzysta z profilu konta HA. Poza Dynamic Weather Background funkcje dotyczą zakładek objętych profilem. Gest działa od bieżącego widoku do sąsiedniej widocznej zakładki dashboardu, bez zawijania i podwidoków. Pomija tryb edycji, wielodotyk, pionowe przewijanie, pola formularzy, suwaki, elementy przewijane poziomo oraz 24 px przy bocznych krawędziach. Własny komponent może użyć atrybutu data-no-swipe.
+
+Animujemy układ treści niezależnie od tła. Między pełnoekranowymi kartami laboratorium zachowujemy te same powierzchnie Canvas i WebGL, stan czasu, wiatru, kamery i budżetu GPU w obrębie konta i dashboardu. Przy zmianie silnika poprzednia powierzchnia zanika. Wyłączenie przejść lub systemowe ograniczenie ruchu pomija animację przejścia. Nieaktywna scena nie renderuje w tle. Gdy karta znika, przechowujemy jedną sesję przez maksymalnie 60 s na powrót z zakładki bez tła. Przeładowanie strony, wygaśnięcie sesji albo zmiana dashboardu nie gwarantują zachowania kontekstu.
+
+## Diagnostyka wydajności
+
+Otwórz zakładkę Physical Sky z `?dwb_debug=1`, przeładuj i rozwiń „Diagnostyka wydajności”. Możesz tam też wybrać silnik Classic. Włącz animację i ustaw scenę oraz jakość. Wybierz cel (P30 15 FPS, telefon 30 FPS, komputer 60 FPS) i naciśnij „Uruchom test”. Cel wyznacza próg oceny, jakość pozostaje pod kontrolą wybranego profilu. Wynik pozostaje w panelu i nie jest wysyłany do HA.
+
+Po 2 s rozgrzewki test zbiera odstępy między zleceniami rysowania przez co najmniej 15 s. Podaje faktyczne rozmiary bufora, średnie tempo, medianę, P95 i maksimum odstępów. P95 to czas, którego nie przekroczyło 95% odstępów. Opóźniony odstęp przekracza 150% czasu przewidzianego przez cel. Liczba pominięć GPU dotyczy kontroli kolejki w adaptacyjnych trybach WebGL2. Zero przy ręcznej jakości, w Classic lub w WebGL1 nie potwierdza braku obciążenia GPU. Pomiar nie obejmuje prezentacji przez ekran. Przy zbyt małej liczbie próbek pojawia się komunikat. Zmiana sceny, wyjście z karty i ukrycie strony przerywają próbę.
+
+Przy kliknięciu karty na pasku HA i przy swipe laboratorium tworzy chwilową nieaktywną kopię widocznej treści. Po zamontowaniu nowego układu oba widoki przenikają się. Kopia nie przejmuje zdarzeń ani nie zawiera drugiego kontrolera tła. Nie odtwarza wszystkich szczegółów niestandardowych kart i obrazów zewnętrznych. Przy nawigacji historią przeglądarki działa animacja wejścia.
+
+## Kolejność warstw w Dynamic Weather Background
+
+Stała powierzchnia WebGL leży obok hui-view-container lub starszego #view, poza kontenerem przebudowywanych widoków HA. Mechanizm obejmuje Dynamic Weather Background oraz zakładki wybrane w profilu konta na pozostałych dashboardach, w tym DOM. Ich wspólny element nadrzędny otrzymuje lokalny kontekst nakładania przez isolation:isolate. Płótno laboratorium ma poziom 0, a przezroczysty kontener z kartami poziom 1. Natywne hui-view-background jest ukryte tylko na czas działania tej warstwy. Obserwator aktualizuje te ustawienia po odtworzeniu kontenera lub natywnego tła. Nagłówek i panel boczny zachowują własną pozycję nad treścią. Modyfikacje właściwości stylów są cofane po zamknięciu sesji, z zachowaniem nowszych zmian innych komponentów.
+
+## Zgodność z globalnym modułem Classic
+Zasoby HA mogą ładować Classic równocześnie z Dynamic Weather Background. Starszy globalny moduł tworzy kopię starej zakładki także przy braku ustawień przejścia, a następnie pozostawia ją do upływu limitu czasu. Laboratorium oznacza własne kopie przez data-dwb-lab-transition i na ścieżkach Dynamic Weather Background usuwa kolidującą kopię o strukturze znanego starszego modułu. Rozpoznanie wymaga zgodności atrybutów warstwy oraz właściwości bridge i sheet. Obserwacja dotyczy bezpośrednich dzieci body i jest odłączana po opuszczeniu laboratorium. Globalny moduł Classic ma teraz również poprawkę przyczyny. Wymaga istniejącej konfiguracji przejścia i sprząta swoją kopię przy braku ustawień lub opcji off. Zabezpieczenie laboratoryjne pozostaje dla zgodności ze starszymi zasobami.
+
+
+## Wybór dashboardu w 2.0
+
+Zaznaczenie „Cały dashboard — także nowe zakładki” zapisuje regułę obejmującą nowe widoki. Lista pojedynczych zakładek pozostaje zgodna z dotychczasowym profilem. Odznaczenie zakładki przy aktywnej regule całego dashboardu zamienia ją na jawny wybór obecnych zakładek. Wygląd kart i ustawienia tła nadal mają osobne sekcje.
+
+Przejścia można diagnozować po otwarciu strony z parametrem `?dwb_debug=1` i przeładowaniu. Domyślnie panele diagnostyczne, techniczny status renderera oraz dodatkowe pomiary klatek przejścia są wyłączone. Zachowano dawny adres `/weather-lab` i identyfikatory kart, aby istniejące profile i linki działały po zmianie nazwy.

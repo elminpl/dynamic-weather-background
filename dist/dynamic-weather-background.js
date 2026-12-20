@@ -1,5 +1,5 @@
-/* Dynamic Weather Background v1.4.0 | MIT | No runtime dependencies. */
-export const VERSION = "1.4.0";
+/* Dynamic Weather Background v2.0.0 | MIT | No runtime dependencies. */
+export const VERSION = "2.0.0";
 export const CONDITIONS = ["sunny", "clear-night", "partlycloudy", "cloudy", "rainy", "pouring", "snowy", "snowy-rainy", "fog", "lightning", "lightning-rainy", "windy", "windy-variant", "hail", "exceptional"];
 const TRANSLATIONS = {
   "en": {
@@ -240,7 +240,7 @@ export function translate(language, key, values = {}) {
 }
 
 export const DEFAULTS = Object.freeze({
-  entity: "weather.forecast_dom", sun_entity: "sun.sun",
+  entity: "", sun_entity: "sun.sun",
   hide_card: true, view_transition_global: false, view_swipe: false, view_transition: "off", view_transition_ms: 800, view_fade_ms: 1300, cloud_speed: 42, cloud_speed_secondary: 68,
   cloud_opacity: 80, effects_opacity: 65, clouds: true, rain: true, snow: true,
   fog: true, hail: true, lightning: false, animation: "auto", performance: "balanced",
@@ -663,7 +663,7 @@ function rememberTabView(view){
 function noteTabNavigation(){
   const n=tabNavigation,path=location.pathname.replace(/\/$/,"");
   if(path===n.path)return;
-  const oldPath=n.path;const from=oldPath.split("/"),to=path.split("/");if(!outgoingTab&&n.view?.isConnected&&n.layout?.isConnected&&n.config?.mode!=="off"&&from[1]===to[1]&&from[2]!==to[2]&&!matchMedia("(prefers-reduced-motion: reduce)").matches){try{captureOutgoingTab(n.view);if(outgoingTab)outgoingTab.path=oldPath;}catch(_){}}n.path=path;
+  const oldPath=n.path;const from=oldPath.split("/"),to=path.split("/");if(!outgoingTab&&n.view?.isConnected&&n.layout?.isConnected&&n.config&&n.config.mode!=="off"&&from[1]===to[1]&&from[2]!==to[2]&&!matchMedia("(prefers-reduced-motion: reduce)").matches){try{captureOutgoingTab(n.view);if(outgoingTab)outgoingTab.path=oldPath;}catch(_){}}n.path=path;
   const serial=++n.serial;
   for(const a of n.active)a.cancel();n.active=[];
   if(!from[1]||from[1]!==to[1]||from[2]===to[2]||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
@@ -683,7 +683,7 @@ function noteTabNavigation(){
     if(targets[0]===oldLayout&&performance.now()-started<85){requestAnimationFrame(findDestination);return;}
     const cfg=globalTabConfig(view)||previous;
     rememberTabView(view);
-    if(!cfg||cfg.mode==="off")return;
+    if(!cfg||cfg.mode==="off"){clearOutgoingTab();return;}
     const order=cfg.views||views,idx=p=>order.findIndex((v,i)=>String(v.path??i)===p);
     const a=idx(from[2]||String(0)),b=idx(to[2]||String(0)),direction=a>=0&&b>=0&&b<a?-1:1;
     const distance=Math.max(1,Math.round(view.getBoundingClientRect().width)),slide=Math.max(100,Math.min(2000,cfg.slide)),fade=Math.max(100,Math.min(2500,cfg.fade)),ease="cubic-bezier(.42,0,.58,1)";
@@ -854,7 +854,7 @@ function animateTabContent(view,config){
 }
 export class DynamicWeatherBackground extends HTMLElement {
   static getConfigElement() { return document.createElement("dynamic-weather-background-editor"); }
-  static getStubConfig() { return { ...DEFAULTS }; }
+  static getStubConfig(hass) { return { ...DEFAULTS, entity: Object.keys(hass?.states || {}).find(id => id.startsWith("weather.")) || "" }; }
   constructor() {
     super(); this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>:host{display:block}ha-card{padding:12px;font:14px sans-serif}canvas{width:100%;height:180px;display:block;border-radius:12px}p{margin:8px 0}</style><ha-card><strong>Dynamic Weather Background · ${VERSION}</strong><p></p><canvas aria-hidden="true"></canvas></ha-card>`;
@@ -1103,9 +1103,11 @@ export class DynamicWeatherBackgroundEditor extends HTMLElement {
         }
         groups.get(key).append(label);
       }
-      const diagnostic=document.createElement("details");diagnostic.innerHTML='<summary style="font-weight:600;padding:12px 0;cursor:pointer"></summary><pre id="weather-diagnostics" style="white-space:pre-wrap;font:12px monospace"></pre>';
-      diagnostic.querySelector("summary").textContent = translate(language, "diagnostics");
-      this.shadowRoot.append(diagnostic);
+      if(new URLSearchParams(location.search).has("dwb_debug")){
+        const diagnostic=document.createElement("details");diagnostic.innerHTML='<summary style="font-weight:600;padding:12px 0;cursor:pointer"></summary><pre id="weather-diagnostics" style="white-space:pre-wrap;font:12px monospace"></pre>';
+        diagnostic.querySelector("summary").textContent = translate(language, "diagnostics");
+        this.shadowRoot.append(diagnostic);
+      }
       const reset = document.createElement("button"); reset.type = "button"; reset.textContent = translate(language, "reset");
       reset.addEventListener("click", () => {
         this._temporary=null; window.dispatchEvent(new CustomEvent("dynamic-weather-temporary-preview", {detail:{path:location.pathname,preview:null}})); this._build(); this._diagnostics();
@@ -1163,3 +1165,14 @@ if (!customElements.get("dynamic-weather-background")) customElements.define("dy
 if (!customElements.get("dynamic-weather-background-editor")) customElements.define("dynamic-weather-background-editor", DynamicWeatherBackgroundEditor);
 window.customCards = window.customCards || [];
 if (!window.customCards.some(c => c.type === "dynamic-weather-background")) window.customCards.push({ type: "dynamic-weather-background", name: "Dynamic Weather Background", description: translate(languageFor(document.querySelector("home-assistant")?.hass), "description"), preview: true });
+
+// Pakiet HACS ładuje moduły z tego samego katalogu. Zasoby inline HA mają osobne wpisy.
+if (/^https?:/.test(import.meta.url)) {
+  const companion = name => {
+    const url = new URL(name, import.meta.url);
+    url.searchParams.set("v", VERSION);
+    return import(url.href);
+  };
+  await companion("dwb-settings.js");
+  await companion("dwb-physical-sky.js");
+}

@@ -1,0 +1,138 @@
+# Testy i kryteria akceptacji
+
+## Wersja 2.0
+
+Test instalacji z jednego zasobu to `python3 scripts/test-release-package.py`. Sprawdza lokalne importy trzech plików z `dist`, zachowanie rejestracji kart i domyślne wyłączenie panelu diagnostycznego.
+
+Diagnostyka przejść, panel pomiaru wydajności i techniczny status renderera wymagają teraz otwarcia strony z `?dwb_debug=1` i pełnego przeładowania. Dotychczasowe instrukcje Weather Lab poniżej odnoszą się do dashboardu o nowej nazwie Dynamic Weather Background, pod zachowanym adresem `/weather-lab`. Trzy tymczasowe zakładki próbne usunięto z HA, fixture w `examples/weather-lab-transitions.json` pozostaje do odtworzenia testów.
+
+Test editor obejmuje utworzenie nowej zakładki po zapisaniu wyboru całego dashboardu. Test sync sprawdza wildcard między dwoma kontekstami przeglądarki i przejście na jawny wybór po odznaczeniu jednej zakładki. Testy regresji przejść nadal są utrzymywane. Ich usunięcie utrudniłoby wykrycie nawrotu mignięć.
+
+- Automatycznie: składnia JS, build, deterministyczność, GLSL WebGL1/2 (w tym Cinema), brak NaN/Inf, testy jednostek, efemeryd, interpolacji, czasu/strefy/DST, dat i lokalizacji obu półkul.
+- Referencja użytkownika: Warszawa 17.12.2026 17:52 CET: Księżyc 54,8%, azymut 180,76°, wysokość 40,52°, odległość 387300 km (zrzut timeanddate, niezależnie zweryfikować). Prototyp pokazywał 56,7% o 18:16; nie uznawać za dokładny. Sprawdzić również nów, pełnię, kwadry.
+- Wizualnie: słoneczny letni dzień, świt/zmierzch 17.12.2026, noc bez chmur (bez plam), zachmurzenie, mgła, deszcz, śnieg, grad, burza; test wszystkich 17 opcji pogody i trybów czasu. Tarcze okrągłe w różnych proporcjach, brak sztucznej ziemi, ciemna część Księżyca zlewa się z jasnym niebem. Użytkownik chce panel na dole, bez kart zasłaniających niebo w laboratorium.
+- Testy przeglądarkowe: zrzuty, konsola, context loss, zmiana rozmiaru, widoczność, reduced motion, przejścia około 8 s, brak restartu przy zmianie pogody. Rejestrować realne FPS i czas klatki, nie tylko liczbę wywołań. P30/telefon/PC: cele orientacyjne 15/30/60 FPS, bez przycinania UI; nie deklarować osiągnięcia bez pomiaru. Sprawdzić brak komunikacji zewnętrznej.
+- Wdrożenie wymaga uzgodnionego zakresu. Użytkownik zatwierdził globalną naprawę kolizji kopii przejścia, również na DOM. Treść dashboardów i main pozostają bez zmian. Dokumentuj rollback i hash artefaktu.
+
+## Lokalna kontrola prototypu HA
+
+Edytuj fragmenty w `experimental/src`. Skrypt łączy je w ustalonej kolejności, zachowując jeden wspólny nagłówek MIT i identyfikatory źródeł Cielo. Fragmenty współdzielą zakres modułu, a część zawiera wnętrze literału GLSL. Wymagane są Python 3, pakiet playwright, Chromium w /usr/bin/chromium oraz Node 24.
+
+```sh
+python3 scripts/build-sky.py
+python3 scripts/build-sky.py --check
+node --check experimental/ha-cielo-lab.js
+node --check dist/dynamic-weather-background.js
+python3 scripts/test-sky.py
+```
+
+Test wypisuje skróty buforów RGBA do porównania w tym samym środowisku. SwiftShader najpierw sprawdza przejście Cinema do High, potem test wymusza Cinema na WebGL2 z EXT_color_buffer_float. Nie zmienia to ustawień adaptera. Aby wycofać poprawkę atmosfery, wykonaj `git revert f928c35`. Zasób inline w HA pozostaje bez zmian.
+
+## Porównanie atmosfery
+
+Uruchom `python3 scripts/test-atmosphere.py` po buildzie. WebGL2 zwraca wyniki funkcji GLSL przez transform feedback. Test porównuje je z całką metodą punktu środkowego (8192 przedziały do 30 wysokości skali). Próg błędu względnego wynosi 1% w każdej z 72 próbek dla elewacji 0–90°, wysokości obserwatora 0, 2 i 4 km oraz dwóch skal gęstości. Poprzedni wzór obliczany w Pythonie służy wyłącznie do porównania.
+
+## Czas sceny
+
+W scripts/test-sky.py sprawdzamy m.in. obie zmiany czasu dla Europe/Warsaw, półgodzinną zmianę na Lord Howe i dzień przestępny w strefie z przesunięciem o 5 h 45 min. Przy powtórzeniu godziny wybieramy wcześniejszy moment, a przy luce przesuwamy czas o jej długość.
+
+W Weather Lab wybierz datę i przełączaj Świt, Dzień, Zmierzch i Noc. Sprawdź datę na pasku stanu. Noc oznacza lokalną północ. Przycisk „Na żywo” usuwa wybór daty. Wyznaczanie wschodu i zachodu obejmuje zakres między lokalnymi północami. Przy braku zdarzenia pozostają umowne godziny 06:00 i 18:00.
+
+## Efemerydy Księżyca
+
+W środowisku testowym z Node 24 i pakietem Python ephem==4.2.1 uruchom `python3 scripts/test-moon.py`. PyEphem służy wyłącznie do testów. Porównujemy separację kątową bez refrakcji, odległość geocentryczną i oświetlenie w 366 przypadkach z 2026 r. na obu półkulach i równiku. Progi wynoszą 0,05°, 150 km i 0,15 punktu procentowego. Test nie mierzy orientacji tekstury, odległości od obserwatora ani jakości projekcji.
+
+Dla przybliżonego centrum Warszawy 17.12.2026 o 17:52 CET model dał 180,66° azymutu, 40,50° wysokości geometrycznej, 54,88% i 387 310 km. PyEphem dał ok. 180,66°, 40,50°, 54,89% i 387 301 km. Różnica względem zrzutu użytkownika pozostaje, dokładne miejsce obserwacji i sposób korekty refrakcji nie są potwierdzone.
+
+## Projekcja tarczy
+
+Uruchom `python3 scripts/test-disc.py`. Test zastępuje wyjście koloru maską Księżyca i mierzy położenie oraz średnicę w WebGL1 dla trzech proporcji i czterech skal. Sprawdza też wzór refrakcji i monotoniczność wysokości pozornej co 0,01° od −3° do 90°. W Weather Lab wybierz Physical Sky, pogodną noc i widoczny Księżyc. Przełącz 1×, 3×, 6× i 12×. Środek tarczy oraz odczyt średnicy w minutach łuku powinny pozostać stałe.
+
+## Mapa Księżyca
+
+Uruchom `python3 scripts/test-moon.py` z ephem 4.2.1 oraz `python3 scripts/test-lroc.py`. Pierwszy test porównuje również 122 pary kątów libracji geocentrycznej. Drugi renderuje powiększoną pełnię przy zerowej libracji, sprawdza kontrast Mare Crisium względem wyżyn i obrót o 180°. Opcjonalny argument to ścieżka do kontrolnego PNG. Test obrotu sprawdza shader, nie weryfikuje absolutnego kąta osi na niebie.
+
+Test `python3 scripts/test-lroc.py pelnia.png kwadra.png` zapisuje dwa powiększone obrazy kontrolne i sprawdza widoczność Słońca w przekroju okolic Tycho przy niskim, wyższym i przeciwnym oświetleniu. Jest to test kierunku i zaniku cienia, bez porównania z obserwacją teleskopową.
+
+## Nocne niebo
+
+Uruchom `python3 scripts/test-stars.py zima.png lato.png` z PyEphem 4.2.1 i Playwright. Argumenty obrazów są opcjonalne. Test porównuje dziewięć gwiazd w czterech terminach dla trzech szerokości geograficznych z progiem 0,05° bez refrakcji. Sprawdza współrzędne przed rasteryzacją oraz różnicę obrazów. W Weather Lab wybierz Physical Sky, pogodną noc i skalę 1×. Porównaj lokalną północ 15 stycznia i 15 lipca, a potem zmień godzinę o dwie godziny.
+
+## Kamera
+
+Uruchom `python3 scripts/test-camera.py`. Test karty w Chromium sprawdza pośrednie stany animacji na kontrolowanej osi czasu, w tym 6× → 1× i obrót przez północ. Podczas serii kroków rejestruje stan przekazany do renderera, następnie odczytuje piksele rzeczywistej klatki z Polarną. Sprawdza też 12×, obecność krajobrazu w ustawieniach, ograniczenie ruchu oraz powrót do Auto. Test nie mierzy płynności sprzętowej. W Weather Lab porównaj świt i południe przy częściowym zachmurzeniu, a dla tarczy wybierz pogodną noc i kwadrę.
+
+## Warstwy chmur
+
+Uruchom `python3 scripts/test-clouds.py`. Test WebGL1 w profilu medium odczytuje osobno maski wysokiej i średniej warstwy. Weryfikuje ich nieobecność w Cielo, słoneczny dzień i pogodną noc, różnicę masek, reakcję na przesunięcie wiatru oraz ciągłość po okresie 4096 jednostek. Dopuszczalna średnia różnica po okresie to 0,5 poziomu w skali 0–255. Test końcowej kompozycji w pięciu profilach uruchamia `python3 scripts/test-sky.py`.
+
+W Weather Lab wybierz częściowe zachmurzenie i porównaj świt z południem w tym samym kierunku. Włącz animację i obserwuj ruch włókien nad niższymi chmurami. Przy bezchmurnej nocy obie dodatkowe warstwy powinny zniknąć.
+
+## Bezstratna kompresja shaderów Physical Sky
+
+Build pakuje osiem statycznych fragmentów GLSL do jednego strumienia deflate i sprawdza odwracalność operacji. Przeglądarka musi obsługiwać `DecompressionStream("deflate")`. Moduł rozpakowuje kod raz przy ładowaniu, bez pobierania dodatkowych plików i bez eval. Testy diagnostyczne rozwijają shadery z wygenerowanego modułu przed dodaniem kodu pomiarowego.
+
+Przed zmianą buildu zapisz wzorzec poleceniem `python3 scripts/test-sky.py --save /tmp/sky-ref`. Po zmianie w tym samym środowisku i na tym samym sterowniku uruchom `python3 scripts/build-sky.py --check` oraz `python3 scripts/test-sky.py --compare /tmp/sky-ref`. Porównanie obejmuje surowe bajty RGBA. Polecenie `python3 scripts/test-context.py` ładuje moduł z lokalnego adresu data URL i sprawdza obraz po utracie oraz przywróceniu kontekstu WebGL1 i WebGL2 w profilu medium.
+
+Uruchom `python3 scripts/test-weather.py` dla jednostek HA, brakujących danych, opadów, kontrastu grzbietów i dodatkowego światła księżycowego. Test przełącza wyłącznie badany składnik światła w diagnostycznej kopii shadera. Test karty `python3 scripts/test-camera.py` sprawdza aktualizację pomiarów bez zmiany stanu pogody i niezależność scenariusza ręcznego.
+
+Uruchom `python3 scripts/test-optics.py`. Test diagnostyczny mierzy maksima kanałów na pionowym przekroju przez środek łuków w WebGL1, przy syntetycznej wysokości źródła 10°. Sprawdza wygaszanie optyki oraz zmianę poświaty z wysokością, azymutem, zachmurzeniem i porą doby. Weryfikacja dotyczy geometrii i reakcji modelu, bez kalibracji jasności względem pomiarów terenowych.
+
+## Budżet GPU i P30
+
+Uruchom `python3 scripts/test-pacing.py`. Test oddziela symulację zegara 60/90/120 Hz i przeciążenia karty od pomiaru WebGL2 na SwiftShaderze. W drugiej części czeka na zakończenie poleceń GPU, pomija rozgrzewkę i wypisuje sześć czasów w ms. Obejmują one narzut przeglądarki oraz odpytywania. Nie są wynikiem z P30.
+
+Na fizycznym P30 wybierz profil P30, włącz animację i sprawdź kolejno pogodną noc, deszcz i burzę. Po rozgrzewce obserwuj przez minutę liczbę klatek, odstęp w ms i rozmiar bufora, również podczas obrotu kamery. Porównaj z Auto i uzyskaj ślad prezentacji klatek w narzędziach wydajności przeglądarki. Sprawdź powrót po ukryciu strony i zmianie orientacji.
+
+## Edytor i Classic
+
+Uruchom `python3 scripts/test-editor.py` po zbudowaniu obu modułów. Test Chromium na syntetycznym widoku sprawdza zmianę języka, zdarzenie config-changed, zachowanie obcych pól, obraz Canvas 2D, przejście do WebGL, Glass/Frosted, wyłączenie tła, przywrócenie właściwości stylu oraz listę zakładek i zmianę użytkownika. Na urządzeniu HA sprawdź edytor w trybie edycji karty oraz powrót z Ustawień do zaznaczonej zakładki. Po zmianie modułów odśwież całą stronę.
+
+Test `python3 scripts/test-sync.py` używa dwóch izolowanych kontekstów Chromium i symulacji WebSocket HA. Obejmuje synchronizację profilu, konflikt i błąd zapisu. Na fizycznych urządzeniach otwórz tę samą instancję i konto, zaznacz zakładkę testową w Weather Lab, zapisz i sprawdź odbiór bez przeładowania. Test pacing obejmuje również desktopowe Auto z krótkimi i długimi przeciążeniami.
+
+Uruchom `python3 scripts/test-navigation.py`. Test Chromium używa syntetycznych zdarzeń dotykowych, widoku HA i rzeczywistych powierzchni Canvas 2D i WebGL na SwiftShaderze. Wymusza animację programową tylko w teście. Sprawdza granice listy, ukryte zakładki, subview, tryb edycji, suwak, gest pionowy, krawędź, ustawienie swipe, ograniczenie ruchu, animację układu, zachowanie kontekstu i zwolnienie zasobów. Na fizycznym urządzeniu zweryfikuj także gest szuflady HA, historię przeglądarki i szybkie przejścia Cielo WebGL → Klasyczny → Ustawienia → Klasyczny.
+
+## Pomiar i rzeczywista wymiana elementów widoku
+
+- `python3 scripts/test-tab-swap.py` klika zakładki w Chromium, usuwa poprzedni hui-view i po 80 ms montuje nowy lub poprzednio używany widok. Sprawdza przesunięcie i krycie obu warstw w 0, 400 i 800 ms oraz sprzątanie kopii.
+- `python3 scripts/test-diagnostics.py` wykonuje pomiary deszczu w emulowanych oknach 360×780 (P30), 390×844 (Auto) i 1920×1080 (lite i Classic). Włączenie animacji programowego WebGL jest wymuszone wyłącznie w teście. To sprawdzenie instrumentacji, nie porównanie wydajności urządzeń.
+- Na każdym fizycznym urządzeniu uruchom pomiar dla pogodnej nocy, deszczu i burzy. Zachowaj silnik, jakość, rozmiar bufora, FPS, P95 i liczbę opóźnień. Dla Auto powtórz po stabilizacji jakości. Ocenę przejść wykonaj oddzielnie przy kliknięciu i swipe, również z ograniczeniem ruchu.
+
+### Raport przejść na urządzeniu
+W Weather Lab rozwiń „Diagnostyka przejść” (Tab diagnostics) w prawym górnym rogu i wybierz „Wyczyść”. Bez odświeżania przejdź z Cielo WebGL do Klasycznego i z powrotem trzy razy. Za pierwszym razem odczekaj dwie sekundy po każdym kliknięciu, potem spróbuj szybkiego powrotu i swipe. Użyj „Kopiuj”. W razie braku dostępu do schowka skopiuj zaznaczony tekst ręcznie.
+
+Czas w ms liczony jest od uruchomienia strony. Numer po # łączy wpisy danego przejścia. Porównaj click lub swipe, zdarzenia historii, snapshot (kopia treści), park i connect (cykl karty), wait (oczekiwanie na zgodny widok), start, sample (rzeczywisty styl i rozmiar elementu), layout replaced, cancel, finish oraz timeout. Anulowanie przy szybkiej zmianie jest oczekiwane. Samo finish nie gwarantuje widoczności na ekranie. Ostatnie 120 wpisów zostaje w pamięci strony do wyjścia z laboratorium lub przeładowania. Raport nie jest wysyłany automatycznie.
+
+Test python3 scripts/test-landscape.py sprawdza zróżnicowanie kolorów Classic i różnicę między kadrami Physical Sky z terenem i bez niego. Opcjonalny argument to ścieżka PNG do porównania obu pasm krajobrazu.
+
+### Obserwacja przejść na DOM
+Panel diagnostyki z modułu Weather Lab mierzy położenie warstw i pierwszej znalezionej karty po 100, 390, 860 i 1400 ms. To planowane opóźnienia, rzeczywisty czas podaje początek wpisu. Wartości layout, card i exit podają położenie x,y, rozmiar i krycie własne elementu. Znak minus oznacza brak elementu. Komunikat outside profile oznacza pominięcie animacji przez moduł laboratorium, niezależnie od innych modułów. Przed przejściem na inny dashboard skopiuj wynik. Pomiar nie zmienia profilu, konfiguracji widoków ani trybu animacji.
+
+- python3 scripts/test-cached-tabs.py sprawdza cztery przełączenia przy dwóch hui-view zachowanych w drzewie.
+- python3 scripts/test-lab-regression.py sprawdza obserwację bez profilu, ruch i powtarzalność chmur oraz oba silniki lokalnego podglądu.
+
+Test python3 scripts/test-tab-pixels.py w Chromium odtwarza kolejność 1 → 2 → 3 → 4 → 2 → 1 → 0 na stałym tle. Po rozpoczęciu animacji zatrzymuje ją w 400 ms i odczytuje kolory kart z obu stron zrzutu. Osobny przebieg na symulowanej ścieżce DOM sprawdza poprzednie krycie. Test tab-swap uwzględnia również sekcję ukrytą przez CSS bez odłączenia od strony.
+
+### Widoczność stałej warstwy WebGL
+Uruchom python3 scripts/test-layer-visibility.py. Test używa Chromium i programowego WebGL2. Odtwarza nieprzezroczyste tło aplikacji oraz hui-view-container z natywnym hui-view-background na poziomie -1. Sprawdza obraz Physical Sky, a następnie kontrolowane kolory klatek przez sześć przełączeń. Odczytuje piksele również w przerwie bez hui-view, sprawdza widoczność i klikanie kart oraz niezasłonięty nagłówek i panel boczny. Po wyjściu sprawdza usunięcie warstwy i cofnięcie zmian właściwości stylów. To test kompozycji obrazu w odtworzonej strukturze HA. Nie jest pomiarem fizycznego GPU ani bezpośrednim testem aplikacji użytkownika.
+
+### Całe przejście
+Test layer-visibility obserwuje każdą klatkę requestAnimationFrame przez 1,4 s na przejście. Dodatkowo rejestruje zmieniające się klatki kompozytora Chromium przez Page.startScreencast z everyNthFrame=1 i sprawdza ich piksele. W sześciu przejściach uwzględnia 100 ms ukrycia hui-view-container oraz jego odtworzenie podczas trzeciej zmiany. Sprawdza stan rodzica płótna, widoczność, kliknięcia kart i cofnięcie stylów natywnego tła po wyjściu.
+
+W Weather Lab wpis canvas pokazuje kolejno widoczność według CSS, rozmiar bufora oraz położenie x i y. canvas audit podsumowuje wszystkie próbki RAF w czasie przejścia. hidden liczy wykryte ukrycia, resizes zmiany rozmiaru bufora, moved zmiany rodzica płótna, a max-gap najdłuższy odstęp próbek. Zerowe liczniki nie potwierdzają braku zasłonięcia innym elementem ani prezentacji każdej klatki przez ekran. Diagnostyka przeglądarki nie odczytuje bufora GPU.
+
+### Wspólne zasoby Classic i Weather Lab
+Uruchom python3 scripts/test-shared-navigation.py. Test ładuje produkcyjny moduł Classic oraz moduł interfejsu laboratorium w kolejności odpowiadającej zasobom HA. Odtwarza sześć przełączeń bez przeładowania. Sprawdza liczbę kopii starego widoku, piksel tła i położenie rzeczywistej karty w połowie ruchu. Powtarza scenariusze na symulowanej ścieżce DOM z profilem konta, własną konfiguracją Classic, wyłączonymi animacjami i brakiem konfiguracji. Kontrolny element inert innego komponentu pozostaje na stronie.
+
+Przed poprawką drugie przejście tworzyło dwie kopie. Nieruchoma kopia Classic z czarnym tłem pozostawała nad animacją laboratorium do upływu 1900 ms. Wpis compat removed legacy replica oznacza usunięcie tej konkretnej kopii przez moduł Weather Lab. Nie oznacza restartu WebGL.
+
+
+### Globalna poprawka przejść
+Moduł Classic tworzy kopię starej zakładki tylko przy istniejącej konfiguracji przejścia. Przy braku konfiguracji lub opcji off usuwa własną pozostałą kopię. Współdziałanie obu modułów sprawdza test-shared-navigation w pięciu wariantach, po sześć zmian w każdym. Profil z modułu Weather Lab może sterować animacją również na dashboardzie DOM. Dashboard bez animacji pozostaje bez animacji.
+
+
+### Ciągłość na dashboardzie objętym profilem
+Uruchom python3 scripts/test-webgl-tabs.py dashboard-dom oraz python3 scripts/test-layer-visibility.py dashboard-dom. Pierwszy test sprawdza tożsamość obiektów WebGL i zachowanie ustawień sceny, drugi widoczność podczas wymiany widoku i kontenera HA. Dodatkowy argument legacy w teście layer-visibility odtwarza starszy układ z div#view. Pomiar kończy się po upływie co najmniej 1,4 s i zakończeniu bieżącej animacji, żeby objąć również dłuższe przejścia profilu DOM.
+
+
+Test editor sprawdza brak przycisku testu wydajności, brak funkcji pomiarowej i ukryty status renderera w zwykłym trybie. Test diagnostics otwiera stronę z dwb_debug, aby świadomie włączyć pomiar. Tryb debugowania nie jest wymagany do działania automatycznego doboru jakości, który korzysta z własnych próbek czasu klatek.

@@ -1,180 +1,105 @@
 # Dynamic Weather Background
 
-Animated backgrounds for **Home Assistant Lovelace** views based on the current weather, cloud cover, and sun position.
+Animated weather backgrounds for Home Assistant dashboards. Choose **Physical Sky WebGL** or **Classic**, configure card appearance separately, and synchronize settings through your HA account.
 
-[![Latest release](https://img.shields.io/github/v/release/elminpl/dynamic-weather-background?label=latest%20release)](https://github.com/elminpl/dynamic-weather-background/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/elminpl/dynamic-weather-background)](https://github.com/elminpl/dynamic-weather-background/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**Source version:** 1.4.0 · **Interface languages:** English and Polish · **License:** MIT · **Dependencies:** none.
+**Source version:** 2.0.0 · **Interface languages:** English and Polish · **License:** MIT.
 
-[Przejdź do wersji polskiej](#dynamic-weather-background-1)
+Version 2.0 brings Physical Sky WebGL, compatible Classic rendering and synchronized dashboard profiles.
 
-> Version 1.0.0 is the project baseline, based on a working inline Lovelace resource.
+## Origins of the WebGL renderer
 
-## Features
+Work on the WebGL version started from [Cielo Weather Card](https://github.com/fabioscarparo/cielo-weather-card) by **Fabio Scarparo**, distributed under the **MIT license**. Cielo provided the starting rendering modules. Physical Sky was then developed in this repository with the astronomical, atmospheric, weather and HA integration features described below. The original Cielo engine is no longer a separate selectable renderer. The original copyright and MIT notices are retained in the distributed code. This project is independently maintained.
 
-- Each background applies to the view containing the card.
-- Day, night, dawn, and dusk scenes based on `sun.sun`.
-- Clouds, rain, snow, hail, fog, and thunderstorms from a `weather.*` entity. The `windy` and `windy-variant` states affect default cloud cover.
-- Two animated cloud layers with adjustable speed and opacity.
-- Card appearance effects: **none, glass, frosted, soft**.
-- Performance modes (**high / balanced / battery**) and animation modes (**auto / reduced / off**).
-- Visual editor, temporary weather preview, and live diagnostics.
-- The controller card is hidden outside edit mode by default (`hide_card: true`).
+## Installation
 
-## Dashboard transitions
+In HACS / Marketplace add `https://github.com/elminpl/dynamic-weather-background` as a custom **Dashboard** repository. Download Dynamic Weather Background and reload the browser. HACS downloads all three JavaScript files from the release. Register only `dynamic-weather-background.js` as a module.
 
-Optional full-width directional slide and fade between tabs, including tabs without a weather card. Enable the global controller on one card per dashboard. See [configuration](docs/CONFIGURATION.md). The outgoing page is a temporary inert visual replica; some custom cards may not render identically during the transition. Normal HA navigation is not cancelled. Optional touchscreen swipes switch to adjacent visible tabs while preserving vertical scrolling. Enable `view_swipe: true` on the global controller. Transition snapshots retain the previous weather frame while the destination loads and match measured single-line text bounds.
+For manual installation, copy **all three files** from `dist` or the release assets into the same directory under `/config/www/dynamic-weather-background/`.
 
-## Screenshots
+- `dynamic-weather-background.js` — entry module and legacy Classic compatibility
+- `dwb-settings.js` — settings, profiles, Classic and transitions
+- `dwb-physical-sky.js` — Physical Sky renderer
 
-Dynamic Weather Background 1.1.0 running on a demo dashboard with sample data.
+Add `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.0.0` as a JavaScript module resource. Companion modules load from that same directory. Remove previous inline copies before installing the file package, following [migration](docs/MIGRATION.md).
 
-| Partly cloudy day | Rainy night |
-| --- | --- |
-| ![Partly cloudy day on the demo dashboard](docs/screenshots/day.png) | ![Rainy night on the demo dashboard](docs/screenshots/night.png) |
+## Setup
 
-### Settings editor
-
-![Card settings with animation, performance, and live diagnostics](docs/screenshots/settings.png)
-
-## Install through Marketplace or HACS
-
-1. Open **Marketplace** (**HACS** on older installations) and choose **⋮ → Custom repositories**.
-2. Paste `https://github.com/elminpl/dynamic-weather-background`, select **Dashboard** (**Lovelace** or **Plugin** in older HACS versions), and add the repository.
-3. Download **Dynamic Weather Background** from the catalog. Reload the browser page if needed.
-4. Add **Dynamic Weather Background** to the chosen view through the card picker or YAML editor.
-5. Select an existing `weather.*` entity and `sun.sun`.
-
-Use one instance per view. If an inline version is already installed, follow the [migration guide](docs/MIGRATION.md) before adding another resource.
-
-### Manual installation
-
-Download `dynamic-weather-background.js` from **Assets** in the [latest release](https://github.com/elminpl/dynamic-weather-background/releases/latest) and copy it to `/config/www/dynamic-weather-background.js`. Add `/local/dynamic-weather-background.js` to your dashboard resources as a JavaScript module and reload the page. If you installed through Marketplace or HACS, use the resource it registers. For a manual update, replace the JavaScript file and change the version query string in the resource URL (for example, `/local/dynamic-weather-background.js?v=1.1.0`) to refresh cached copies.
-
-### Minimal card
+Add the **Dynamic Weather Background · Classic / WebGL** card using the card picker or YAML.
 
 ```yaml
-type: custom:dynamic-weather-background
+type: custom:dwb-cielo-lab
 entity: weather.your_weather
-sun_entity: sun.sun
-hide_card: true
+engine: physical
+background: true
+hide_controls: true
 ```
 
-Replace `weather.your_weather` with your Home Assistant entity ID. Other options use their defaults.
+Create a settings view with this card.
 
-## Documentation
+```yaml
+type: custom:dwb-lab-settings
+entity: weather.your_weather
+```
 
-- [Configuration reference](docs/CONFIGURATION.md)
-- [Migrating from an inline resource](docs/MIGRATION.md)
-- [Example configuration](examples/lovelace.yaml)
-- [Changelog](CHANGELOG.md)
+Select **Entire dashboard — including future views** to enable the background on existing and new views, or select individual views. Save to Home Assistant. The profile follows the signed-in HA user across devices. A settings view is excluded from automatic background injection. Existing `custom:dynamic-weather-background` cards retain their Classic behavior.
 
-## Interface language
+Physical Sky offers observer-based Sun/Moon positions, lunar relief, stars, layered clouds, precipitation, fog and atmospheric optics. Terrain and city light are procedural approximations. Auto adapts quality to measured frame timing, P30 targets 15 FPS. Hardware performance requires testing on the target device. Glass/Frosted effects are configured independently of the weather renderer.
 
-The card follows the language selected in your Home Assistant profile. English and Polish are supported. Other languages fall back to English. To add a language, add a dictionary to `TRANSLATIONS` in `dist/dynamic-weather-background.js`. Keep the keys and placeholders from the English dictionary. Missing translations fall back to English.
+Transition and performance diagnostics, including the technical renderer status, are disabled by default. Open a dashboard with `?dwb_debug=1` and reload to enable local diagnostics. Reports are never sent automatically. [Testing instructions](docs/TESTING.md) distinguish browser emulation from hardware results.
 
-## How it works
+## Screenshots / Zrzuty ekranu
 
-The card reads existing Home Assistant entities. Weather update frequency depends on your weather integration. Animation runs locally in the browser. In `auto` mode, the system’s reduced-motion preference disables animation.
+Actual 2.0 rendering and settings captured locally with sample data in Chromium (SwiftShader). The demonstration header and weather card are example page content, not a screenshot of a private HA instance.
 
-## Development and issue reporting
+Rzeczywisty renderer i ustawienia 2.0, lokalny podgląd z przykładowymi danymi w Chromium (SwiftShader). Nagłówek i karta pogody są treścią strony demonstracyjnej. Zrzuty nie pochodzą z prywatnej instancji HA.
 
-Use [GitHub Issues](https://github.com/elminpl/dynamic-weather-background/issues). Include your Home Assistant and card versions, browser, `animation` and `performance` settings, and a description of the problem. Keep tokens and private instance data out of reports.
+| Physical Sky — day / dzień | Physical Sky — night / noc |
+| --- | --- |
+| ![Physical Sky day](docs/screenshots/v2-physical-day.png) | ![Physical Sky night](docs/screenshots/v2-physical-night.png) |
 
-## Releases
+![Classic day / dzień](docs/screenshots/v2-classic-day.png)
 
-Add English notes under **Unreleased** and Polish notes under **Niewydane** in the [changelog](CHANGELOG.md). Before each release, review all Markdown files in English and Polish. Update the feature and installation descriptions, configuration options and defaults, migration steps, and screenshots where the release changes them. Run the **Wydanie wtyczki** workflow from `main` after that review. Choose `patch` for fixes, `minor` for backwards-compatible features, or `major` for breaking changes. The workflow updates the module version and the version labels in both languages in the README, configuration reference, and migration guide, moves the changelog entries under the new version, and publishes a tag and release with the JavaScript file.
+| English settings | Ustawienia po polsku |
+| --- | --- |
+| ![English settings](docs/screenshots/v2-settings-en.png) | ![Ustawienia PL](docs/screenshots/v2-settings-pl.png) |
 
-## License
+## Documentation and development
 
-MIT. See [LICENSE](LICENSE).
+- [Detailed 2.0 release notes](docs/RELEASE-NOTES-2.0.md)
+- [2.0 release preparation and verification](docs/RELEASE-2.0.md)
+- [Configuration](docs/CONFIGURATION.md) and [migration](docs/MIGRATION.md)
+- [Physical Sky model and limitations](docs/PHYSICAL-SKY.md)
+- [Changelog](CHANGELOG.md) and [asset attribution](experimental/assets/README.md)
+
+Build using `python3 scripts/build-sky.py`, verify using `python3 scripts/build-sky.py --check` and `python3 scripts/test-release-package.py`. No runtime CDN, telemetry or external data downloads are used. MIT notices from Fabio Scarparo and all asset attribution remain in the distribution. The release workflow publishes the three modules only from `main`.
 
 ---
 
-# Dynamic Weather Background
+# Dynamic Weather Background — po polsku
 
-Dynamiczne, animowane tło widoku **Home Assistant Lovelace**, reagujące na aktualną pogodę, zachmurzenie i położenie Słońca.
+Animowane tło pogody dla dashboardów Home Assistant. Do wyboru **Physical Sky WebGL** i **Classic**, oddzielne efekty wyglądu kart oraz synchronizacja ustawień przez konto HA.
 
-**Wersja źródłowa:** 1.4.0 · **Języki interfejsu:** angielski i polski · **Licencja:** MIT · **Zależności:** brak.
+**Wersja źródłowa:** 2.0.0 · **Języki interfejsu:** polski i angielski · **Licencja:** MIT.
 
-> Wersja 1.0.0 to punkt wyjścia projektu, odtworzony z działającego zasobu Lovelace Home Assistant.
+Wersja 2.0 łączy Physical Sky WebGL, zgodny silnik Classic i synchronizowane profile dashboardów.
 
-## Możliwości
+## Początki wersji WebGL
 
-- Tło działa w widoku, w którym umieszczono kartę.
-- Sceny dnia, nocy, świtu i zmierzchu na podstawie `sun.sun`.
-- Reakcja na encję `weather.*`: chmury, deszcz, śnieg, grad, mgła i burze. Stany `windy` i `windy-variant` wpływają na domyślne zachmurzenie.
-- Dwuwarstwowe animowane chmury i regulacja ich szybkości oraz widoczności.
-- Efekty wyglądu innych kart: **none, glass, frosted, soft**.
-- Ustawienia jakości (**high / balanced / battery**) i animacji (**auto / reduced / off**).
-- Interaktywny edytor wizualny, symulacja pogody i panel diagnostyczny.
-- Domyślnie ukryta karta sterująca (`hide_card: true`), widoczna podczas edycji.
+Punktem wyjścia do prac nad wersją WebGL był [Cielo Weather Card](https://github.com/fabioscarparo/cielo-weather-card) autorstwa **Fabio Scarparo**, udostępniony na licencji **MIT**. Z Cielo pochodzą początkowe moduły renderowania. W tym repozytorium rozwinięto na tej podstawie Physical Sky oraz opisane niżej obliczenia astronomiczne, atmosferę, pogodę i integrację z HA. Oryginalny Cielo nie jest już osobnym silnikiem do wyboru. W dystrybuowanym kodzie zachowano oryginalny copyright i treść licencji MIT. Projekt jest rozwijany niezależnie.
 
-## Zrzuty ekranu
+## Instalacja i ustawienia
 
-Dynamic Weather Background 1.1.0 na przykładowym pulpicie z danymi demonstracyjnymi.
+W HACS / Marketplace dodaj `https://github.com/elminpl/dynamic-weather-background` jako własne repozytorium kategorii **Dashboard**. Pobierz Dynamic Weather Background i odśwież przeglądarkę. HACS pobiera trzy pliki JS z wydania. Jedynym rejestrowanym zasobem jest `dynamic-weather-background.js`.
 
-| Częściowe zachmurzenie w dzień | Deszczowa noc |
-| --- | --- |
-| ![Częściowe zachmurzenie w dzień na przykładowym pulpicie](docs/screenshots/day-pl.png) | ![Deszczowa noc na przykładowym pulpicie](docs/screenshots/night-pl.png) |
+Przy instalacji ręcznej skopiuj **wszystkie trzy pliki** z `dist` lub załączników wydania do `/config/www/dynamic-weather-background/`. Zarejestruj moduł `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.0.0`. Dwa moduły towarzyszące są ładowane z tego samego katalogu. Poprzednie zasoby inline usuń zgodnie z [instrukcją migracji](docs/MIGRATION.md).
 
-### Edytor ustawień
+Dodaj kartę **Dynamic Weather Background · Classic / WebGL**. Przykład YAML powyżej wybiera Physical Sky i pełne tło zakładki. W osobnej zakładce ustawień umieść `custom:dwb-lab-settings` z własną encją `weather.*`.
 
-![Ustawienia karty z opcjami animacji, wydajności i diagnostyką na żywo](docs/screenshots/settings-pl.png)
+Opcja **Cały dashboard — także nowe zakładki** obejmuje obecne i przyszłe zakładki. Można też wskazać pojedyncze zakładki. Zapisz profil w Home Assistant. Ustawienia są przypisane do konta HA i synchronizowane między urządzeniami. Zakładka ustawień nie otrzymuje automatycznie wstrzykiwanej karty tła. Dotychczasowe karty `custom:dynamic-weather-background` zachowują działanie Classic.
 
-## Instalacja przez Marketplace / HACS
+Physical Sky uwzględnia położenie obserwatora, Słońce, Księżyc, gwiazdy, warstwy chmur, opady, mgłę i optykę atmosferyczną. Krajobraz i światła miast są przybliżeniami proceduralnymi. Auto dostosowuje jakość do czasu klatek, a P30 celuje w 15 kl./s. Ocena wydajności wymaga pomiaru na docelowym urządzeniu. Efekty Glass/Frosted mają osobne ustawienia.
 
-1. Otwórz **Marketplace** (w starszych instalacjach **HACS**) i wybierz **⋮ → Własne repozytoria** (*Custom repositories*).
-2. Wklej `https://github.com/elminpl/dynamic-weather-background`, wybierz kategorię **Dashboard** (w starszym HACS **Lovelace** lub **Plugin**) i dodaj repozytorium.
-3. Otwórz **Dynamic Weather Background** w katalogu i pobierz wtyczkę. W razie potrzeby przeładuj stronę przeglądarki.
-4. Dodaj nową kartę do wybranego widoku i wybierz **Dynamic Weather Background** lub użyj edytora YAML.
-5. Wskaż istniejącą encję `weather.*` i `sun.sun`.
-
-Nie dodawaj jednocześnie dwóch instancji tej karty w tym samym widoku. Jeżeli w HA masz już starszy zasób inline, zapoznaj się z [instrukcją migracji](docs/MIGRATION.md) **przed** instalacją kolejnej kopii.
-
-### Ręczna instalacja
-
-Pobierz `dynamic-weather-background.js` z sekcji **Assets** w [najnowszym wydaniu](https://github.com/elminpl/dynamic-weather-background/releases/latest) i skopiuj go do `/config/www/dynamic-weather-background.js`. W zasobach dashboardu dodaj moduł JavaScript o URL `/local/dynamic-weather-background.js` i odśwież stronę. Przy instalacji przez Marketplace lub HACS skorzystaj z zasobu zarejestrowanego przez ten katalog. Przy ręcznej aktualizacji zastąp plik JavaScript i zmień parametr wersji w adresie zasobu (np. `/local/dynamic-weather-background.js?v=1.1.0`), aby przeglądarka wczytała nową kopię.
-
-### Minimalna karta
-
-```yaml
-type: custom:dynamic-weather-background
-entity: weather.twoja_pogoda
-sun_entity: sun.sun
-hide_card: true
-```
-
-Zamień `weather.twoja_pogoda` na rzeczywiste `entity_id` z Home Assistant. Pozostałe opcje mają wartości domyślne.
-
-## Dokumentacja
-
-- [Wszystkie parametry](docs/CONFIGURATION.md)
-- [Migracja z zasobu inline](docs/MIGRATION.md)
-- [Przykład konfiguracji](examples/lovelace.yaml)
-- [Historia zmian](CHANGELOG.md)
-
-## Język interfejsu
-
-Wtyczka używa języka ustawionego w profilu Home Assistant. Obsługuje angielski i polski, a dla pozostałych języków wyświetla angielski. Aby dodać kolejny język, dodaj słownik do `TRANSLATIONS` w pliku `dist/dynamic-weather-background.js`, zachowując klucze i parametry z angielskiego słownika. Brakujące tłumaczenia są pobierane z wersji angielskiej.
-
-## Zasady działania
-
-Wtyczka odczytuje istniejące encje Home Assistant — **nie odpytuje zewnętrznego serwisu pogody**. Częstotliwość aktualizacji informacji pogodowych zależy od zainstalowanej integracji pogodowej. Animacja działa lokalnie w przeglądarce. W trybie `auto` systemowa preferencja ograniczenia ruchu wyłącza animację.
-
-## Rozwój i zgłoszenia
-
-Zgłoszenia błędów: [GitHub Issues](https://github.com/elminpl/dynamic-weather-background/issues). Przy zgłoszeniu podaj wersję Home Assistant, wersję wtyczki, przeglądarkę, ustawienia `animation` i `performance` oraz opis problemu. Nie dołączaj tokenów ani prywatnych danych instancji.
-
-## Wydania
-
-Zmiany dopisujemy po angielsku w sekcji **Unreleased** i po polsku w sekcji **Niewydane** w [historii zmian](CHANGELOG.md). Przed każdym wydaniem przejrzyj wszystkie pliki Markdown po angielsku i po polsku. Zaktualizuj opis funkcji i instalacji, opcje i wartości domyślne, kroki migracji oraz zrzuty ekranu, jeśli wydanie ich dotyczy. Na GitHubie workflow **Wydanie wtyczki** uruchamia się ręcznie z gałęzi `main`. Wybierz `patch` dla poprawek, `minor` dla zgodnych wstecz nowych funkcji albo `major` dla zmian niezgodnych wstecz. Workflow aktualizuje numer wersji w module oraz w obu wersjach językowych README, opisu konfiguracji i instrukcji migracji, przenosi wpisy do nowej sekcji w changelogu oraz publikuje tag i wydanie z plikiem JavaScript.
-
-## Licencja
-
-MIT — zobacz [LICENSE](LICENSE).
-
-## Globalne animacje zakładek
-
-Włącz globalny kontroler przejść na jednej karcie w dashboardzie. Efekty działają także na zakładkach bez karty pogodowej. Dostępne są przesuwanie, przenikanie i oba efekty jednocześnie, z niezależnym czasem. Kopia wizualna starej strony może różnić się od oryginału dla niektórych kart. Opcja `view_swipe: true` na globalnym kontrolerze umożliwia przełączanie zakładek gestem palca, z zachowaniem przewijania pionowego. Poprawiono ciągłość tła i odwzorowanie tekstu podczas animacji. Szczegóły: [konfiguracja](docs/CONFIGURATION.md).
+Diagnostyka przejść, panel pomiaru wydajności i techniczny pasek renderera są domyślnie wyłączone. Dodaj do adresu `?dwb_debug=1` i przeładuj stronę, aby ją uruchomić. Raport pozostaje lokalny. [Instrukcja testów](docs/TESTING.md) oddziela emulację od wyników sprzętowych. Licencje i pochodzenie map oraz katalogu gwiazd opisano w [atrybucji zasobów](experimental/assets/README.md).
