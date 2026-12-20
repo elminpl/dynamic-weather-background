@@ -217,3 +217,19 @@ Powrót przez odwrócenie dwóch zmian w produkcyjnym zasobie do wersji logiki z
 Weather Lab zachowywał stałą warstwę płótna, a pozostałe dashboardy nadal odłączały ją przy wymianie karty. Test wersji f660c04 na profilu DOM wykrył odłączone płótno po usunięciu widoku. Mechanizm stałej warstwy obejmuje teraz zakładki wybrane w profilu konta. Zachowuje także ustawienia sceny przy tym samym silniku. Obsługiwany jest zarówno hui-view-container, jak i starszy kontener #view. Przed przejęciem sesji sprawdzany jest klucz użytkownika i dashboardu.
 
 Test DOM sprawdził sześć przełączeń, zachowanie obiektów WebGL, rodzica płótna, kamery i tarczy oraz usunięcie warstwy po wyjściu poza profil. Pomiar widoczności DOM zebrał 500 klatek kompozytora bez zaniku kontrolowanego obrazu. Przeszły też analogiczne testy Weather Lab, edytor, synchronizacja i współdziałanie obu modułów. Testy wykorzystują programowy GPU. Nie sprawdzono efektu w lokalnej aplikacji użytkownika. Powrót przez dwa zasoby eksperymentalne z f660c04. Globalna poprawka Classic pozostaje bez zmian.
+
+
+## Przygotowanie 2.0 i całe dashboardy
+
+Na feature/cielo-renderer dodano regułę całego dashboardu obejmującą nowe zakładki, zgodną z dotychczasowym formatem profilu konta. Odznaczenie zakładki zamienia wildcard na jawny wybór istniejących zakładek. Nazwa interfejsu to Dynamic Weather Background. Adres /weather-lab i identyfikatory kart pozostają zgodne. Diagnostyka przejść wymaga parametru dwb_debug przy otwieraniu strony. Domyślnie nie uruchamia panelu ani dodatkowego pomiaru klatek.
+
+Przygotowano wersję 2.0.0, trzy moduły w dist, importy z jednego zasobu HACS, workflow walidacji i publikację trzech modułów po późniejszym połączeniu z main. README, konfiguracja, migracja i notatki wydania opisują oba silniki. Zestaw testowy przejść pozostaje do regresji, trzy tymczasowe zakładki HA usunięto z dashboardu podglądu.
+
+Przeszły testy release-package, editor, sync, tab-swap, lab-regression, navigation, shared-navigation, webgl-tabs, layer-visibility, sky, context i pacing. Test instalacji HTTP potwierdził trzy lokalne żądania modułów i brak domyślnego panelu diagnostyki. Test editor sprawdził nową zakładkę utworzoną po zapisaniu całego dashboardu. Test sync sprawdził regułę na dwóch izolowanych kontekstach. Test widoczności przeanalizował 318 klatek kompozytora podczas sześciu przejść. Chromium używał SwiftShadera. Nie są to pomiary fizycznego P30 ani ocena prywatnego HA na ekranie użytkownika.
+
+Gałąź main pozostaje bez zmian. Publiczny tag, release i zgłoszenie do domyślnego katalogu HACS nie zostały wykonane. Kolejne kroki wydania opisano w docs/RELEASE-2.0.md.
+
+
+Wdrożenie 2.0 do HA potwierdzono ponownym odczytem. Moduł wejściowy ma 77 509 B i SHA-256 5ee85340242de56eec35bbfe1668bf46e7c41aafb3d778ed153a7e7189672e09, Physical Sky 121 234 B i c876aa01d1c1c97a64d896b6859d44c83242b7bb7e91e9d1c8a512eaab73768c, ustawienia 101 297 B i 56de8baf52f4a0ad75c463819829e3fb922d1c74873e2c3ca5044441dc8f85cc. Dashboard Dynamic Weather Background ma widoki Physical Sky, Klasyczny i Ustawienia, zachowany adres /weather-lab i skrót konfiguracji 7d9c50ea92b544dc. Konfiguracja DOM zachowała skrót c0b25302086f0f91. Nie zmieniano profilu konta użytkownika ani treści DOM. Przeszły dodatkowe przebiegi webgl-tabs na ścieżce DOM i layer-visibility w starszym układzie DOM, obejmujące 497 klatek kompozytora.
+
+Kopie sprzed wdrożenia zapisano w /workspace/work/dwb-2-release poza repozytorium. Wycofanie kodu jest też możliwe przez zasoby z 84a2fef, przy zachowaniu wcześniejszej metadanej wersji 1.3.9 w module produkcyjnym. Widoczną zmianę w prywatnym HA trzeba ocenić po pełnym odświeżeniu przeglądarki.

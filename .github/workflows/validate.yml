@@ -1,0 +1,24 @@
+name: Walidacja pakietu
+on:
+  pull_request:
+  push:
+    branches: [feature/cielo-renderer]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build and syntax
+        run: |
+          python3 scripts/build-sky.py --check
+          for module in dist/*.js; do node --input-type=module --check < "$module"; done
+      - name: Install browser test dependencies
+        run: |
+          python3 -m pip install playwright==1.58.0
+          python3 -m playwright install --with-deps chromium
+      - name: Single resource installation
+        run: |
+          export DWB_CHROMIUM="$(python3 -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          python3 scripts/test-release-package.py

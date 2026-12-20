@@ -175,4 +175,4 @@ const e=this._hass.states[(this.options||this.config).entity],a=e?.attributes||{
 if(!customElements.get('dwb-cielo-lab'))customElements.define('dwb-cielo-lab',DwbCieloLab);
 
 window.customCards=window.customCards||[];
-if(!window.customCards.some(c=>c.type==='dwb-cielo-lab'))window.customCards.push({type:'dwb-cielo-lab',name:'Weather Lab · Classic / WebGL',preview:true});
+if(!window.customCards.some(c=>c.type==='dwb-cielo-lab'))window.customCards.push({type:'dwb-cielo-lab',name:'Dynamic Weather Background · Classic / WebGL',preview:true});

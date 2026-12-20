@@ -11,7 +11,7 @@ with sync_playwright() as pw:
       ha-tab-group-tab{display:inline-block;padding:12px}</style>
       <home-assistant><ha-tab-group-tab data-path="a">A</ha-tab-group-tab>
       <ha-tab-group-tab data-path="b">B</ha-tab-group-tab></home-assistant>'''))
-    page.goto('http://lab.test/weather-lab/a')
+    page.goto('http://lab.test/weather-lab/a' + '?dwb_debug=1')
     page.evaluate("""async src=>{
       const ha=document.querySelector('home-assistant');
       ha.hass={user:{id:'test'}};

@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     page.route('http://lab.test/**',lambda r:r.fulfill(content_type='text/html',body='''
       <style>body{margin:0;background:#111}home-assistant{display:block;background:#111}</style>
       <home-assistant></home-assistant>'''))
-    page.goto('http://lab.test/'+dashboard+'/a')
+    page.goto('http://lab.test/'+dashboard+'/a' + '?dwb_debug=1')
     sources=[(base/f).read_text() for f in ['ha-lab-ui.js','ha-cielo-lab.js']]
     page.evaluate("""async ([sources,legacy])=>{
       const ha=document.querySelector('home-assistant');

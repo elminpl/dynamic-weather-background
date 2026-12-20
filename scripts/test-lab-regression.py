@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page.route('http://lab.test/**',lambda r:r.fulfill(content_type='text/html',body='''
       <style>hui-view,hui-sections-view,hui-card{display:block;height:300px}</style>
       <home-assistant><hui-view><hui-sections-view><hui-card>OK</hui-card></hui-sections-view></hui-view></home-assistant>'''))
-    page.goto('http://lab.test/dashboard-dom/a')
+    page.goto('http://lab.test/dashboard-dom/a' + '?dwb_debug=1')
     page.evaluate("""async src=>{
       document.querySelector('home-assistant').hass={user:{id:'test'},language:'pl'};
       const {classicClouds}=await import(URL.createObjectURL(new Blob([src+'\\nexport {classicClouds}'],{type:'text/javascript'})));

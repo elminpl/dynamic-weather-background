@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     page.route('http://lab.test/**',lambda r:r.fulfill(content_type='text/html',body='''
       <style>hui-view,hui-sections-view{display:block;min-height:500px}</style>
       <home-assistant></home-assistant>'''))
-    page.goto('http://lab.test/'+dashboard+'/'+views[0]['path'])
+    page.goto('http://lab.test/'+dashboard+'/'+views[0]['path'] + '?dwb_debug=1')
     page.evaluate("""async ([views,sources])=>{
       const ha=document.querySelector('home-assistant');
       const hass=ha.hass={user:{id:'test'},language:'pl',config:{latitude:50,longitude:0,time_zone:'UTC'},

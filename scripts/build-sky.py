@@ -93,3 +93,12 @@ if args.check:
 else:
     ui_file.write_bytes(ui)
 print('Edytor i Classic',len(ui),hashlib.sha256(ui).hexdigest())
+
+# HACS pobiera wszystkie pliki JS z dist. Jeden zasób wejściowy importuje dwa moduły.
+for name, content in (("dwb-physical-sky.js", bundle), ("dwb-settings.js", ui)):
+    path = base.parent / "dist" / name
+    if args.check:
+        if not path.exists() or path.read_bytes() != content:
+            raise SystemExit(f"Przebuduj plik dystrybucyjny {name}")
+    else:
+        path.write_bytes(content)

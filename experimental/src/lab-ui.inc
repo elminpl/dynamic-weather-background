@@ -110,9 +110,13 @@ const route=()=>{
   const path=location.pathname.replace(/\/$/,'');
   return path==='/weather-lab'?'/weather-lab/cielo':path;
 };
+function selectedPath(profile,path){
+  const paths=profile.paths||[];
+  return paths.includes(path)||paths.includes('/'+path.split('/')[1]+'/*');
+}
 function effective(h,config){
   const local=prefs(h);
-  return local.paths?.includes(route())?{...config,...local.options}:config;
+  return selectedPath(local,route())?{...config,...local.options}:config;
 }
 const english=h=>languageFor(h)==='en';
 const renderers={physical:'WebGL · Physical Sky',classic:'Classic · Canvas 2D'};
@@ -154,7 +158,7 @@ class LabEditor extends HTMLElement {
       const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
     };
     const group=title=>{const el=add(box,'fieldset');add(el,'legend',title);return el};
-    if(this.manager)add(box,'strong',t('Weather Lab · Ustawienia','Weather Lab · Settings'));
+    if(this.manager)add(box,'strong',t('Dynamic Weather Background · Ustawienia','Dynamic Weather Background · Settings'));
     const sky=group(t('Tło pogodowe','Weather background'));
     const controls={};
     const field=(parent,key,label,def,values)=>{
@@ -238,18 +242,29 @@ class LabEditor extends HTMLElement {
           const views=data.views.map((v,i)=>[v,'/'+path+'/'+(v.path||i)]).filter(([v])=>!hasType(v,'dwb-lab-settings'));
           msg.remove();
           const boxes=[];
-          const all=add(add(item,'label',t('Wszystkie zakładki','All views')),'input');all.type='checkbox';
-          const sync=()=>{all.checked=boxes.every(b=>b.checked);all.indeterminate=!all.checked&&boxes.some(b=>b.checked)};
+          const all=add(add(item,'label',t('Cały dashboard — także nowe zakładki','Entire dashboard — including future views')),'input');all.type='checkbox';
+          const wildcard='/'+path+'/*';
+          const sync=()=>{all.checked=selected.has(wildcard);all.indeterminate=!all.checked&&boxes.some(b=>b.checked)};
           for(const [v,url] of views){
             if(hasType(v,'dynamic-weather-background')){
               add(item,'p',(v.title||url)+t(' · starsza karta Classic',' · legacy Classic card'));
               continue;
             }
             const b=add(add(item,'label',v.title||url),'input');
-            b.type='checkbox';b.checked=selected.has(url);boxes.push(b);
-            b.onchange=()=>{this.edited=true;if(b.checked)selected.add(url);else selected.delete(url);sync()};
+            b.type='checkbox';b.dataset.path=url;b.checked=selected.has(url)||selected.has(wildcard);boxes.push(b);
+            b.onchange=()=>{
+              this.edited=true;
+              if(selected.delete(wildcard))for(const box of boxes){if(box.checked)selected.add(box.dataset.path);else selected.delete(box.dataset.path)}
+              if(b.checked)selected.add(url);else selected.delete(url);sync();
+            };
           }
-          all.onchange=()=>{const value=all.checked;for(const b of boxes){b.checked=value;b.onchange()}};
+          all.onchange=()=>{
+            this.edited=true;const value=all.checked;
+            for(const url of [...selected])if(url.startsWith('/'+path+'/'))selected.delete(url);
+            if(value)selected.add(wildcard);
+            for(const b of boxes)b.checked=value;
+            sync();
+          };
           all.disabled=!boxes.length;sync();
         }catch{msg.textContent=t('Nie udało się odczytać zakładek','Unable to read views')}
       };
@@ -313,7 +328,7 @@ function updateRoute(){
   if(!ha?.hass?.user){retry=setTimeout(updateRoute,1000);return}
   syncProfile(ha.hass);
   const cfg=prefs(ha.hass);
-  if(!cfg.paths?.includes(path))return;
+  if(!selectedPath(cfg,path))return;
   const view=activeTabView();
   if(!view||!customElements.get('dwb-cielo-lab')){retry=setTimeout(updateRoute,400);return}
   const tabs=view.lovelace?.config?.views;
@@ -327,7 +342,7 @@ function updateRoute(){
   (view.shadowRoot||view).append(card);
   injected=card;
   watch=setInterval(()=>{
-    if(!card.isConnected||route()!==path||!prefs(ha.hass).paths?.includes(path))updateRoute();
+    if(!card.isConnected||route()!==path||!selectedPath(prefs(ha.hass),path))updateRoute();
     else card.hass=ha.hass;
   },1000);
 }
@@ -350,7 +365,7 @@ function objectId(obj){
 }
 function traceDraw(card,now){
   const r=card.renderer;
-  if(!r||card.$('engine').value!=='physical')return;
+  if(!transitionDebug||!r||card.$('engine').value!=='physical')return;
   const renderer=objectId(r),gl=objectId(r.gl),canvas=objectId(r.canvas),program=objectId(r.program);
   const old=lastDraw;
   const first=card.firstLabFrame;
@@ -599,7 +614,7 @@ function discard(){
 const sharedKeys=['renderer','canvas','flat','t','wind','flatSeconds','prevFlat',
   'current','camera','strike','mode','pacing','cameraTime','size'];
 function persistentBackground(h){
-  return route().startsWith('/weather-lab/')||!!(h?.user?.id&&prefs(h).paths?.includes(route()));
+  return route().startsWith('/weather-lab/')||!!(h?.user?.id&&selectedPath(prefs(h),route()));
 }
 function persistentPortal(h){
   const key=JSON.stringify([h?.user?.id,route().split('/')[1]]);
@@ -716,7 +731,7 @@ function navConfig(view){
   const views=view?.lovelace?.config?.views;
   if(!h?.user||!views||view.lovelace.editMode)return;
   const profile=prefs(h),path=route(),lab=path.startsWith('/weather-lab/');
-  if(!lab&&!profile.paths?.includes(path))return;
+  if(!lab&&!selectedPath(profile,path))return;
   const tabs=views.map((v,i)=>({v,path:String(v.path??i)}))
     .filter(({v})=>!v.subview&&v.visible!==false&&(!Array.isArray(v.visible)||v.visible.some(e=>e.user===h.user.id)));
   const index=tabs.findIndex(t=>t.path===path.split('/')[2]);
@@ -768,7 +783,8 @@ window.addEventListener('touchend',e=>{
 
 // Poza hui-view, żeby wynik przetrwał wymianę karty i układu.
 // Odczyt geometrii bez przejmowania nawigacji, także przy braku profilu tła.
-const traceScope=()=>/^\/(weather-lab|dashboard-dom)(?:\/|$)/.exec(route())?.[1];
+const transitionDebug=new URLSearchParams(location.search).has('dwb_debug');
+const traceScope=()=>transitionDebug?/^\/(weather-lab|dashboard-dom)(?:\/|$)/.exec(route())?.[1]:null;
 function visibleCard(layout){
   const queue=[layout];
   for(const node of queue){
@@ -780,7 +796,7 @@ function visibleCard(layout){
 }
 // Bez odczytów GPU. Rejestrujemy każdą klatkę widoczności przez całe przejście.
 function observeCanvas(id){
-  if(!route().startsWith('/weather-lab/')||!liveLayer)return;
+  if(!transitionDebug||!route().startsWith('/weather-lab/')||!liveLayer)return;
   const portal=liveLayer,canvas=portal.shadowRoot.querySelector('canvas'),parent=canvas.parentNode;
   const start=performance.now();
   let frames=0,hidden=0,resizes=0,moved=0,previousSize,lastState,previous=start,maxGap=0;
@@ -838,14 +854,14 @@ function tracePanel(){
   if(traceDashboard!==scope){
     traceBox?.remove();traceBox=null;traceOutput=null;traceLines.length=0;traceDashboard=scope;lastDraw=null;
   }
-  if(!scope||traceBox||!document.body)return;
+  if(!scope||!transitionDebug||traceBox||!document.body)return;
   const en=english(document.querySelector('home-assistant')?.hass||{language:navigator.language});
   traceBox=document.createElement('details');
   traceBox.id='dwb-transition-log';
   traceBox.dataset.noSwipe='';
   traceBox.style.cssText='position:fixed;top:calc(64px + env(safe-area-inset-top));right:10px;z-index:90;background:#122137ed;color:white;border-radius:10px;padding:8px 12px;font:14px/1.5 sans-serif;max-width:calc(100vw - 48px)';
   traceBox.innerHTML=`<summary style="cursor:pointer">${en?'Tab diagnostics':'Diagnostyka przejść'}</summary>
-    <textarea readonly aria-label="Weather Lab log" style="display:block;width:min(510px,78vw);height:32vh;font:12px/1.5 monospace"></textarea>
+    <textarea readonly aria-label="Dynamic Weather Background log" style="display:block;width:min(510px,78vw);height:32vh;font:12px/1.5 monospace"></textarea>
     <button>${en?'Copy':'Kopiuj'}</button> <button>${en?'Clear':'Wyczyść'}</button> <span role="status"></span>`;
   traceOutput=traceBox.querySelector('textarea');
   const [copy,clear]=traceBox.querySelectorAll('button'),status=traceBox.querySelector('span');
@@ -857,14 +873,14 @@ function tracePanel(){
   };
   clear.onclick=()=>{traceLines.length=0;status.textContent='';showTrace()};
   document.body.append(traceBox);
-  traceTab(scope==='dashboard-dom'?'DOM · ms':'Weather Lab · ms · '+route().split('/')[2]);
+  traceTab(scope==='dashboard-dom'?'DOM · ms':'Dynamic Weather Background · ms · '+route().split('/')[2]);
 }
 tracePanel();
 let previous=route(),transitionId=0,arrival=[];
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Starszy moduł Classic tworzy kopię także przy braku konfiguracji przejścia.
 // Jej nieanimowany bridge zasłania laboratorium przez 1900 ms. Usuwamy tylko
-// kopię o strukturze tego znanego modułu, wyłącznie na ścieżkach Weather Lab.
+// kopię o strukturze tego znanego modułu, wyłącznie na ścieżkach Dynamic Weather Background.
 let replicaGuard;
 function syncReplicaGuard(){
   if(!route().startsWith('/weather-lab/')){
@@ -906,7 +922,7 @@ window.addEventListener('click',e=>{
   if(!tab||tab.dataset.path===route().split('/')[2])return;
   traceTab('click '+tab.localName);
   const h=document.querySelector('home-assistant')?.hass;
-  if(!h||(!route().startsWith('/weather-lab/')&&!prefs(h).paths?.includes(route())))return;
+  if(!h||(!route().startsWith('/weather-lab/')&&!selectedPath(prefs(h),route())))return;
   capture(activeTabView());
 },true);
 function transition(event){
@@ -925,7 +941,7 @@ function transition(event){
   arrival=[];
   if(from.split('/')[1]!==to.split('/')[1]){clearOutgoingTab();discard();return}
   const h=document.querySelector('home-assistant')?.hass;
-  if(!h||reduceMotion()||(!to.startsWith('/weather-lab/')&&!prefs(h).paths?.includes(to))){
+  if(!h||reduceMotion()||(!to.startsWith('/weather-lab/')&&!selectedPath(prefs(h),to))){
     log(!h?'no hass':reduceMotion()?'reduced motion':'outside profile');
     clearOutgoingTab();return;
   }

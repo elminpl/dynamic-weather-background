@@ -54,5 +54,18 @@ with sync_playwright() as pw:
     b.evaluate("async()=>{window.fail=true;change('engine','classic');await save()}")
     assert b.evaluate("root.querySelector('[role=status]').textContent.includes('Nie potwierdzono')")
     assert b.evaluate("JSON.parse(localStorage['dwb.lab.v1.test']).options.engine")=='physical'
-    print('OK: synchronizacja, wybór widoku, konflikt oraz błąd zapisu')
+    a.evaluate("root.querySelector('details').open=true")
+    a.wait_for_function("root.querySelectorAll('details input').length===3")
+    a.evaluate("async()=>{root.querySelector('details input').click();await save()}")
+    entire=a.evaluate('db')
+    assert entire['paths']==['/weather-lab/*'],entire
+    b.evaluate('v=>{window.fail=false;notify(v)}',entire)
+    b.evaluate("root.querySelector('button:not(.save)').onclick()")
+    b.evaluate("root.querySelector('details').open=true")
+    b.wait_for_function("root.querySelectorAll('details input').length===3")
+    assert b.locator('dwb-lab-settings').evaluate("el=>Array.from(el.shadowRoot.querySelectorAll('details input')).every(b=>b.checked)")
+    # Odznaczenie pojedynczej zakładki świadomie zamienia wildcard na jawny wybór.
+    b.evaluate("async()=>{root.querySelectorAll('details input')[2].click();await save()}")
+    assert b.evaluate('db.paths')==['/weather-lab/cielo']
+    print('OK: synchronizacja, cały dashboard, wyjątek zakładki, konflikt oraz błąd zapisu')
     browser.close()

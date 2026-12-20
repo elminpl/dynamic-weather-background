@@ -31,7 +31,7 @@ Physical Sky przelicza lokalny czas gwiazdowy i osie obserwatora do J2000 z prec
 
 Orientacja pasa i kierunek centrum wynikają z osi galaktycznych ICRS. Rozkład światła, pyłu i tłumienie przez blask Księżyca są umowne. Księżyc zasłania tło gwiezdne. Jasność i barwy nie są kalibrowaną fotometrią. [Pochodzenie i licencja danych](../experimental/assets/README.md).
 
-## Kamera i oznaczenia Weather Lab
+## Kamera i oznaczenia Dynamic Weather Background
 
 Auto kieruje widok ku równikowi. Wybór N, NE, E, SE, S, SW, W, NW lub ruch suwaka ustala azymut od północy zgodnie z ruchem wskazówek zegara. FOV zależy od proporcji ekranu (66–129°). Pionowa współrzędna tan(wysokość/2) mieści sylwetki gór i większość nieba. Teren jest proceduralny, bez danych o okolicy. Podpisy 25 gwiazd są opcjonalne i mogą wskazywać obiekty przesłonięte przez chmury.
 
@@ -88,39 +88,46 @@ Co około dwie sekundy kontroler sprawdza tempo zlecania klatek, opóźnienia i 
 
 Przy programowym WebGL tryby Auto i P30 pokazują statyczną scenę. Ograniczenie ruchu zatrzymuje animację. Panel podaje aktywny shader, rozmiar bufora, tempo zlecania klatek i średni odstęp między nimi. Nie mierzy prezentacji obrazu przez ekran ani czasu wykonania samego shadera.
 
-## Edytor i zakres Weather Lab
+## Edytor i zakres Dynamic Weather Background
 
 Build tworzy dwa lokalne moduły HA. `experimental/ha-cielo-lab.js` zawiera kartę i silniki WebGL. `experimental/ha-lab-ui.js` rejestruje edytor, panel ustawień oraz obsługę Canvas 2D i wyglądu kart. Oba zasoby mają typ module. Kod Classic i obsługa stylów pochodzą z dist, bez rejestracji drugiej kopii produkcyjnej karty Classic. Nowe warstwy światła oraz cztery plany krajobrazu dotyczą Classic w laboratorium.
 
-W lewym menu otwórz Weather Lab → Ustawienia. W sekcji tła wybierz silnik i animację. Wygląd kart ma osobną sekcję z podglądem, przezroczystością, połyskiem, cieniem, obramowaniem i rozmyciem. „Tylko wygląd kart” wyłącza warstwę pogody. „Bez zmian” pozostawia wygląd kart pod kontrolą HA. Na urządzeniach dotykowych limit rozmycia wynosi 8 px.
+W lewym menu otwórz Dynamic Weather Background → Ustawienia. W sekcji tła wybierz silnik i animację. Wygląd kart ma osobną sekcję z podglądem, przezroczystością, połyskiem, cieniem, obramowaniem i rozmyciem. „Tylko wygląd kart” wyłącza warstwę pogody. „Bez zmian” pozostawia wygląd kart pod kontrolą HA. Na urządzeniach dotykowych limit rozmycia wynosi 8 px.
 
 Rozwiń dashboard, zaznacz zakładki i zapisz. Panel pobiera konfigurację zakładek przez połączenie HA tylko po rozwinięciu. Wspólny profil i lista ścieżek są zapisane na koncie HA. Nowe zakładki trzeba zaznaczyć osobno. Na widokach bez karty profil tworzy tymczasowe tło. Widoki ze starszą kartą dynamic-weather-background są pomijane, aby nie dublować kontrolerów. Odznaczenie i zapis usuwa nadpisanie profilu. Na zakładkach z kartą dwb-cielo-lab przywraca jej konfigurację. Rozpoznawanie widoku zależy od struktury hui-view w HA.
 
-Do trwałego ustawienia osobnej karty w konfiguracji HA służy jej edytor wizualny PL/EN. Profil konta ma pierwszeństwo na zaznaczonych ścieżkach. Panel testowy scen w Weather Lab pozostaje polski.
+Do trwałego ustawienia osobnej karty w konfiguracji HA służy jej edytor wizualny PL/EN. Profil konta ma pierwszeństwo na zaznaczonych ścieżkach. Panel testowy scen w Dynamic Weather Background pozostaje polski.
 
 ### Synchronizacja przez Home Assistant
 
-W Weather Lab → Ustawienia wybierz „Zapisz w Home Assistant” na urządzeniu z preferowaną konfiguracją. Stary profil lokalny jest zachowany do pierwszego zapisu. Na pozostałych urządzeniach tego samego konta profil z HA ma pierwszeństwo. Przełączniki testowe bieżącej sceny pozostają tymczasowe. Automatyczna jakość dostosowuje się do urządzenia, a ręczny wybór profilu jakości jest wspólny.
+W Dynamic Weather Background → Ustawienia wybierz „Zapisz w Home Assistant” na urządzeniu z preferowaną konfiguracją. Stary profil lokalny jest zachowany do pierwszego zapisu. Na pozostałych urządzeniach tego samego konta profil z HA ma pierwszeństwo. Przełączniki testowe bieżącej sceny pozostają tymczasowe. Automatyczna jakość dostosowuje się do urządzenia, a ręczny wybór profilu jakości jest wspólny.
 
 Moduł używa poleceń WebSocket frontend/get_user_data, frontend/set_user_data i frontend/subscribe_user_data z kluczem dwb_weather_lab_v1. Przy braku subskrypcji odpytywanie działa co 30 s na widocznej stronie. Pamięć lokalna przechowuje kopię. Zapis poprzedza kontrola konfliktu i kończy odczyt zwrotny. Jednoczesny zapis w dwóch klientach nie jest transakcją. Przy konflikcie „Wczytaj profil z HA” odrzuca niezapisane zmiany. Konfiguracje dashboardów nie są zapisywane tą drogą.
 
 ## Nawigacja i ciągłość tła
 
-Weather Lab → Ustawienia → Nawigacja udostępnia gest poziomy oraz przejścia treści 480 ms (przesunięcie i zanikanie, samo zanikanie, samo przesunięcie lub wyłączenie). Domyślnie działa gest i przejście łączone. Zapis korzysta z profilu konta HA. Poza Weather Lab funkcje dotyczą zakładek objętych profilem. Gest działa od bieżącego widoku do sąsiedniej widocznej zakładki dashboardu, bez zawijania i podwidoków. Pomija tryb edycji, wielodotyk, pionowe przewijanie, pola formularzy, suwaki, elementy przewijane poziomo oraz 24 px przy bocznych krawędziach. Własny komponent może użyć atrybutu data-no-swipe.
+Dynamic Weather Background → Ustawienia → Nawigacja udostępnia gest poziomy oraz przejścia treści 480 ms (przesunięcie i zanikanie, samo zanikanie, samo przesunięcie lub wyłączenie). Domyślnie działa gest i przejście łączone. Zapis korzysta z profilu konta HA. Poza Dynamic Weather Background funkcje dotyczą zakładek objętych profilem. Gest działa od bieżącego widoku do sąsiedniej widocznej zakładki dashboardu, bez zawijania i podwidoków. Pomija tryb edycji, wielodotyk, pionowe przewijanie, pola formularzy, suwaki, elementy przewijane poziomo oraz 24 px przy bocznych krawędziach. Własny komponent może użyć atrybutu data-no-swipe.
 
 Animujemy układ treści niezależnie od tła. Między pełnoekranowymi kartami laboratorium zachowujemy te same powierzchnie Canvas i WebGL, stan czasu, wiatru, kamery i budżetu GPU w obrębie konta i dashboardu. Przy zmianie silnika poprzednia powierzchnia zanika. Wyłączenie przejść lub systemowe ograniczenie ruchu pomija animację przejścia. Nieaktywna scena nie renderuje w tle. Gdy karta znika, przechowujemy jedną sesję przez maksymalnie 60 s na powrót z zakładki bez tła. Przeładowanie strony, wygaśnięcie sesji albo zmiana dashboardu nie gwarantują zachowania kontekstu.
 
 ## Diagnostyka wydajności
 
-W zakładce Cielo WebGL rozwiń „Diagnostyka wydajności”. Możesz tam też wybrać silnik Classic. Włącz animację i ustaw scenę oraz jakość. Wybierz cel (P30 15 FPS, telefon 30 FPS, komputer 60 FPS) i naciśnij „Uruchom test”. Cel wyznacza próg oceny, jakość pozostaje pod kontrolą wybranego profilu. Wynik pozostaje w panelu i nie jest wysyłany do HA.
+W zakładce Physical Sky rozwiń „Diagnostyka wydajności”. Możesz tam też wybrać silnik Classic. Włącz animację i ustaw scenę oraz jakość. Wybierz cel (P30 15 FPS, telefon 30 FPS, komputer 60 FPS) i naciśnij „Uruchom test”. Cel wyznacza próg oceny, jakość pozostaje pod kontrolą wybranego profilu. Wynik pozostaje w panelu i nie jest wysyłany do HA.
 
 Po 2 s rozgrzewki test zbiera odstępy między zleceniami rysowania przez co najmniej 15 s. Podaje faktyczne rozmiary bufora, średnie tempo, medianę, P95 i maksimum odstępów. P95 to czas, którego nie przekroczyło 95% odstępów. Opóźniony odstęp przekracza 150% czasu przewidzianego przez cel. Liczba pominięć GPU dotyczy kontroli kolejki w adaptacyjnych trybach WebGL2. Zero przy ręcznej jakości, w Classic lub w WebGL1 nie potwierdza braku obciążenia GPU. Pomiar nie obejmuje prezentacji przez ekran. Przy zbyt małej liczbie próbek pojawia się komunikat. Zmiana sceny, wyjście z karty i ukrycie strony przerywają próbę.
 
 Przy kliknięciu karty na pasku HA i przy swipe laboratorium tworzy chwilową nieaktywną kopię widocznej treści. Po zamontowaniu nowego układu oba widoki przenikają się. Kopia nie przejmuje zdarzeń ani nie zawiera drugiego kontrolera tła. Nie odtwarza wszystkich szczegółów niestandardowych kart i obrazów zewnętrznych. Przy nawigacji historią przeglądarki działa animacja wejścia.
 
-## Kolejność warstw w Weather Lab
+## Kolejność warstw w Dynamic Weather Background
 
-Stała powierzchnia WebGL leży obok hui-view-container lub starszego #view, poza kontenerem przebudowywanych widoków HA. Mechanizm obejmuje Weather Lab oraz zakładki wybrane w profilu konta na pozostałych dashboardach, w tym DOM. Ich wspólny element nadrzędny otrzymuje lokalny kontekst nakładania przez isolation:isolate. Płótno laboratorium ma poziom 0, a przezroczysty kontener z kartami poziom 1. Natywne hui-view-background jest ukryte tylko na czas działania tej warstwy. Obserwator aktualizuje te ustawienia po odtworzeniu kontenera lub natywnego tła. Nagłówek i panel boczny zachowują własną pozycję nad treścią. Modyfikacje właściwości stylów są cofane po zamknięciu sesji, z zachowaniem nowszych zmian innych komponentów.
+Stała powierzchnia WebGL leży obok hui-view-container lub starszego #view, poza kontenerem przebudowywanych widoków HA. Mechanizm obejmuje Dynamic Weather Background oraz zakładki wybrane w profilu konta na pozostałych dashboardach, w tym DOM. Ich wspólny element nadrzędny otrzymuje lokalny kontekst nakładania przez isolation:isolate. Płótno laboratorium ma poziom 0, a przezroczysty kontener z kartami poziom 1. Natywne hui-view-background jest ukryte tylko na czas działania tej warstwy. Obserwator aktualizuje te ustawienia po odtworzeniu kontenera lub natywnego tła. Nagłówek i panel boczny zachowują własną pozycję nad treścią. Modyfikacje właściwości stylów są cofane po zamknięciu sesji, z zachowaniem nowszych zmian innych komponentów.
 
 ## Zgodność z globalnym modułem Classic
-Zasoby HA mogą ładować Classic równocześnie z Weather Lab. Starszy globalny moduł tworzy kopię starej zakładki także przy braku ustawień przejścia, a następnie pozostawia ją do upływu limitu czasu. Laboratorium oznacza własne kopie przez data-dwb-lab-transition i na ścieżkach Weather Lab usuwa kolidującą kopię o strukturze znanego starszego modułu. Rozpoznanie wymaga zgodności atrybutów warstwy oraz właściwości bridge i sheet. Obserwacja dotyczy bezpośrednich dzieci body i jest odłączana po opuszczeniu laboratorium. Globalny moduł Classic ma teraz również poprawkę przyczyny. Wymaga istniejącej konfiguracji przejścia i sprząta swoją kopię przy braku ustawień lub opcji off. Zabezpieczenie laboratoryjne pozostaje dla zgodności ze starszymi zasobami.
+Zasoby HA mogą ładować Classic równocześnie z Dynamic Weather Background. Starszy globalny moduł tworzy kopię starej zakładki także przy braku ustawień przejścia, a następnie pozostawia ją do upływu limitu czasu. Laboratorium oznacza własne kopie przez data-dwb-lab-transition i na ścieżkach Dynamic Weather Background usuwa kolidującą kopię o strukturze znanego starszego modułu. Rozpoznanie wymaga zgodności atrybutów warstwy oraz właściwości bridge i sheet. Obserwacja dotyczy bezpośrednich dzieci body i jest odłączana po opuszczeniu laboratorium. Globalny moduł Classic ma teraz również poprawkę przyczyny. Wymaga istniejącej konfiguracji przejścia i sprząta swoją kopię przy braku ustawień lub opcji off. Zabezpieczenie laboratoryjne pozostaje dla zgodności ze starszymi zasobami.
+
+
+## Wybór dashboardu w 2.0
+
+Zaznaczenie „Cały dashboard — także nowe zakładki” zapisuje regułę obejmującą nowe widoki. Lista pojedynczych zakładek pozostaje zgodna z dotychczasowym profilem. Odznaczenie zakładki przy aktywnej regule całego dashboardu zamienia ją na jawny wybór obecnych zakładek. Wygląd kart i ustawienia tła nadal mają osobne sekcje.
+
+Przejścia można diagnozować po otwarciu strony z parametrem `?dwb_debug=1` i przeładowaniu. Domyślnie panel oraz dodatkowe pomiary klatek przejścia są wyłączone. Zachowano dawny adres `/weather-lab` i identyfikatory kart, aby istniejące profile i linki działały po zmianie nazwy.

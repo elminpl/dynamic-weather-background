@@ -1,4 +1,13 @@
 # Testy i kryteria akceptacji
+
+## Wersja 2.0
+
+Test instalacji z jednego zasobu to `python3 scripts/test-release-package.py`. Sprawdza lokalne importy trzech plików z `dist`, zachowanie rejestracji kart i domyślne wyłączenie panelu diagnostycznego.
+
+Diagnostyka przejść wymaga teraz otwarcia strony z `?dwb_debug=1` i pełnego przeładowania. Dotychczasowe instrukcje Weather Lab poniżej odnoszą się do dashboardu o nowej nazwie Dynamic Weather Background, pod zachowanym adresem `/weather-lab`. Trzy tymczasowe zakładki próbne usunięto z HA, fixture w `examples/weather-lab-transitions.json` pozostaje do odtworzenia testów.
+
+Test editor obejmuje utworzenie nowej zakładki po zapisaniu wyboru całego dashboardu. Test sync sprawdza wildcard między dwoma kontekstami przeglądarki i przejście na jawny wybór po odznaczeniu jednej zakładki. Testy regresji przejść nadal są utrzymywane. Ich usunięcie utrudniłoby wykrycie nawrotu mignięć.
+
 - Automatycznie: składnia JS, build, deterministyczność, GLSL WebGL1/2 (w tym Cinema), brak NaN/Inf, testy jednostek, efemeryd, interpolacji, czasu/strefy/DST, dat i lokalizacji obu półkul.
 - Referencja użytkownika: Warszawa 17.12.2026 17:52 CET: Księżyc 54,8%, azymut 180,76°, wysokość 40,52°, odległość 387300 km (zrzut timeanddate, niezależnie zweryfikować). Prototyp pokazywał 56,7% o 18:16; nie uznawać za dokładny. Sprawdzić również nów, pełnię, kwadry.
 - Wizualnie: słoneczny letni dzień, świt/zmierzch 17.12.2026, noc bez chmur (bez plam), zachmurzenie, mgła, deszcz, śnieg, grad, burza; test wszystkich 17 opcji pogody i trybów czasu. Tarcze okrągłe w różnych proporcjach, brak sztucznej ziemi, ciemna część Księżyca zlewa się z jasnym niebem. Użytkownik chce panel na dole, bez kart zasłaniających niebo w laboratorium.

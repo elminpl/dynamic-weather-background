@@ -1,5 +1,5 @@
-/* Dynamic Weather Background v1.4.0 | MIT | No runtime dependencies. */
-export const VERSION = "1.4.0";
+/* Dynamic Weather Background v2.0.0 | MIT | No runtime dependencies. */
+export const VERSION = "2.0.0";
 export const CONDITIONS = ["sunny", "clear-night", "partlycloudy", "cloudy", "rainy", "pouring", "snowy", "snowy-rainy", "fog", "lightning", "lightning-rainy", "windy", "windy-variant", "hail", "exceptional"];
 const TRANSLATIONS = {
   "en": {
@@ -240,7 +240,7 @@ export function translate(language, key, values = {}) {
 }
 
 export const DEFAULTS = Object.freeze({
-  entity: "weather.forecast_dom", sun_entity: "sun.sun",
+  entity: "", sun_entity: "sun.sun",
   hide_card: true, view_transition_global: false, view_swipe: false, view_transition: "off", view_transition_ms: 800, view_fade_ms: 1300, cloud_speed: 42, cloud_speed_secondary: 68,
   cloud_opacity: 80, effects_opacity: 65, clouds: true, rain: true, snow: true,
   fog: true, hail: true, lightning: false, animation: "auto", performance: "balanced",
@@ -854,7 +854,7 @@ function animateTabContent(view,config){
 }
 export class DynamicWeatherBackground extends HTMLElement {
   static getConfigElement() { return document.createElement("dynamic-weather-background-editor"); }
-  static getStubConfig() { return { ...DEFAULTS }; }
+  static getStubConfig(hass) { return { ...DEFAULTS, entity: Object.keys(hass?.states || {}).find(id => id.startsWith("weather.")) || "" }; }
   constructor() {
     super(); this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>:host{display:block}ha-card{padding:12px;font:14px sans-serif}canvas{width:100%;height:180px;display:block;border-radius:12px}p{margin:8px 0}</style><ha-card><strong>Dynamic Weather Background · ${VERSION}</strong><p></p><canvas aria-hidden="true"></canvas></ha-card>`;
@@ -1163,3 +1163,14 @@ if (!customElements.get("dynamic-weather-background")) customElements.define("dy
 if (!customElements.get("dynamic-weather-background-editor")) customElements.define("dynamic-weather-background-editor", DynamicWeatherBackgroundEditor);
 window.customCards = window.customCards || [];
 if (!window.customCards.some(c => c.type === "dynamic-weather-background")) window.customCards.push({ type: "dynamic-weather-background", name: "Dynamic Weather Background", description: translate(languageFor(document.querySelector("home-assistant")?.hass), "description"), preview: true });
+
+// Pakiet HACS ładuje moduły z tego samego katalogu. Zasoby inline HA mają osobne wpisy.
+if (/^https?:/.test(import.meta.url)) {
+  const companion = name => {
+    const url = new URL(name, import.meta.url);
+    url.searchParams.set("v", VERSION);
+    return import(url.href);
+  };
+  await companion("dwb-settings.js");
+  await companion("dwb-physical-sky.js");
+}

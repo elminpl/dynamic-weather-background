@@ -1,0 +1,41 @@
+"""Instalacja 2.0 przez jeden zasób HTTP, bez wcześniejszego rejestrowania modułów."""
+from pathlib import Path
+import json
+import os
+import subprocess
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+subprocess.run(['python3', 'scripts/build-sky.py', '--check'], cwd=root, check=True)
+manifest = json.loads((root / 'hacs.json').read_text())
+assert 'filename' not in manifest, 'HACS musi pobrać wszystkie moduły JS'
+assert set(p.name for p in (root / 'dist').glob('*.js')) == {
+    'dynamic-weather-background.js', 'dwb-settings.js', 'dwb-physical-sky.js'}
+assert 'Fabio Scarparo' in (root / 'dist/dwb-physical-sky.js').read_text()
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.environ.get('DWB_CHROMIUM', '/usr/bin/chromium'),
+        args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    page = browser.new_page()
+    errors, requests = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    def serve(route):
+        url = route.request.url
+        requests.append(url)
+        assert url.startswith('http://package.test/'), url
+        name = url.split('?')[0].split('/')[-1]
+        if name.endswith('.js'):
+            route.fulfill(content_type='text/javascript', body=(root / 'dist' / name).read_bytes())
+        else:
+            route.fulfill(content_type='text/html', body='''<home-assistant></home-assistant>
+              <script>document.querySelector('home-assistant').hass={user:{id:'test'},language:'en',states:{}};</script>
+              <script type="module" src="/dynamic-weather-background.js?v=2.0.0"></script>''')
+    page.route('**/*', serve)
+    page.goto('http://package.test/weather-lab/cielo')
+    page.wait_for_function("['dynamic-weather-background','dwb-lab-settings','dwb-cielo-lab'].every(k=>customElements.get(k))")
+    assert len([r for r in requests if '.js' in r]) == 3, requests
+    assert all('?v=2.0.0' in r for r in requests if '.js' in r)
+    assert page.locator('#dwb-transition-log').count() == 0
+    assert page.evaluate("customElements.get('dynamic-weather-background').getStubConfig({states:{'weather.example':{}}}).entity") == 'weather.example'
+    assert not errors, errors
+    print('OK: jeden zasób HACS ładuje trzy lokalne moduły, rejestracja Classic/WebGL/ustawień, diagnostyka domyślnie wyłączona')
+    browser.close()
