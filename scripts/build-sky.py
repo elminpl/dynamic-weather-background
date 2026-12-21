@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse
 import hashlib
 import base64
+import zlib
 from sky_glsl import pack_shaders
 
 LIMIT = 128000
@@ -13,6 +14,15 @@ args = parser.parse_args()
 base = Path(__file__).resolve().parents[1] / "experimental"
 target = base / "ha-cielo-lab.js"
 parts = "utils astronomy stars weather sky atmosphere composite cinema renderer camera panel adapter"
+raw=(base/'assets/terrain.bin').read_bytes()
+if len(raw)!=6400:raise SystemExit('Błędny DEM')
+delta=bytearray()
+for i,v in enumerate(raw):
+    delta.append((v-(raw[i-1] if i%80 else 0)-(raw[i-80] if i>=80 else 0)+(raw[i-81] if i>=80 and i%80 else 0))%256)
+mountain=(base/'src/mountain-map.inc').read_bytes().replace(b'@TERRAIN@',base64.b64encode(zlib.compress(delta,9)))
+# Wspólny lokalny model danych, bez zapytań sieciowych w przeglądarce.
+state=(base/'src/landscape-state.inc').read_bytes()
+shared=b''.join(line.lstrip(b' ') for line in (state+mountain).splitlines(True) if not line.lstrip().startswith(b'//'))
 bundle = bytearray()
 for name in parts.split():
     data = (base / "src" / f"{name}.inc").read_bytes()
@@ -38,12 +48,12 @@ for name in parts.split():
         data = data.replace(b"@HYG@", base64.b64encode(catalog))
     # Pomijamy samodzielne komentarze liniowe w zasobie HA, zachowujemy licencje.
     # Limit inline HA wynosi 128 000 bajtów. Usuń wcięcia poza literałami GLSL.
-    trim = name in ("utils", "astronomy", "stars", "weather", "camera")
+    trim = name in ("utils", "astronomy", "stars", "weather", "camera", "renderer", "adapter")
     bundle.extend(b"".join((line.lstrip(b" ") if trim else line)
                            for line in data[len(header):].splitlines(True)
                            if not line.lstrip().startswith(b"//")))
     if name == "utils":
-        bundle.extend((base/"src/landscape-state.inc").read_bytes())
+        bundle.extend(shared)
     if name == "cinema":
         section = bytes(bundle[shader_start:])
         packed = pack_shaders(section)
@@ -85,7 +95,7 @@ end = core.index('    ctx.globalAlpha = c.effects_opacity', start)
 core = (core[:start] + "    if (c.clouds && coverage>0 && (route().startsWith('/weather-lab/') || location.pathname.startsWith('/experimental/'))) classicClouds(ctx,w,h,scene,c,coverage,seconds);\n    else " +
         core[start:end].lstrip() + core[end:])
 core += (base/'src/classic-clouds.inc').read_text()
-core += (base/'src/landscape-state.inc').read_text()
+core += shared.decode()
 core += (base/'src/classic-landscape.inc').read_text()
 ui = ('/*\n'+(base.parent/'LICENSE').read_text()+'*/\n'+core+(base/'src/lab-ui.inc').read_text()+(base/'src/onboarding.inc').read_text()).encode()
 ui_file = base/'ha-lab-ui.js'

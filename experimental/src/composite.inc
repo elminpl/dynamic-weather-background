@@ -395,17 +395,22 @@ vec3 ridgeColor(float c, float hh, float haze, vec3 hz, vec3 rd, float pxh) {
 }
 
 // Ciągła powierzchnia w kilometrach. Kontury i światło wynikają z tej samej wysokości.
+float demPoint(vec2 p){
+  return texture2D(uNoise,(vec2(p.x+80.0*step(40.0,p.y),208.0+mod(p.y,40.0))+.5)/256.0).b*4.08;
+}
+float demHeight(vec2 p){
+  vec2 q=clamp((p+16.0)*79.0/32.0,0.0,79.0),i=min(floor(q),vec2(78.0)),f=q-i;
+  return mix(mix(demPoint(i),demPoint(i+vec2(1,0)),f.x),mix(demPoint(i+vec2(0,1)),demPoint(i+1.0),f.x),f.y);
+}
 float landHeight(vec2 p){
-  float mountain=1.0-step(1.5,uScenery);
-  vec2 q=p*mix(.85,.32,mountain)+vec2(4.3,3.8);
-  float a=noise3(vec3(q,3.7));
-  float b=noise3(vec3(q*2.07,12.4));
-  float c=noise3(vec3(q*4.13,27.1));
-  float low=.64*a+.26*b+.10*c;
-  float peaks=.70*(1.0-abs(2.0*a-1.0))+.22*(1.0-abs(2.0*b-1.0))+.08*c;
-  // Dolina przy obserwatorze; większe pasma wyrastają dopiero kilka kilometrów dalej.
-  float range=smoothstep(1.8,7.0,length(p));
-  return mix(.38,.18,mountain)*low+mountain*range*(.25+1.05*peaks);
+  if(uScenery<1.5){
+    if(length(p)>=3.8)return demHeight(p);
+    float center=demHeight(vec2(0.0));
+    float near=center+.035*(noise3(vec3(p*.85+vec2(4.3,3.8),3.7))-noise3(vec3(4.3,3.8,3.7)));
+    return mix(near,demHeight(p),smoothstep(1.0,3.8,length(p)));
+  }
+  vec2 q=p*.85+vec2(4.3,3.8);
+  return .38*(.64*noise3(vec3(q,3.7))+.26*noise3(vec3(q*2.07,12.4))+.10*noise3(vec3(q*4.13,27.1)));
 }
 vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   vec2 dir=worldXZ(safeNorm2(rd.xz));
@@ -413,14 +418,28 @@ vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   float mountain=1.0-step(1.5,uScenery);
   float distant=.006+mix(.055,.20,mountain)*(terrain(land*.7+3.,mountain*.65)-.43);
   float middle=-.018+mix(.055,.10,mountain)*(terrain(land*.9+11.,.12)-.5);
+  if(mountain<.5){
   sky=mix(sky,mix(uRidge*.9,hz,.82),1.0-smoothstep(distant-pxh,distant+pxh,hh));
   sky=mix(sky,mix(uRidge*.82,hz,.64),1.0-smoothstep(middle-pxh,middle+pxh,hh));
+  }
   float eye=landHeight(vec2(0.0))+.035;
+  if(mountain>.5){
+    float back=max(.004,(demHeight(dir*16.0)-eye)/16.0);
+    sky=mix(sky,mix(hz,uRidge,.12),1.0-smoothstep(back-pxh,back+pxh,hh));
+  }
   float near=0.0,far=.035;
   bool hit=false;
-  for(int i=0;i<22;i++){
+  #if STEPS >= 26
+  #define LAND_STEPS 64
+  #define LAND_GROW 1.11
+  #else
+  #define LAND_STEPS 40
+  #define LAND_GROW 1.18
+  #endif
+  for(int i=0;i<LAND_STEPS;i++){
+    if(i>=22&&mountain<.5)break;
     if(eye+hh*far<landHeight(dir*far)){hit=true;break;}
-    near=far;far*=1.35;
+    near=far;far*=mix(1.35,LAND_GROW,mountain);
   }
   if(!hit)return sky;
   for(int i=0;i<7;i++){
@@ -428,11 +447,22 @@ vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
     if(eye+hh*mid<landHeight(dir*mid))far=mid;else near=mid;
   }
   vec2 p=dir*far;
-  float h=landHeight(p),e=max(.025,far*pxh);
+  float h=landHeight(p),e=max(mix(.025,.12,mountain),far*pxh);
   vec3 normal=normalize(vec3(h-landHeight(p+vec2(e,0.0)),e,h-landHeight(p+vec2(0.0,e))));
   vec2 sun=worldXZ(uLightDir.xz);
   float direct=max(0.0,dot(normal,normalize(vec3(sun.x,uLightDir.y,sun.y))));
+  if(mountain>.5){
+    float shadow=1.0,slope=uLightDir.y/max(length(sun),.001);
+    for(int i=1;i<=3;i++){
+      float d=.24*float(i*i);
+      float rise=(landHeight(p+safeNorm2(sun)*d)-h)/d;
+      shadow=min(shadow,smoothstep(-.025,.025,slope-rise));
+    }
+    direct*=shadow;
+  }
   float forest=smoothstep(.30,.58,noise3(vec3(p*.8+2.0,8.0)))*smoothstep(.65,.94,normal.y);
+  float alpine=mountain*smoothstep(1.1,1.55,h);
+  forest*=1.0-alpine;
   float patch=noise3(vec3(p*5.0,5.1));
   float detail=noise3(vec3(p*38.0,21.0));
   vec3 grass=mix(vec3(.20,.17,.10),vec3(.11,.17,.060),uLand.x);
@@ -440,8 +470,8 @@ vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   vec3 leaves=mix(vec3(.065,.055,.035),vec3(.055,.105,.04),uLand.x);
   leaves=mix(leaves,vec3(.19,.080,.025),uLand.y);
   vec3 trees=mix(vec3(.032,.068,.035),leaves,.45);
-  vec3 rock=vec3(.29,.28,.25);
-  grass=mix(grass,rock,mountain*(1.0-smoothstep(.72,.96,normal.y)));
+  vec3 rock=vec3(.17,.16,.145);
+  grass=mix(grass,rock,max(alpine*.8,mountain*(1.0-smoothstep(.72,.96,normal.y))));
   float crown=noise3(vec3(p*95.0,32.0));
   trees*=.72+.65*crown;
   vec3 albedo=mix(grass,trees,forest)*(.87+.22*detail*exp(-far*.3));
@@ -450,7 +480,7 @@ vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   vec3 snowColor=mix(vec3(.64,.70,.74),vec3(.85,.89,.92),detail);
   albedo=mix(albedo,snowColor,snowMask);
   vec3 color=albedo*(uAmbBot*.58+uAmbTop*.16+uLightCol*(.17+.95*direct));
-  float mist=1.0-exp(-far*(.10+uExtinction+uFog*.45+uRain*.08));
+  float mist=1.0-exp(-far*(mix(.10,.045,mountain)+uExtinction+uFog*.45+uRain*.08));
   return mix(color,hz,min(.97,mist));
 }
 

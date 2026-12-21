@@ -21,3 +21,6 @@ Do oceny przygotowano dwa wybierane krajobrazy: wzgórza/łąki i góry, ze wsp�
 
 
 Na feature dodano wspólną paletę sezonową i odrębny pomiar śniegu na gruncie (atrybuty weather lub czujnik), z kontrolą jednostek i braku danych. Podgląd bez HA pozwala zmieniać datę i symulowaną grubość pokrywy. Kolejne kroki nadal wymagają oceny wyglądu użytkownika i pomiarów sprzętowych. Lokalnych cieni chmur na terenie oraz modelu akumulacji/topnienia śniegu nie wdrożono.
+
+
+Po kolejnej ocenie użytkownika wariant górski przebudowano na wspólny przykład rzeczywistego reliefu SRTM, a Classic otrzymał dokładniejsze próbkowanie powierzchni i cieniowanie. Uproszczone samocieniowanie gór jest wdrożone; cienie chmur pozostają do realizacji. Dotychczasowy profil wzgórz Physical Sky jest zachowany. Akceptacja wyglądu i pomiary na urządzeniach nadal poprzedzają main i wydanie.

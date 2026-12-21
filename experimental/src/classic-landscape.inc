@@ -1,5 +1,5 @@
 // Krajobraz Canvas 2D: stała geometria w kilometrach, buforowana oddzielnie od światła.
-let classicLandCache;
+const classicLandCache=new Map();
 function landNoise(x,z){
   const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;
   const u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);
@@ -8,46 +8,59 @@ function landNoise(x,z){
   return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
 }
 function classicLandHeight(x,z,mountain){
-  const scale=mountain?.32:.85,qx=x*scale+4.3,qz=z*scale+3.8;
+  if(mountain){
+    const f=Math.max(0,Math.min(1,(Math.hypot(x,z)-1)/2.8)),range=f*f*(3-2*f);
+    const center=mountainHeight(0,0),near=center+.035*(landNoise(x*.85+4.3,z*.85+3.8)-landNoise(4.3,3.8));
+    return near*(1-range)+mountainHeight(x,z)*range;
+  }
+  const qx=x*.85+4.3,qz=z*.85+3.8;
   const a=landNoise(qx,qz),b=landNoise(qx*2.07+12.4,qz*2.07),c=landNoise(qx*4.13,qz*4.13+27.1);
   const low=.64*a+.26*b+.10*c;
-  const peaks=.70*(1-Math.abs(2*a-1))+.22*(1-Math.abs(2*b-1))+.08*c;
-  const f=Math.max(0,Math.min(1,(Math.hypot(x,z)-1.8)/5.2)),range=f*f*(3-2*f);
-  return (mountain?.18:.38)*low+(mountain?range*(.25+1.05*peaks):0);
+  return .38*low;
 }
 function classicLandGeometry(w,h,mountain,azimuth=0){
   const width=Math.min(960,Math.ceil(w)),fullHeight=Math.ceil(h*width/w),top=Math.floor(fullHeight*.42),height=fullHeight-top;
   const key=[width,fullHeight,mountain,azimuth].join();
-  if(classicLandCache?.key===key)return classicLandCache;
-  const data=new Float32Array(width*height*7);
+  if(classicLandCache.has(key)){
+    const cached=classicLandCache.get(key);classicLandCache.delete(key);classicLandCache.set(key,cached);return cached;
+  }
+  const data=new Float32Array(width*height*8);
   const hfov=Math.max(1.15,Math.min(2.25,1.12*w/h)),eye=classicLandHeight(0,0,mountain)+.035;
   for(let x=0;x<width;x++){
     const angle=azimuth+((x+.5)/width-.5)*hfov,dx=Math.sin(angle),dz=Math.cos(angle);
-    let open=fullHeight;
+    let open=fullHeight,previousD=0,previousH=classicLandHeight(0,0,mountain);
     for(let d=.035;d<18&&open>top;d=d*1.025+.003){
-      const px=dx*d,pz=dz*d,ground=classicLandHeight(px,pz,mountain);
+      const ground=classicLandHeight(dx*d,dz*d,mountain);
+      const lastD=previousD,lastH=previousH;previousD=d;previousH=ground;
       const projected=(.9-(ground-eye)/d)/1.1*fullHeight;
       const y=Math.max(top,Math.floor(projected));
       if(y>=open)continue;
-      const e=Math.max(.008,d/fullHeight),nx=(ground-classicLandHeight(px+e,pz,mountain))/e,nz=(ground-classicLandHeight(px,pz+e,mountain))/e;
-      const length=Math.hypot(nx,1,nz),forest=Math.max(0,Math.min(1,(landNoise(px*.8+2,pz*.8+8)-.4)/.25));
-      const detail=landNoise(px*38+21,pz*38),patch=landNoise(px*5,pz*5+5.1);
-      const crown=.72+.65*landNoise(px*95+32,pz*95);
+      // Przecięcie każdego wiersza z odcinkiem zbocza zamiast pionowych pasów jednego koloru.
+      const slope=(ground-lastH)/(d-lastD);
       for(let row=y;row<open;row++){
-        const i=((row-top)*width+x)*7;
+        const ray=.9-(row+.5)/fullHeight*1.1,denom=ray-slope;
+        const depth=Math.max(lastD,Math.min(d,Math.abs(denom)>1e-8?(lastH-eye-slope*lastD)/denom:d));
+        const px=dx*depth,pz=dz*depth,h0=classicLandHeight(px,pz,mountain),e=Math.max(mountain?.12:.035,depth/fullHeight);
+        const nx=(h0-classicLandHeight(px+e,pz,mountain))/e,nz=(h0-classicLandHeight(px,pz+e,mountain))/e,length=Math.hypot(nx,1,nz);
+        const alpine=mountain?Math.max(0,Math.min(1,(h0-1.1)/.45)):0;
+        const forest=Math.max(0,Math.min(1,(landNoise(px*.8+2,pz*.8+8)-.4)/.25))*(1-alpine);
+        const detail=landNoise(px*38+21,pz*38),patch=landNoise(px*5,pz*5+5.1),crown=.72+.65*landNoise(px*95+32,pz*95);
+        const i=((row-top)*width+x)*8;
         data[i]=patch;data[i+1]=forest;data[i+2]=crown*(.94+.1*detail);
-        data[i+3]=nx/length;data[i+4]=1/length;data[i+5]=nz/length;data[i+6]=d;
+        data[i+3]=nx/length;data[i+4]=1/length;data[i+5]=nz/length;data[i+6]=depth;
+        data[i+7]=mountain?Math.max(alpine*.8,1-Math.max(0,Math.min(1,(1/length-.72)/.24))):0;
       }
       open=y;
     }
   }
-  classicLandCache={key,width,height,top,fullHeight,data};
-  return classicLandCache;
+  const land={key,width,height,top,fullHeight,data};classicLandCache.set(key,land);
+  if(classicLandCache.size>2)classicLandCache.delete(classicLandCache.keys().next().value);
+  return land;
 }
 function classicHills(ctx,w,h,scene,config={}){
   const degrees=Number(config.landscape_azimuth)||0;
   const azimuth=((degrees%360)+360)%360*Math.PI/180;
-  const land=classicLandGeometry(w,h,config.landscape==='mountains',azimuth);
+  const mountain=config.landscape==='mountains',land=classicLandGeometry(w,h,mountain,azimuth);
   const dark=scene.time==='night'||scene.storm,low=['dawn','dusk'].includes(scene.time);
   const state=config.land_state||landState();
   const coverage=Math.round((scene.coverage||0)/10),key=[scene.time,scene.storm,scene.fog,scene.rain,coverage,...state.map(n=>Math.round(n*1024))].join();
@@ -62,16 +75,27 @@ function classicHills(ctx,w,h,scene,config={}){
     const leaves=mix(mix([65,57,41],[49,76,37],state[0]),[128,80,37],state[1]);
     const trees=mix([26,47,30],leaves,.45);
     for(let p=0;p<land.width*land.height;p++){
-      const i=p*7,d=land.data[i+6];if(!d)continue;
-      const direct=Math.max(0,(land.data[i+3]*sunX+land.data[i+4]*sunY+land.data[i+5]*sunZ)/length);
+      const i=p*8,d=land.data[i+6];if(!d)continue;
+      let direct=Math.max(0,(land.data[i+3]*sunX+land.data[i+4]*sunY+land.data[i+5]*sunZ)/length);
+      if(mountain){
+        const angle=azimuth+((p%land.width+.5)/land.width-.5)*Math.max(1.15,Math.min(2.25,1.12*w/h));
+        const px=Math.sin(angle)*d,pz=Math.cos(angle)*d,base=classicLandHeight(px,pz,true),horizontal=Math.hypot(sunX,sunZ);
+        let shadow=1;
+        for(let j=1;j<=3;j++){
+          const distance=.24*j*j,rise=(classicLandHeight(px+sunX/horizontal*distance,pz+sunZ/horizontal*distance,true)-base)/distance;
+          shadow=Math.min(shadow,Math.max(0,Math.min(1,(sunY/horizontal-rise+.025)/.05)));
+        }
+        direct*=shadow;
+      }
       const shade=dark?.16+.1*direct:low?.45+.55*direct:.62+.55*direct;
-      const haze=Math.min(.97,1-Math.exp(-d*(.13+(scene.fog?1.8:0)+(scene.rain?.18:0))));
+      const haze=Math.min(.97,1-Math.exp(-d*((mountain?.055:.13)+(scene.fog?1.8:0)+(scene.rain?.18:0))));
       const patch=land.data[i],forest=land.data[i+1];
       const f=Math.max(0,Math.min(1,(state[2]-patch*.85)/.15));
       const hold=Math.max(0,Math.min(1,(land.data[i+4]-.45)/.49));
       const snow=f*f*(3-2*f)*hold*hold*(3-2*hold)*(1-.45*forest);
       for(let k=0;k<3;k++){
-        const albedo=grass[k]*(.88+.24*patch)*(1-forest)+trees[k]*land.data[i+2]*forest;
+        const grassColor=grass[k]*(1-land.data[i+7])+[122,117,105][k]*land.data[i+7];
+        const albedo=grassColor*(.88+.24*patch)*(1-forest)+trees[k]*land.data[i+2]*forest;
         let c=(albedo*(1-snow)+[216,226,234][k]*snow)*shade;
         if(low)c*=[1.11,.96,.85][k];
         out[p*4+k]=c*(1-haze)+horizon[k]*haze;

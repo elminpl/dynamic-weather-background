@@ -145,7 +145,7 @@ Physical Sky przecina promień widoku z proceduralnym polem wysokości, zamiast 
 
 Classic używa buforowanej projekcji pola wysokości w Canvas 2D. Geometria powstaje po zmianie wariantu lub rozmiaru; kolorowanie po zmianie pory/pogody. Klatki animowanych chmur korzystają z gotowego obrazu terenu. Światło Classic jest przybliżeniem związanym z porą dnia, nie pełnym modelem astronomicznym. Zastąpiono także dotychczasowe sztuczne punkty osad na powierzchni; regulowana poświata miejska nieba i chmur pozostaje.
 
-To krajobrazy proceduralne do oceny wizualnej, bez rzeczywistych map terenu, lokalnej roślinności ani symulacji pojedynczych drzew. Nie są rekonstrukcją okolicy współrzędnych HA. Wydajność nowej powierzchni na P30 wymaga pomiaru sprzętowego. Main i wydania pozostają bez zmian do akceptacji wyglądu.
+Wzgórza są proceduralne; wariant górski korzysta z przykładowego DEM opisanego niżej. Nie odtwarzamy lokalnej roślinności ani pojedynczych drzew. Nie są rekonstrukcją okolicy współrzędnych HA. Wydajność nowej powierzchni na P30 wymaga pomiaru sprzętowego. Main i wydania pozostają bez zmian do akceptacji wyglądu.
 
 
 W podglądzie bez HA suwak **Azymut** obraca widok: 0°/360° to północ, 90° wschód, 180° południe, 270° zachód. W Physical Sky zmienia wspólnie niebo i teren. W Classic obraca wyłącznie proceduralny teren, którego bufor uwzględnia teraz azymut; umowne niebo Classic nie stanowi widoku astronomicznego. Obrót nie zmienia lokalizacji, godziny ani czasu animacji. Dostępny w HA panel kamery Physical Sky zachowuje dotychczasowe sterowanie.
@@ -155,7 +155,7 @@ W podglądzie bez HA suwak **Azymut** obraca widok: 0°/360° to północ, 90° 
 
 Wzgórza mają zmniejszoną o około 15,6% amplitudę wysokości względem pierwszego wariantu pola wysokości. W krajobrazie górskim bliski teren jest łagodną doliną, a udział większych pasm płynnie rośnie w umownej odległości 1,8–7 km. Dalej wysokość nie rośnie bez ograniczenia: pozostaje zróżnicowana szumem, z perspektywą powietrzną. Zmiana dotyczy obu nowych rendererów i wszystkich azymutów.
 
-Physical Sky uwzględnia nachylenie zboczy, kierunek światła Słońca/Księżyca i ogólną zmianę światła przy zachmurzeniu. Nie oblicza jeszcze lokalnych, przesuwających się cieni rzucanych przez chmury na powierzchnię ani wzajemnego zacieniania zboczy. Classic nadal korzysta z umownego światła zależnego od pory dnia i pogody. Ciemniejsze skupiska roślinności są materiałem terenu, a nie cieniem chmury.
+Physical Sky uwzględnia nachylenie zboczy, kierunek światła Słońca/Księżyca i ogólną zmianę światła przy zachmurzeniu. Lokalne, przesuwające się cienie chmur na gruncie nadal nie są wdrożone. Góry mają uproszczone samocieniowanie opisane niżej. Classic nadal korzysta z umownego światła zależnego od pory dnia i pogody. Ciemniejsze skupiska roślinności są materiałem terenu, a nie cieniem chmury.
 
 
 ## Sezon i zmierzona pokrywa śnieżna
@@ -177,3 +177,14 @@ Wybór czujnika synchronizuje się w istniejącym profilu konta. Classic korzyst
 
 
 Data i godzina samodzielnego podglądu dotyczą demonstracyjnej Warszawy; przeliczenie strefy Europe/Warsaw uwzględnia czas letni/zimowy. Docelowy adapter korzysta nadal z lokalizacji i strefy HA. Paleta jest sezonowym przybliżeniem, a nie odtworzeniem lokalnego krajobrazu ze zdjęcia lub mapy.
+
+
+## Korekta geometrii gór i powierzchni Classic
+
+Wariant górski używa teraz wspólnego, osadzonego wyciągu SRTM Gór Białych zamiast poprzedniego proceduralnego pierścienia pagórków. Źródło i odtworzenie opisano w `experimental/assets/README.md`. Oba silniki próbkują tę samą siatkę 80×80 na obszarze 32×32 km. Zachowano spokojny pierwszy plan; od 1 do 3,8 km płynnie pojawia się rzeczywista rzeźba. Niskie obszary pozostają dolinami także w oddali — nie każda dalsza próbka jest wyższa. Największe grzbiety nie otaczają obserwatora równym pierścieniem. Wzgórza Physical Sky zachowują dotychczasowe pole wysokości.
+
+WebGL umieszcza dane w dotąd nieużywanej części niebieskiego kanału atlasu (wiersze 208–247, dwie części 80×40). Albedo Księżyca zajmuje wyłącznie wiersze 0–207; kanały szumu i wysokości LOLA pozostają bez zmian. Ręczne próbkowanie czterech sąsiadów obsługuje granicę części i daje zgodne wyniki z CPU. Gęstsze próbkowanie promienia w wariancie górskim ogranicza pomijanie wąskich grzbietów; profile lite/low mają mniejszy budżet niż medium/high/cinema. Niższa roślinność na wysokich partiach odsłania bardziej skaliste powierzchnie.
+
+Classic przecina promień każdego wiersza z odcinkiem zbocza. Materiał i normalna są obliczane dla faktycznego punktu na powierzchni, zamiast rozciągania jednej próbki na pionowy pas. Poprawa dotyczy także wzgórz Classic. Ograniczony cache dwóch geometrii zapobiega wzajemnemu usuwaniu bufora tła i małego podglądu edytora. Kolor i sezon nadal korzystają z cache.
+
+Góry mają uproszczone samocieniowanie: trzy próbki w stronę światła sprawdzają zasłonięcie bezpośredniego oświetlenia przez wyższy teren. Światło rozproszone pozostaje widoczne w cieniu. Classic używa umownego kierunku światła z pory dnia, a WebGL kierunku Słońca/Księżyca. Nie jest to pełny model transportu światła; lokalne cienie chmur na gruncie nadal nie są wdrożone. Uproszczony daleki profil zamyka brzeg wycinka DEM, a przy braku danych szczegółowa rzeźba poza nim nie jest rekonstruowana. Geometria ma ograniczoną rozdzielczość i wymaga oceny wizualnej, bez deklaracji fotorealizmu.

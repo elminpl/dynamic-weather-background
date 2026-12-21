@@ -163,3 +163,13 @@ Test landscape sprawdza dodatkowo profil górski w 32 kierunkach: małe różnic
 `python3 scripts/test-land-state.py` sprawdza konwersję mm/cm/m/in/ft, procenty, nieznane jednostki, braki, wartości ujemne, poprawne zero, priorytet czujnika i fallback weather. Testuje odwrócenie sezonów na półkulach, brak sztucznej zimy na równiku i brak automatycznej pokrywy od śnieżycy/mrozu. Odczytuje obrazy lata, zimy, jesieni i śniegu z rzeczywistych shaderów WebGL1/2 oraz Canvas 2D. Sprawdza różnice zieleni, rozjaśnienie przez pokrywę i brak malowania bufora Classic co klatkę tylko wskutek upływu 100 ms.
 
 Test editor wybiera czujnik i w rzeczywistym Classic sprawdza zmianę obrazu po pomiarze zero. Test camera sprawdza aktualizację `weather.snow_depth` 10 → 0 w adapterze HA. Test sync przenosi wybór czujnika między dwoma magazynami przeglądarek. To odtworzenie API HA i programowy WebGL, bez prywatnych danych HA i bez walidacji meteorologicznej.
+
+
+### Wspólny teren SRTM i Classic
+
+`python3 scripts/test-terrain.py` sprawdza odtworzenie wszystkich 6400 bajtów DEM i ich zapis w wolnym fragmencie tekstury. Instrumentowany shader porównuje próbkowanie wysokości GPU z CPU w całym wycinku, także przez granicę dwóch części atlasu, w WebGL1 i WebGL2. Tolerancja wynika z ośmiobitowego odczytu koloru, nie z błędu źródła SRTM. `test-lroc.py` oraz obrazy `test-sky.py` kontrolują regresję mapy Księżyca i Cielo.
+
+Test landscape sprawdza spokojny bliski teren, zróżnicowane dalsze wysokości i większe szczyty zamiast wymagania, żeby każda daleka próbka była wyżej. Sprawdza też ponowne użycie geometrii tła po narysowaniu podglądu o innym rozmiarze. Testy sezonu i pomiarów śniegu pozostają aktywne. `python3 scripts/prepare-terrain.py N44W072.hgt` odtwarza dane ze sprawdzanej sumy wejścia; zwykły build i testy nie wymagają sieci ani NumPy do samych danych runtime.
+
+
+`python3 scripts/test-terrain-shadow.py` izoluje nowe samocieniowanie przez testowy parametr shadera. Przy trzech kierunkach niskiego światła porównuje rzeczywiste piksele z zasłanianiem i bez niego. Nie zmienia tarczy, nieba ani chmur. To kontrola działania przybliżenia, nie walidacja fizyczna pełnych cieni.

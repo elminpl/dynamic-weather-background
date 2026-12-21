@@ -14,7 +14,7 @@ with sync_playwright() as pw:
       const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
       const heights=radius=>Array.from({length:32},(_,i)=>classicLandHeight(Math.sin(i*Math.PI/16)*radius,Math.cos(i*Math.PI/16)*radius,true));
       const near=heights(1),far=heights(7),mean=a=>a.reduce((n,x)=>n+x,0)/a.length;
-      if(Math.max(...near)-Math.min(...near)>.15||mean(far)<mean(near)+.3)throw Error('Dolina i odległe pasma');
+      if(Math.max(...near)-Math.min(...near)>.15||Math.max(...far)<Math.max(...near)+.4||Math.max(...far)-Math.min(...far)<.5)throw Error('Dolina i odległe pasma');
       ctx.fillStyle='#aacde4';ctx.fillRect(0,0,600,360);
       classicHills(ctx,600,360,{time:'day'});
       if(new Set(ctx.getImageData(0,280,600,80).data).size<30)throw Error('Classic');
@@ -23,6 +23,8 @@ with sync_playwright() as pw:
       classicHills(ctx,600,360,{time:'night'});
       const night=image();
       if(classicLandGeometry(600,360,false)!==geometry)throw Error('Przebudowa geometrii przy zmianie światła');
+      classicLandGeometry(390,800,false);
+      if(classicLandGeometry(600,360,false)!==geometry)throw Error('Konflikt cache tła i podglądu');
       if(night.reduce((n,x,i)=>n+(i%4===3?0:x),0)>=hills.reduce((n,x,i)=>n+(i%4===3?0:x),0))throw Error('Światło nocne Classic');
       classicHills(ctx,600,360,{time:'day'},{landscape:'mountains'});
       if(image().filter((x,i)=>x!==hills[i]).length<3000)throw Error('Wariant Classic');

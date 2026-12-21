@@ -96,6 +96,10 @@ Earlier versions, including the internal 1.7.1, were development builds.
 
 ## Niewydane
 
+- Przebudowano góry na podstawie lokalnego wyciągu SRTM Gór Białych: wspólne doliny i nieregularne grzbiety w obu silnikach, z zachowaniem łagodnego pierwszego planu. Dodano źródło, atrybucję i skrypt odtworzenia danych.
+- Classic próbkuje każdy wiersz zbocza osobno, ograniczając pionowe pasy i sztuczne cieniowanie. Cache obejmuje tło i podgląd edytora. Pole wysokości wzgórz Physical Sky pozostaje bez zmian.
+- Dodano uproszczone cienie grzbietów na powierzchni gór i odsłonięte skaliste partie. Zachowano sezon, pomiary śniegu, mgłę i obrót. Teren jest przykładowym krajobrazem, nie mapą okolicy HA.
+
 - Dodano naturalniejsze, sezonowe kolory łąk i lasów w obu nowych silnikach, z datą sceny, uwzględnieniem półkuli i mniejszą sezonowością w tropikach.
 - Pokrywa śnieżna jest osobna od opadu. Obsługiwane atrybuty weather i opcjonalny czujnik pokrywy dostarczają grubość lub procent; poprawne zero usuwa śnieg. Sam mróz lub stan snowy nie bieli już powierzchni. Brak pomiaru oznacza sezonowy grunt bez dodatkowej pokrywy.
 - Dodano wybór czujnika w edytorze PL/EN i profilu HA oraz datę i symulowaną grubość śniegu w podglądzie bez HA. Zachowano buforowanie krajobrazu Classic.

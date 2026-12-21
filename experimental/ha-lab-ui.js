@@ -786,35 +786,42 @@ function classicClouds(ctx,w,h,scene,c,coverage,seconds){
   });
   ctx.restore();
 }
-// Wspólny model sezonu i pomiarów pokrywy dla obu rendererów, bez zgadywania opadu.
 function landSnow(h={},config={},a={}){
-  const number=v=>typeof v==='number'||typeof v==='string'&&v.trim()?Number(v):NaN;
-  const read=(v,u)=>{
-    const unit=String(u).trim().toLowerCase(),n=number(v),factor={mm:.1,cm:1,m:100,in:2.54,ft:30.48}[unit];
-    if(!Number.isFinite(n)||n<0)return;
-    if(unit==='%'&&n<=100)return {groundSnow:n/100,snowPercent:n};
-    if(Number.isFinite(factor)&&Number.isFinite(n*factor))return {groundSnow:1-Math.exp(-n*factor/2.5),snowCm:n*factor};
-  };
-  const sensor=h.states?.[config.snow_depth_entity];
-  return read(sensor?.state,sensor?.attributes?.unit_of_measurement)
-    ??read(a.snow_depth,a.snow_depth_unit??a.snow_depth_unit_of_measurement)
-    ??read(a.snow_coverage,a.snow_coverage_unit??'%')
-    ??read(a.snow_cover,a.snow_cover_unit)??{};
+const number=v=>typeof v==='number'||typeof v==='string'&&v.trim()?Number(v):NaN;
+const read=(v,u)=>{
+const unit=String(u).trim().toLowerCase(),n=number(v),factor={mm:.1,cm:1,m:100,in:2.54,ft:30.48}[unit];
+if(!Number.isFinite(n)||n<0)return;
+if(unit==='%'&&n<=100)return {groundSnow:n/100,snowPercent:n};
+if(Number.isFinite(factor)&&Number.isFinite(n*factor))return {groundSnow:1-Math.exp(-n*factor/2.5),snowCm:n*factor};
+};
+const sensor=h.states?.[config.snow_depth_entity];
+return read(sensor?.state,sensor?.attributes?.unit_of_measurement)
+??read(a.snow_depth,a.snow_depth_unit??a.snow_depth_unit_of_measurement)
+??read(a.snow_coverage,a.snow_coverage_unit??'%')
+??read(a.snow_cover,a.snow_cover_unit)??{};
 }
 function landState(t=Date.now(),lat=45,snow=0){
-  const date=new Date(t),year=date.getUTCFullYear();
-  let phase=(t-Date.UTC(year,0,1))/(Date.UTC(year+1,0,1)-Date.UTC(year,0,1));
-  if(!Number.isFinite(phase))phase=.48;
-  if(!Number.isFinite(lat))lat=45;
-  phase=(phase+(lat<0?.5:0))%1;
-  const temperate=Math.max(0,Math.min(1,(Math.abs(lat)-12)/25));
-  const green=.5+.5*Math.cos(2*Math.PI*(phase-.48));
-  const distance=((phase-.80+1.5)%1)-.5;
-  return [.82*(1-temperate)+green*temperate,Math.exp(-((distance/.105)**2))*temperate,
-    Number.isFinite(snow)?Math.max(0,Math.min(1,snow)):0];
+const date=new Date(t),year=date.getUTCFullYear();
+let phase=(t-Date.UTC(year,0,1))/(Date.UTC(year+1,0,1)-Date.UTC(year,0,1));
+if(!Number.isFinite(phase))phase=.48;
+if(!Number.isFinite(lat))lat=45;
+phase=(phase+(lat<0?.5:0))%1;
+const temperate=Math.max(0,Math.min(1,(Math.abs(lat)-12)/25));
+const green=.5+.5*Math.cos(2*Math.PI*(phase-.48));
+const distance=((phase-.80+1.5)%1)-.5;
+return [.82*(1-temperate)+green*temperate,Math.exp(-((distance/.105)**2))*temperate,
+Number.isFinite(snow)?Math.max(0,Math.min(1,snow)):0];
+}
+/* Terrain: NASA/JPL SRTM, N44W072 via tkrajina/srtm.py (c6e91b7). Source and attribution: experimental/assets/README.md. */
+const mountainDEM=new Uint8Array(await new Response(new Blob([Uint8Array.from(atob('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'),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+for(let i=0;i<mountainDEM.length;i++)mountainDEM[i]=(mountainDEM[i]+(i%80?mountainDEM[i-1]:0)+(i>=80?mountainDEM[i-80]:0)-(i>=80&&i%80?mountainDEM[i-81]:0))&255;
+function mountainHeight(x,z){
+const a=Math.max(0,Math.min(79,(x+16)*79/32)),b=Math.max(0,Math.min(79,(z+16)*79/32));
+const ix=Math.min(78,Math.floor(a)),iy=Math.min(78,Math.floor(b)),u=a-ix,v=b-iy,i=iy*80+ix;
+return .016*((mountainDEM[i]*(1-u)+mountainDEM[i+1]*u)*(1-v)+(mountainDEM[i+80]*(1-u)+mountainDEM[i+81]*u)*v);
 }
 // Krajobraz Canvas 2D: stała geometria w kilometrach, buforowana oddzielnie od światła.
-let classicLandCache;
+const classicLandCache=new Map();
 function landNoise(x,z){
   const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;
   const u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);
@@ -823,46 +830,59 @@ function landNoise(x,z){
   return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
 }
 function classicLandHeight(x,z,mountain){
-  const scale=mountain?.32:.85,qx=x*scale+4.3,qz=z*scale+3.8;
+  if(mountain){
+    const f=Math.max(0,Math.min(1,(Math.hypot(x,z)-1)/2.8)),range=f*f*(3-2*f);
+    const center=mountainHeight(0,0),near=center+.035*(landNoise(x*.85+4.3,z*.85+3.8)-landNoise(4.3,3.8));
+    return near*(1-range)+mountainHeight(x,z)*range;
+  }
+  const qx=x*.85+4.3,qz=z*.85+3.8;
   const a=landNoise(qx,qz),b=landNoise(qx*2.07+12.4,qz*2.07),c=landNoise(qx*4.13,qz*4.13+27.1);
   const low=.64*a+.26*b+.10*c;
-  const peaks=.70*(1-Math.abs(2*a-1))+.22*(1-Math.abs(2*b-1))+.08*c;
-  const f=Math.max(0,Math.min(1,(Math.hypot(x,z)-1.8)/5.2)),range=f*f*(3-2*f);
-  return (mountain?.18:.38)*low+(mountain?range*(.25+1.05*peaks):0);
+  return .38*low;
 }
 function classicLandGeometry(w,h,mountain,azimuth=0){
   const width=Math.min(960,Math.ceil(w)),fullHeight=Math.ceil(h*width/w),top=Math.floor(fullHeight*.42),height=fullHeight-top;
   const key=[width,fullHeight,mountain,azimuth].join();
-  if(classicLandCache?.key===key)return classicLandCache;
-  const data=new Float32Array(width*height*7);
+  if(classicLandCache.has(key)){
+    const cached=classicLandCache.get(key);classicLandCache.delete(key);classicLandCache.set(key,cached);return cached;
+  }
+  const data=new Float32Array(width*height*8);
   const hfov=Math.max(1.15,Math.min(2.25,1.12*w/h)),eye=classicLandHeight(0,0,mountain)+.035;
   for(let x=0;x<width;x++){
     const angle=azimuth+((x+.5)/width-.5)*hfov,dx=Math.sin(angle),dz=Math.cos(angle);
-    let open=fullHeight;
+    let open=fullHeight,previousD=0,previousH=classicLandHeight(0,0,mountain);
     for(let d=.035;d<18&&open>top;d=d*1.025+.003){
-      const px=dx*d,pz=dz*d,ground=classicLandHeight(px,pz,mountain);
+      const ground=classicLandHeight(dx*d,dz*d,mountain);
+      const lastD=previousD,lastH=previousH;previousD=d;previousH=ground;
       const projected=(.9-(ground-eye)/d)/1.1*fullHeight;
       const y=Math.max(top,Math.floor(projected));
       if(y>=open)continue;
-      const e=Math.max(.008,d/fullHeight),nx=(ground-classicLandHeight(px+e,pz,mountain))/e,nz=(ground-classicLandHeight(px,pz+e,mountain))/e;
-      const length=Math.hypot(nx,1,nz),forest=Math.max(0,Math.min(1,(landNoise(px*.8+2,pz*.8+8)-.4)/.25));
-      const detail=landNoise(px*38+21,pz*38),patch=landNoise(px*5,pz*5+5.1);
-      const crown=.72+.65*landNoise(px*95+32,pz*95);
+      // Przecięcie każdego wiersza z odcinkiem zbocza zamiast pionowych pasów jednego koloru.
+      const slope=(ground-lastH)/(d-lastD);
       for(let row=y;row<open;row++){
-        const i=((row-top)*width+x)*7;
+        const ray=.9-(row+.5)/fullHeight*1.1,denom=ray-slope;
+        const depth=Math.max(lastD,Math.min(d,Math.abs(denom)>1e-8?(lastH-eye-slope*lastD)/denom:d));
+        const px=dx*depth,pz=dz*depth,h0=classicLandHeight(px,pz,mountain),e=Math.max(mountain?.12:.035,depth/fullHeight);
+        const nx=(h0-classicLandHeight(px+e,pz,mountain))/e,nz=(h0-classicLandHeight(px,pz+e,mountain))/e,length=Math.hypot(nx,1,nz);
+        const alpine=mountain?Math.max(0,Math.min(1,(h0-1.1)/.45)):0;
+        const forest=Math.max(0,Math.min(1,(landNoise(px*.8+2,pz*.8+8)-.4)/.25))*(1-alpine);
+        const detail=landNoise(px*38+21,pz*38),patch=landNoise(px*5,pz*5+5.1),crown=.72+.65*landNoise(px*95+32,pz*95);
+        const i=((row-top)*width+x)*8;
         data[i]=patch;data[i+1]=forest;data[i+2]=crown*(.94+.1*detail);
-        data[i+3]=nx/length;data[i+4]=1/length;data[i+5]=nz/length;data[i+6]=d;
+        data[i+3]=nx/length;data[i+4]=1/length;data[i+5]=nz/length;data[i+6]=depth;
+        data[i+7]=mountain?Math.max(alpine*.8,1-Math.max(0,Math.min(1,(1/length-.72)/.24))):0;
       }
       open=y;
     }
   }
-  classicLandCache={key,width,height,top,fullHeight,data};
-  return classicLandCache;
+  const land={key,width,height,top,fullHeight,data};classicLandCache.set(key,land);
+  if(classicLandCache.size>2)classicLandCache.delete(classicLandCache.keys().next().value);
+  return land;
 }
 function classicHills(ctx,w,h,scene,config={}){
   const degrees=Number(config.landscape_azimuth)||0;
   const azimuth=((degrees%360)+360)%360*Math.PI/180;
-  const land=classicLandGeometry(w,h,config.landscape==='mountains',azimuth);
+  const mountain=config.landscape==='mountains',land=classicLandGeometry(w,h,mountain,azimuth);
   const dark=scene.time==='night'||scene.storm,low=['dawn','dusk'].includes(scene.time);
   const state=config.land_state||landState();
   const coverage=Math.round((scene.coverage||0)/10),key=[scene.time,scene.storm,scene.fog,scene.rain,coverage,...state.map(n=>Math.round(n*1024))].join();
@@ -877,16 +897,27 @@ function classicHills(ctx,w,h,scene,config={}){
     const leaves=mix(mix([65,57,41],[49,76,37],state[0]),[128,80,37],state[1]);
     const trees=mix([26,47,30],leaves,.45);
     for(let p=0;p<land.width*land.height;p++){
-      const i=p*7,d=land.data[i+6];if(!d)continue;
-      const direct=Math.max(0,(land.data[i+3]*sunX+land.data[i+4]*sunY+land.data[i+5]*sunZ)/length);
+      const i=p*8,d=land.data[i+6];if(!d)continue;
+      let direct=Math.max(0,(land.data[i+3]*sunX+land.data[i+4]*sunY+land.data[i+5]*sunZ)/length);
+      if(mountain){
+        const angle=azimuth+((p%land.width+.5)/land.width-.5)*Math.max(1.15,Math.min(2.25,1.12*w/h));
+        const px=Math.sin(angle)*d,pz=Math.cos(angle)*d,base=classicLandHeight(px,pz,true),horizontal=Math.hypot(sunX,sunZ);
+        let shadow=1;
+        for(let j=1;j<=3;j++){
+          const distance=.24*j*j,rise=(classicLandHeight(px+sunX/horizontal*distance,pz+sunZ/horizontal*distance,true)-base)/distance;
+          shadow=Math.min(shadow,Math.max(0,Math.min(1,(sunY/horizontal-rise+.025)/.05)));
+        }
+        direct*=shadow;
+      }
       const shade=dark?.16+.1*direct:low?.45+.55*direct:.62+.55*direct;
-      const haze=Math.min(.97,1-Math.exp(-d*(.13+(scene.fog?1.8:0)+(scene.rain?.18:0))));
+      const haze=Math.min(.97,1-Math.exp(-d*((mountain?.055:.13)+(scene.fog?1.8:0)+(scene.rain?.18:0))));
       const patch=land.data[i],forest=land.data[i+1];
       const f=Math.max(0,Math.min(1,(state[2]-patch*.85)/.15));
       const hold=Math.max(0,Math.min(1,(land.data[i+4]-.45)/.49));
       const snow=f*f*(3-2*f)*hold*hold*(3-2*hold)*(1-.45*forest);
       for(let k=0;k<3;k++){
-        const albedo=grass[k]*(.88+.24*patch)*(1-forest)+trees[k]*land.data[i+2]*forest;
+        const grassColor=grass[k]*(1-land.data[i+7])+[122,117,105][k]*land.data[i+7];
+        const albedo=grassColor*(.88+.24*patch)*(1-forest)+trees[k]*land.data[i+2]*forest;
         let c=(albedo*(1-snow)+[216,226,234][k]*snow)*shade;
         if(low)c*=[1.11,.96,.85][k];
         out[p*4+k]=c*(1-haze)+horizon[k]*haze;

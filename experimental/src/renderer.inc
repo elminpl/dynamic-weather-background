@@ -256,6 +256,7 @@ class SkyRenderer {
         data[i * 4 + 3] = lunarAtlas[(53248 + i) * 4];
       }
     }
+    for(let i=0;i<6400;i++)data[((208+(Math.floor(i/80)%40))*256+i%80+80*Math.floor(i/3200))*4+2]=mountainDEM[i];
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
