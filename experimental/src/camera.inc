@@ -72,7 +72,7 @@ function labCamera(card,rect) {
     $('az').nextElementSibling.value=$('az').value+'°';
   }
   return {yaw:+$('az').value%360*RAD,hfov:clamp(1.12*aspect,1.15,2.25),
-    hMin:-.145,hMax:.94,scenery:1};
+    hMin:-.145,hMax:.94,scenery:(card.options||card.config).landscape==='mountains'?1:2};
 }
 
 // Krótkie przejścia sterowania są niezależne od ciągłego ruchu pogody.

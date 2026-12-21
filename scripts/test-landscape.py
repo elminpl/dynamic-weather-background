@@ -9,12 +9,20 @@ with sync_playwright() as pw:
     page.set_content('<style>body{margin:0}canvas{display:block}</style><canvas width="600" height="360"></canvas>')
     page.evaluate("""async ([ui,sky])=>{
       const load=s=>import(URL.createObjectURL(new Blob([s],{type:'text/javascript'})));
-      const {classicHills}=await load(ui+'\\nexport {classicHills}');
+      const {classicHills,classicLandGeometry}=await load(ui+'\\nexport {classicHills,classicLandGeometry}');
       const {SkyRenderer,buildSkyTarget}=await load(sky);
       const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
       ctx.fillStyle='#aacde4';ctx.fillRect(0,0,600,360);
       classicHills(ctx,600,360,{time:'day'});
       if(new Set(ctx.getImageData(0,280,600,80).data).size<30)throw Error('Classic');
+      const image=()=>ctx.getImageData(0,280,600,80).data;
+      const hills=image(),geometry=classicLandGeometry(600,360,false);
+      classicHills(ctx,600,360,{time:'night'});
+      const night=image();
+      if(classicLandGeometry(600,360,false)!==geometry)throw Error('Przebudowa geometrii przy zmianie światła');
+      if(night.reduce((n,x,i)=>n+(i%4===3?0:x),0)>=hills.reduce((n,x,i)=>n+(i%4===3?0:x),0))throw Error('Światło nocne Classic');
+      classicHills(ctx,600,360,{time:'day'},{landscape:'mountains'});
+      if(image().filter((x,i)=>x!==hills[i]).length<3000)throw Error('Wariant Classic');
       const c=document.createElement('canvas'),r=new SkyRenderer(c,{webgl2:true});
       r.setQuality('high');r.resize(600,360);
       const s=buildSkyTarget({t:Date.UTC(2026,5,21,12),lat:0,lon:0,hfov:1.8,physical:true,cond:'sunny'});
@@ -25,7 +33,8 @@ with sync_playwright() as pw:
         return ctx.getImageData(0,300,600,60).data;
       }
       const hill=ctx.getImageData(0,260,600,100);
-      const off=draw(0),on=draw(1);
+      const off=draw(0),on=draw(1),rolling=draw(2);
+      if(rolling.filter((x,i)=>x!==on[i]).length<3000)throw Error('Wariant Physical Sky');
       if(r.failed||r.gl.getError()||on.filter((x,i)=>x!==off[i]).length<5000)throw Error('Physical '+[r.failed,c.width,c.height,on.filter((x,i)=>x!==off[i]).length]);
       ctx.putImageData(hill,0,150);
       r.dispose();

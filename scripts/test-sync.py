@@ -38,12 +38,14 @@ with sync_playwright() as pw:
     a.evaluate("root.querySelector('details').open=true")
     a.wait_for_function("root.querySelectorAll('details input').length===3")
     a.evaluate("""async()=>{root.querySelectorAll('details input')[1].click();
-      change('engine','classic');change('card_effect','glass');await save()}""")
+      change('engine','classic');change('landscape','mountains');change('card_effect','glass');await save()}""")
     profile=a.evaluate('db')
+    assert profile['options']['landscape']=='mountains'
     assert profile['paths']==['/weather-lab/cielo']
     b.evaluate('v=>notify(v)',profile)
     assert b.evaluate("root.getElementById('engine').value")== 'classic'
     assert b.evaluate("root.getElementById('card_effect').value")=='glass'
+    assert b.evaluate("root.getElementById('landscape').value")=='mountains'
     b.evaluate("change('quality','p30')")
     a.evaluate("async()=>{change('engine','physical');await save()}")
     b.evaluate('v=>notify(v)',a.evaluate('db'))

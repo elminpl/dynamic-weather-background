@@ -143,3 +143,10 @@ Test editor sprawdza brak przycisku testu wydajności, brak funkcji pomiarowej i
 `python3 scripts/test-onboarding.py` odtwarza WebSocket HA i uruchamia prawdziwy formularz kreatora w Chromium. Sprawdza brak zapisu przed kliknięciem, PL/EN na telefonie, wybraną encję i silnik, utworzenie dashboardu z menu, ponowną instalację i dowolną nazwę istniejących ustawień, kolizję adresu, błąd zapisu, utratę odpowiedzi po zapisie, wznowienie pustego dashboardu, brak pogody, brak administratora, zmianę konta, limit czasu przy braku odpowiedzi, odłożenie i ręczny powrót. Zrzuty kreatora odtworzysz przez `DWB_CAPTURE_DIR=docs/screenshots python3 scripts/test-onboarding.py`.
 
 Test nie tworzy dashboardów w prywatnym HA. Przed sprawdzeniem rzeczywistej pierwszej instalacji zachowaj istniejący dashboard albo użyj instancji testowej. Kontrola kreatora na koncie bez administratora nie powinna wykonać żadnego zapisu. Browser-only plugin może uruchomić kreator dopiero po otwarciu dashboardu i wczytaniu zasobu, a nie w chwili pobierania plików przez Marketplace.
+
+
+## Warianty krajobrazu
+
+`python3 scripts/test-landscape.py` sprawdza oba warianty Classic i Physical Sky, różnicę terenu od pustego kadru, przyciemnienie nocne Classic i ponowne wykorzystanie geometrii po zmianie światła. Testy `test-editor.py`, `test-sync.py` i `test-camera.py` obejmują wybór, zapis profilu, przekazanie do drugiej przeglądarki oraz scenery 1/2. `test-weather.py` nadal sprawdza spadek kontrastu terenu przy małej widoczności, a `test-context.py` identyczną klatkę po odtworzeniu WebGL1/2.
+
+Ocena wyglądu jest osobnym krokiem: w `experimental/index.html` porównaj wzgórza i góry w obu silnikach, z wyłączonymi kartami, w dzień, o świcie, nocą i w deszczu. Na SwiftShaderze wyłącz „Animacja”, żeby obejrzeć rzeczywisty shader zamiast fallbacku Canvas 2D. Te przebiegi nie zastępują pomiarów sprzętowych telefonu i P30 ani akceptacji wizualnej użytkownika.

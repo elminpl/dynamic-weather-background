@@ -286,3 +286,14 @@ CI wykryło wyścig w sprawdzeniu końca testu kreatora. Zmiana URL jest synchro
 
 
 Wybrany w kreatorze silnik jest zapisywany zarówno w Podglądzie, jak i karcie Ustawień. Edytor używa tego wyboru jako ustawienia początkowego, zachowując pierwszeństwo wcześniej zapisanego profilu. Test montuje prawdziwą kartę ustawień utworzoną przez kreator i potwierdza, że wybór Classic nie wraca do Physical Sky.
+
+
+## Krajobrazy do wyboru — prace na feature po 2.1
+
+Użytkownik wybrał dwa warianty zamiast jednego: „Wzgórza i łąki” oraz „Góry”, przełączane w ustawieniach. Zmiany pozostają na feature/cielo-renderer do oceny w udostępnionym podglądzie. Nie zmieniono main, wersji 2.1.0, wydań ani prywatnego HA/DOM.
+
+Dodano landscape do edytora PL/EN i profilu konta oraz do strony experimental/index.html. Domyślne są wzgórza. Physical Sky korzysta teraz z pola wysokości, przecięcia promienia, normalnych zboczy, materiału roślinności i odległości do powierzchni. Zachowano obrót z kamerą i reakcję kontrastu na dane widoczności. Dalekie pasma nadal są uproszczone. Classic nowego panelu używa nowego classic-landscape.inc: geometria i oświetlony obraz są buforowane, żeby animacja chmur nie przeliczała powierzchni w każdej klatce. Usunięto stare płaskie sylwetki bliskiego terenu i sztuczne punkty osad; poświata miejska nieba/chmur pozostaje. Starszy samodzielny moduł Classic zachowuje zgodność.
+
+Przeszły: build --check, diff --check, landscape (oba warianty i silniki, noc, cache), camera (wybór, obrót panoramy, płynność sterowania), editor PL/EN, sync dwóch magazynów przeglądarek, weather, sky (WebGL1/2 i poziomy jakości), context (identyczna klatka po odtworzeniu), release-package, lab-regression i webgl-tabs (sześć zmian, ten sam renderer, płótno i program, rosnący czas). Kontrast terenu przy widoczności 30 km / 0,3 km wyniósł 12939 / 1560 w teście. To odtworzenie HA i software WebGL w Chromium/SwiftShaderze, nie test prywatnego HA ani pomiar FPS fizycznego GPU/P30.
+
+Odtworzono i obejrzano kadry porównawcze obu wariantów i silników oraz Physical Sky w dzień i nocą. Podgląd HTTP 200 udostępnia selektor Krajobraz. Teren pozostaje proceduralny; akceptacja wyglądu i koszt na telefonie są oddzielnymi krokami przed main. Deterministyczny build: Physical Sky 122406 B (zapas 5594 B), ustawienia/Classic 116281 B, oba poniżej 128000 B. Skróty SHA-256: 83e0c5240e84528a500af2aa2a97351a32d2404ed589db9f7798a06ce1ded639 oraz 1271740fb8465e9e59d593f5b0f572ca198e0adff999b77506c1f08bbe918334. Zmiany można cofnąć jednym commitem na feature bez zmiany profili — nieznane pole landscape jest ignorowane przez poprzedni renderer.

@@ -76,13 +76,14 @@ core = core.replace('entity: "weather.forecast_dom"', 'entity: ""')
 core = core.replace('el.localName === "dynamic-weather-background"', '["dynamic-weather-background","dwb-cielo-lab","dwb-lab-settings"].includes(el.localName)')
 core = core.replace('el.querySelector?.("dynamic-weather-background")','el.querySelector?.("dynamic-weather-background,dwb-cielo-lab,dwb-lab-settings")')
 core = core.replace('    const darkness = scene.coverage', '    classicLight(ctx,w,h,scene);\n    const darkness = scene.coverage')
-core = core.replace('    this._precipitation(scene, c, q, seconds);','    classicHills(ctx,w,h,scene);\n    this._precipitation(scene, c, q, seconds);')
+core = core.replace('    this._precipitation(scene, c, q, seconds);','    classicHills(ctx,w,h,scene,c);\n    this._precipitation(scene, c, q, seconds);')
 # Produkcyjne dashboardy zachowują poprzedni rysunek chmur.
 start = core.index('    if (c.clouds && coverage > 0) {')
 end = core.index('    ctx.globalAlpha = c.effects_opacity', start)
 core = (core[:start] + "    if (c.clouds && coverage>0 && (route().startsWith('/weather-lab/') || location.pathname.startsWith('/experimental/'))) classicClouds(ctx,w,h,scene,c,coverage,seconds);\n    else " +
         core[start:end].lstrip() + core[end:])
 core += (base/'src/classic-clouds.inc').read_text()
+core += (base/'src/classic-landscape.inc').read_text()
 ui = ('/*\n'+(base.parent/'LICENSE').read_text()+'*/\n'+core+(base/'src/lab-ui.inc').read_text()+(base/'src/onboarding.inc').read_text()).encode()
 ui_file = base/'ha-lab-ui.js'
 if len(ui)>LIMIT:

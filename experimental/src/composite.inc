@@ -394,6 +394,57 @@ vec3 ridgeColor(float c, float hh, float haze, vec3 hz, vec3 rd, float pxh) {
   return col + uGlow * rim * 0.6;
 }
 
+// Ciągła powierzchnia w kilometrach. Kontury i światło wynikają z tej samej wysokości.
+float landHeight(vec2 p){
+  vec2 q=p*.85+vec2(4.3,3.8);
+  float a=noise3(vec3(q,3.7));
+  float b=noise3(vec3(q*2.07,12.4));
+  float c=noise3(vec3(q*4.13,27.1));
+  float mountain=1.0-step(1.5,uScenery);
+  a=mix(a,1.0-abs(2.0*a-1.0),mountain*.65);
+  return mix(.45,1.4,mountain)*(.64*a+.26*b+.10*c);
+}
+vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
+  vec2 dir=worldXZ(safeNorm2(rd.xz));
+  vec2 land=dir*3.2;
+  float mountain=1.0-step(1.5,uScenery);
+  float distant=.006+mix(.055,.35,mountain)*(terrain(land*.7+3.,mountain*.65)-.43);
+  float middle=-.018+mix(.055,.10,mountain)*(terrain(land*.9+11.,.12)-.5);
+  sky=mix(sky,mix(uRidge*.9,hz,.82),1.0-smoothstep(distant-pxh,distant+pxh,hh));
+  sky=mix(sky,mix(uRidge*.82,hz,.64),1.0-smoothstep(middle-pxh,middle+pxh,hh));
+  float eye=landHeight(vec2(0.0))+mix(.035,.06,mountain);
+  float near=0.0,far=.035;
+  bool hit=false;
+  for(int i=0;i<22;i++){
+    if(eye+hh*far<landHeight(dir*far)){hit=true;break;}
+    near=far;far*=1.35;
+  }
+  if(!hit)return sky;
+  for(int i=0;i<7;i++){
+    float mid=(near+far)*.5;
+    if(eye+hh*mid<landHeight(dir*mid))far=mid;else near=mid;
+  }
+  vec2 p=dir*far;
+  float h=landHeight(p),e=max(.025,far*pxh);
+  vec3 normal=normalize(vec3(h-landHeight(p+vec2(e,0.0)),e,h-landHeight(p+vec2(0.0,e))));
+  vec2 sun=worldXZ(uLightDir.xz);
+  float direct=max(0.0,dot(normal,normalize(vec3(sun.x,uLightDir.y,sun.y))));
+  float forest=smoothstep(.30,.58,noise3(vec3(p*.8+2.0,8.0)))*smoothstep(.65,.94,normal.y);
+  float patch=noise3(vec3(p*5.0,5.1));
+  float detail=noise3(vec3(p*38.0,21.0));
+  vec3 grass=mix(vec3(.24,.28,.13),vec3(.18,.26,.13),patch);
+  vec3 trees=mix(vec3(.055,.105,.055),vec3(.09,.15,.075),detail);
+  vec3 rock=vec3(.29,.28,.25);
+  grass=mix(grass,rock,mountain*(1.0-smoothstep(.72,.96,normal.y)));
+  float crown=noise3(vec3(p*95.0,32.0));
+  trees*=.72+.65*crown;
+  vec3 albedo=mix(grass,trees,forest)*(.87+.22*detail*exp(-far*.3));
+  albedo=mix(albedo,vec3(.68,.72,.74),uSnow*smoothstep(.68,.97,normal.y));
+  vec3 color=albedo*(uAmbBot*.58+uAmbTop*.16+uLightCol*(.17+.95*direct));
+  float mist=1.0-exp(-far*(.10+uExtinction+uFog*.45+uRain*.08));
+  return mix(color,hz,min(.97,mist));
+}
+
 // Screen-space precipitation layers
 
 float rainLayer(vec2 p, float scale, float speed, float amount, float px, float seed, float width) {
@@ -641,6 +692,9 @@ void main() {
   vec3 cityLight=skyglow(rd,cl.a);
   col+=cityLight;
   hz+=cityLight;
+  if(uPhysical>.5){
+    if(uScenery>.5&&hh<.36+pxh)col=naturalLand(col,hz,rd,hh,pxh);
+  }else{
   float cf = uFront;
   if (uScenery > 0.5 && hh < 0.16 + pxh) {
     float angle = azB + uFraming.x;
@@ -670,6 +724,8 @@ void main() {
     float rim = (1.0 - smoothstep(0.0, pxh * 2.5, cf - hh)) * (gs2 * gs2) * (uSunset * 0.9 + 0.25 * uSunVis);
     g += uGlow * rim * 0.5 + hz * (1.0 - smoothstep(0.0, pxh * 1.5, cf - hh)) * 0.12;
     col = mix(col, g, 1.0 - smoothstep(cf - pxh * 0.75, cf + pxh * 0.75, hh));
+  }
+
   }
 
   vec3 fogc = mix(hz, vec3(dot(hz, vec3(0.3, 0.55, 0.15))), 0.4) * 1.08 + uAmbTop * 0.1;

@@ -94,7 +94,7 @@ Przy programowym WebGL tryby Auto i P30 pokazują statyczną scenę. Ograniczeni
 
 ## Edytor i zakres Dynamic Weather Background
 
-Build tworzy dwa lokalne moduły HA. `experimental/ha-cielo-lab.js` zawiera kartę i silniki WebGL. `experimental/ha-lab-ui.js` rejestruje edytor, panel ustawień oraz obsługę Canvas 2D i wyglądu kart. Oba zasoby mają typ module. Kod Classic i obsługa stylów pochodzą z dist, bez rejestracji drugiej kopii produkcyjnej karty Classic. Nowe warstwy światła oraz cztery plany krajobrazu dotyczą Classic w laboratorium.
+Build tworzy dwa lokalne moduły HA. `experimental/ha-cielo-lab.js` zawiera kartę i silniki WebGL. `experimental/ha-lab-ui.js` rejestruje edytor, panel ustawień oraz obsługę Canvas 2D i wyglądu kart. Oba zasoby mają typ module. Kod Classic i obsługa stylów pochodzą z dist, bez rejestracji drugiej kopii produkcyjnej karty Classic. Warstwa krajobrazu Classic jest budowana w module ustawień, a starszy samodzielny moduł Classic zachowuje zgodność.
 
 W lewym menu otwórz Dynamic Weather Background → Ustawienia. W sekcji tła wybierz silnik i animację. Wygląd kart ma osobną sekcję z podglądem, przezroczystością, połyskiem, cieniem, obramowaniem i rozmyciem. „Tylko wygląd kart” wyłącza warstwę pogody. „Bez zmian” pozostawia wygląd kart pod kontrolą HA. Na urządzeniach dotykowych limit rozmycia wynosi 8 px.
 
@@ -135,3 +135,14 @@ Zasoby HA mogą ładować Classic równocześnie z Dynamic Weather Background. S
 Zaznaczenie „Cały dashboard — także nowe zakładki” zapisuje regułę obejmującą nowe widoki. Lista pojedynczych zakładek pozostaje zgodna z dotychczasowym profilem. Odznaczenie zakładki przy aktywnej regule całego dashboardu zamienia ją na jawny wybór obecnych zakładek. Wygląd kart i ustawienia tła nadal mają osobne sekcje.
 
 Przejścia można diagnozować po otwarciu strony z parametrem `?dwb_debug=1` i przeładowaniu. Domyślnie panele diagnostyczne, techniczny status renderera oraz dodatkowe pomiary klatek przejścia są wyłączone. Zachowano dawny adres `/weather-lab` i identyfikatory kart, aby istniejące profile i linki działały po zmianie nazwy.
+
+
+## Krajobraz: wzgórza lub góry — rozwój na feature
+
+Edytor PL/EN i ustawienia profilu mają pole **Krajobraz**: `landscape: hills` (domyślnie „Wzgórza i łąki”) albo `landscape: mountains` („Góry”). Wybór dotyczy Physical Sky i Classic obsługiwanego przez nowy panel. Jest częścią `options` profilu konta, więc synchronizuje się przez istniejący mechanizm HA i obowiązuje na wybranych dashboardach. Nie zmienia starego samodzielnego renderera Classic bez nowego panelu. Strona `experimental/index.html` ma ten sam wybór do porównania bez HA.
+
+Physical Sky przecina promień widoku z proceduralnym polem wysokości, zamiast budować bliski teren z osobnych płaskich sylwetek. Współrzędne terenu są stałe przy obrocie kamery. Normalna zbocza steruje światłem Słońca/Księżyca, a odległość steruje perspektywą powietrzną i wygaszaniem kontrastu przy ograniczonej widoczności. Zalesienie, łąki i skaliste stoki korzystają z lokalnych współrzędnych powierzchni. Dalekie pasma nadal są uproszczonymi profilami. Wariant górski ma większą rzeźbę i ostrzejsze grzbiety.
+
+Classic używa buforowanej projekcji pola wysokości w Canvas 2D. Geometria powstaje po zmianie wariantu lub rozmiaru; kolorowanie po zmianie pory/pogody. Klatki animowanych chmur korzystają z gotowego obrazu terenu. Światło Classic jest przybliżeniem związanym z porą dnia, nie pełnym modelem astronomicznym. Zastąpiono także dotychczasowe sztuczne punkty osad na powierzchni; regulowana poświata miejska nieba i chmur pozostaje.
+
+To krajobrazy proceduralne do oceny wizualnej, bez rzeczywistych map terenu, lokalnej roślinności ani symulacji pojedynczych drzew. Nie są rekonstrukcją okolicy współrzędnych HA. Wydajność nowej powierzchni na P30 wymaga pomiaru sprzętowego. Main i wydania pozostają bez zmian do akceptacji wyglądu.

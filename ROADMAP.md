@@ -13,3 +13,8 @@
 Zrealizowano wybór całego dashboardu z przyszłymi zakładkami, zachowanie zgodności profili, nazwę Dynamic Weather Background oraz diagnostykę przejść uruchamianą na żądanie. Przygotowano dystrybucję trzech lokalnych modułów przez jeden zasób HACS i dokumentację migracji.
 
 Przed publicznym wydaniem pozostają przegląd PR i decyzja o połączeniu z main, ocena wizualna na urządzeniach użytkownika, weryfikacja synchronizacji w rzeczywistym HA na dwóch urządzeniach oraz sprzętowe pomiary telefonu i P30. Model atmosfery nadal jest przybliżony. Publikacja w domyślnym katalogu HACS wymaga osobnego zgłoszenia i akceptacji utrzymujących.
+
+
+## Krajobraz po 2.1 — gałąź feature
+
+Do oceny przygotowano dwa wybierane krajobrazy: wzgórza/łąki i góry, ze wspólnym zapisem w profilu HA. Nowa powierzchnia i cieniowanie zastępują bliskie płaskie sylwetki w Physical Sky i Classic nowego panelu. Następny krok: akceptacja wyglądu w podglądzie oraz sprzętowa kontrola kosztu renderowania. Dopiero po akceptacji użytkownika połączenie z main i kolejne wydanie. Prywatne HA jest tymczasowo wyłączone; nie wdrażamy tam zmian.

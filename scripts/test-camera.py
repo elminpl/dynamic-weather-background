@@ -49,7 +49,10 @@ with sync_playwright() as pw:
       draw(500);
       if(frame.discScale!==1) throw Error('1×');
       set('scale',12);draw();draw(900);
-      if(frame.discScale!==12||view.scenery!==1||view.hMin>=0) throw Error('12× lub krajobraz');
+      if(frame.discScale!==12||view.scenery!==2||view.hMin>=0) throw Error('12× lub krajobraz');
+      card.config.landscape='mountains';card.dirty=true;draw();
+      if(view.scenery!==1)throw Error('Wybór gór');
+      card.config.landscape='hills';card.dirty=true;draw();
       for(let deg=0;deg<360;deg+=45){
         set('dir',deg);draw();draw(500);
         if(!card.travel || frame.framing[0]===deg*Math.PI/180) throw Error('Skok kierunku');

@@ -13,47 +13,6 @@ function classicLight(ctx,w,h,s){
   ctx.beginPath();ctx.arc(x,y,r*(night?.021:.033),0,Math.PI*2);ctx.fill();
   ctx.globalAlpha=1;
 }
-// Geometria jest stała dla danego rozmiaru. Zmienia się tylko oświetlenie.
-let hillCache;
-function hillPaths(w,h){
-  if(hillCache?.w===w&&hillCache.h===h)return hillCache.paths;
-  const paths=[];
-  const hash=i=>((Math.imul(i^(i>>>13),1597334677)>>>0)/4294967296);
-  function noise(x,seed){
-    const i=Math.floor(x),f=x-i,t=f*f*(3-2*f);
-    const value=n=>hash(Math.imul(n+seed,7919)^Math.imul(n+seed,n+seed));
-    return value(i)*(1-t)+value(i+1)*t-.5;
-  }
-  for(let j=0;j<4;j++){
-    const path=new Path2D(),seed=123+j*83;
-    path.moveTo(0,h);
-    const steps=Math.min(1800,Math.ceil(w));
-    for(let i=0;i<=steps;i++){
-      const x=i/steps*w/h;
-      let y=[.843,.881,.921,.975][j];
-      for(let k=0;k<6;k++)y+=noise(x*(1.9+j*.45)*2**k,seed+k*31)*(.094-.012*j)*.49**k;
-      if(j===2)y-=Math.max(0,.45+noise(x*7,seed+15))*(.011+.014*noise(x*183,seed+22));
-      path.lineTo(x*h,y*h);
-    }
-    path.lineTo(w,h);path.closePath();paths.push(path);
-  }
-  hillCache={w,h,paths};
-  return paths;
-}
-function classicHills(ctx,w,h,s){
-  const dark=s.time==='night'||s.storm;
-  const low=['dawn','dusk'].includes(s.time);
-  const colors=dark?['#394357','#2c3747','#182633','#101c23']:
-    low?['#a98e89','#776974','#475259','#303f40']:['#889ba3','#667f85','#405d59','#354d36'];
-  ctx.save();
-  hillPaths(w,h).forEach((path,j)=>{
-    const shade=ctx.createLinearGradient(0,h*(.78+j*.045),0,h);
-    shade.addColorStop(0,colors[j]);
-    shade.addColorStop(1,j===3?(dark?'#09111a':'#202f27'):colors[j+1]);
-    ctx.fillStyle=shade;ctx.globalAlpha=[.43,.64,.86,1][j];ctx.fill(path);
-  });
-  ctx.restore();
-}
 const profileKey='dwb_weather_lab_v1';
 const keyFor=h=>'dwb.lab.v1.'+h.user.id;
 let session;
@@ -188,6 +147,7 @@ class LabEditor extends HTMLElement {
     field(sky,'engine',t('Silnik','Renderer'),'physical',{...renderers,off:t('Tylko wygląd kart','Card appearance only')});
     field(sky,'quality',t('Jakość','Quality'),'auto',Object.fromEntries(['auto','p30','lite','low','medium','high','cinema'].map(k=>[k,k.toUpperCase()])));
     field(sky,'motion',t('Animacja','Animation'),true);
+    field(sky,'landscape',t('Krajobraz','Landscape'),'hills',{hills:t('Wzgórza i łąki','Hills and meadows'),mountains:t('Góry','Mountains')});
     if(!this.manager){
       field(sky,'background',t('Cała zakładka','Full view'),false);
       field(sky,'hide_controls',t('Ukryj panel testowy','Hide test controls'),false);

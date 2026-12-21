@@ -36,8 +36,10 @@ with sync_playwright() as pw:
       function set(id,value){
         const el=root.getElementById(id);el.value=value;el.dispatchEvent(new Event('change'));
       }
+      check(root.getElementById('landscape').value==='hills','domyślny krajobraz');
+      set('landscape','mountains');
       set('card_effect','glass');set('glass_blur',5);
-      check(config.other===23&&config.glass_blur===5&&config.engine==='classic','zapis');
+      check(config.landscape==='mountains'&&config.other===23&&config.glass_blur===5&&config.engine==='classic','zapis');
       ed.hass={...h,language:'en'};
       check(root.textContent.includes('Card appearance'),'EN');
       const card=new Card();card.setConfig(config);card.hass=h;view.append(card);
