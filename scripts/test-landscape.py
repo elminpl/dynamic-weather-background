@@ -9,9 +9,12 @@ with sync_playwright() as pw:
     page.set_content('<style>body{margin:0}canvas{display:block}</style><canvas width="600" height="360"></canvas>')
     page.evaluate("""async ([ui,sky])=>{
       const load=s=>import(URL.createObjectURL(new Blob([s],{type:'text/javascript'})));
-      const {classicHills,classicLandGeometry}=await load(ui+'\\nexport {classicHills,classicLandGeometry}');
+      const {classicHills,classicLandGeometry,classicLandHeight}=await load(ui+'\\nexport {classicHills,classicLandGeometry,classicLandHeight}');
       const {SkyRenderer,buildSkyTarget}=await load(sky);
       const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+      const heights=radius=>Array.from({length:32},(_,i)=>classicLandHeight(Math.sin(i*Math.PI/16)*radius,Math.cos(i*Math.PI/16)*radius,true));
+      const near=heights(1),far=heights(7),mean=a=>a.reduce((n,x)=>n+x,0)/a.length;
+      if(Math.max(...near)-Math.min(...near)>.15||mean(far)<mean(near)+.3)throw Error('Dolina i odległe pasma');
       ctx.fillStyle='#aacde4';ctx.fillRect(0,0,600,360);
       classicHills(ctx,600,360,{time:'day'});
       if(new Set(ctx.getImageData(0,280,600,80).data).size<30)throw Error('Classic');

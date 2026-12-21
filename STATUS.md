@@ -304,3 +304,14 @@ Odtworzono i obejrzano kadry porównawcze obu wariantów i silników oraz Physic
 Dodano suwak 0–360° i oznaczenie kierunku świata do experimental/index.html. Początkowy widok jest skierowany na północ. Physical Sky otrzymuje yaw w modelu sceny, więc obracają się jednocześnie teren i niebo. Obrót nie tworzy renderera ani nie zeruje czasu animacji. Classic otrzymuje landscape_azimuth i przelicza bufor terenu dla nowego kierunku; jego umowne niebo pozostaje niezależne od azymutu. Ustawienia działają także przy wyłączonej animacji.
 
 Przeszły test-landscape i test-lab-regression. Drugi odczytuje piksele rzeczywistych płócien w podglądzie: 90° zmienia teren, a 360° przywraca obraz 0° w obu silnikach. Sprawdza też yaw π/2 i ten sam obiekt renderera WebGL. Kontrola build --check, diff --check i HTTP 200 podglądu przeszła. To Chromium/SwiftShader, bez pomiarów sprzętowych. Moduł ustawień/Classic ma 116421 B, SHA-256 5238e534bf4c36a2cafe143fb36557ba8565d2c594f344e92306bbff506b48a4; shader Physical Sky pozostał identyczny. Zmiany tylko na feature; brak publikacji i zmian HA/main.
+
+
+## Łagodniejsze wzgórza i góry odsunięte od pierwszego planu
+
+Po ocenie użytkownika zmniejszono amplitudę wzgórz z 0,45 do 0,38 (około 15,6%). W obu nowych silnikach wariant górski ma teraz łagodny pierwszy plan i większe pasma stopniowo pojawiające się w umownej odległości 1,8–7 km. Wysokość dalszego terenu pozostaje ograniczona. Obniżono też uproszczony daleki profil WebGL, żeby nie dominował nad właściwą powierzchnią. Zapisany wybór krajobrazu i azymutu zachowuje zgodność.
+
+Wyjaśniono w dokumentacji zakres światła: WebGL uwzględnia nachylenie i kierunek światła oraz ogólne zachmurzenie, Classic porę dnia/pogodę. Lokalnych cieni chmur na gruncie ani samocieniowania zboczy jeszcze nie ma. Nie dodawano ich w ramach tej korekty kompozycji.
+
+Przeszły landscape (w tym 32 kierunki profilu doliny i dalszych pasm), lab-regression (0/90/360° w obu silnikach i ciągłość renderera), weather (kontrast 10486 przy 30 km i 1522 przy 0,3 km), camera, context (WebGL1/2), build --check i diff --check. Obejrzano nowe kadry gór obu silników i spłaszczonych wzgórz Physical Sky. Podgląd HTTP 200 serwuje bajt w bajt aktualny moduł. To testy Chromium/SwiftShader, nie pomiar sprzętu ani test prywatnego HA.
+
+Build: Physical Sky 122462 B, SHA-256 80679eb1bdcbf76fde55192803da2eadd3d3047160e58b036ee4fda66bb8e37b; Classic/ustawienia 116595 B, cde114e433e44e61fe81f76bf9f5a1829a043c9935e39dff7260f88af8b49db8. Main, wersja i HA/DOM pozostają bez zmian. Korekta trafia tylko na feature do dalszej oceny wyglądu.

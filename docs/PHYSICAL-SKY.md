@@ -149,3 +149,10 @@ To krajobrazy proceduralne do oceny wizualnej, bez rzeczywistych map terenu, lok
 
 
 W podglądzie bez HA suwak **Azymut** obraca widok: 0°/360° to północ, 90° wschód, 180° południe, 270° zachód. W Physical Sky zmienia wspólnie niebo i teren. W Classic obraca wyłącznie proceduralny teren, którego bufor uwzględnia teraz azymut; umowne niebo Classic nie stanowi widoku astronomicznego. Obrót nie zmienia lokalizacji, godziny ani czasu animacji. Dostępny w HA panel kamery Physical Sky zachowuje dotychczasowe sterowanie.
+
+
+### Spokojniejszy pierwszy plan
+
+Wzgórza mają zmniejszoną o około 15,6% amplitudę wysokości względem pierwszego wariantu pola wysokości. W krajobrazie górskim bliski teren jest łagodną doliną, a udział większych pasm płynnie rośnie w umownej odległości 1,8–7 km. Dalej wysokość nie rośnie bez ograniczenia: pozostaje zróżnicowana szumem, z perspektywą powietrzną. Zmiana dotyczy obu nowych rendererów i wszystkich azymutów.
+
+Physical Sky uwzględnia nachylenie zboczy, kierunek światła Słońca/Księżyca i ogólną zmianę światła przy zachmurzeniu. Nie oblicza jeszcze lokalnych, przesuwających się cieni rzucanych przez chmury na powierzchnię ani wzajemnego zacieniania zboczy. Classic nadal korzysta z umownego światła zależnego od pory dnia i pogody. Ciemniejsze skupiska roślinności są materiałem terenu, a nie cieniem chmury.

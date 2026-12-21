@@ -396,23 +396,26 @@ vec3 ridgeColor(float c, float hh, float haze, vec3 hz, vec3 rd, float pxh) {
 
 // Ciągła powierzchnia w kilometrach. Kontury i światło wynikają z tej samej wysokości.
 float landHeight(vec2 p){
-  vec2 q=p*.85+vec2(4.3,3.8);
+  float mountain=1.0-step(1.5,uScenery);
+  vec2 q=p*mix(.85,.32,mountain)+vec2(4.3,3.8);
   float a=noise3(vec3(q,3.7));
   float b=noise3(vec3(q*2.07,12.4));
   float c=noise3(vec3(q*4.13,27.1));
-  float mountain=1.0-step(1.5,uScenery);
-  a=mix(a,1.0-abs(2.0*a-1.0),mountain*.65);
-  return mix(.45,1.4,mountain)*(.64*a+.26*b+.10*c);
+  float low=.64*a+.26*b+.10*c;
+  float peaks=.70*(1.0-abs(2.0*a-1.0))+.22*(1.0-abs(2.0*b-1.0))+.08*c;
+  // Dolina przy obserwatorze; większe pasma wyrastają dopiero kilka kilometrów dalej.
+  float range=smoothstep(1.8,7.0,length(p));
+  return mix(.38,.18,mountain)*low+mountain*range*(.25+1.05*peaks);
 }
 vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   vec2 dir=worldXZ(safeNorm2(rd.xz));
   vec2 land=dir*3.2;
   float mountain=1.0-step(1.5,uScenery);
-  float distant=.006+mix(.055,.35,mountain)*(terrain(land*.7+3.,mountain*.65)-.43);
+  float distant=.006+mix(.055,.20,mountain)*(terrain(land*.7+3.,mountain*.65)-.43);
   float middle=-.018+mix(.055,.10,mountain)*(terrain(land*.9+11.,.12)-.5);
   sky=mix(sky,mix(uRidge*.9,hz,.82),1.0-smoothstep(distant-pxh,distant+pxh,hh));
   sky=mix(sky,mix(uRidge*.82,hz,.64),1.0-smoothstep(middle-pxh,middle+pxh,hh));
-  float eye=landHeight(vec2(0.0))+mix(.035,.06,mountain);
+  float eye=landHeight(vec2(0.0))+.035;
   float near=0.0,far=.035;
   bool hit=false;
   for(int i=0;i<22;i++){

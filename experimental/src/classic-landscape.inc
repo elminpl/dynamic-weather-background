@@ -8,17 +8,19 @@ function landNoise(x,z){
   return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
 }
 function classicLandHeight(x,z,mountain){
-  const qx=x*.85+4.3,qz=z*.85+3.8;
-  let a=landNoise(qx,qz);
-  if(mountain)a=a*.35+(1-Math.abs(2*a-1))*.65;
-  return (mountain?1.4:.45)*(a*.64+landNoise(qx*2.07+12.4,qz*2.07)*.26+landNoise(qx*4.13,qz*4.13+27.1)*.10);
+  const scale=mountain?.32:.85,qx=x*scale+4.3,qz=z*scale+3.8;
+  const a=landNoise(qx,qz),b=landNoise(qx*2.07+12.4,qz*2.07),c=landNoise(qx*4.13,qz*4.13+27.1);
+  const low=.64*a+.26*b+.10*c;
+  const peaks=.70*(1-Math.abs(2*a-1))+.22*(1-Math.abs(2*b-1))+.08*c;
+  const f=Math.max(0,Math.min(1,(Math.hypot(x,z)-1.8)/5.2)),range=f*f*(3-2*f);
+  return (mountain?.18:.38)*low+(mountain?range*(.25+1.05*peaks):0);
 }
 function classicLandGeometry(w,h,mountain,azimuth=0){
   const width=Math.min(960,Math.ceil(w)),fullHeight=Math.ceil(h*width/w),top=Math.floor(fullHeight*.42),height=fullHeight-top;
   const key=[width,fullHeight,mountain,azimuth].join();
   if(classicLandCache?.key===key)return classicLandCache;
   const data=new Float32Array(width*height*7);
-  const hfov=Math.max(1.15,Math.min(2.25,1.12*w/h)),eye=classicLandHeight(0,0,mountain)+(mountain?.06:.035);
+  const hfov=Math.max(1.15,Math.min(2.25,1.12*w/h)),eye=classicLandHeight(0,0,mountain)+.035;
   for(let x=0;x<width;x++){
     const angle=azimuth+((x+.5)/width-.5)*hfov,dx=Math.sin(angle),dz=Math.cos(angle);
     let open=fullHeight;

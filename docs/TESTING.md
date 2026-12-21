@@ -153,3 +153,6 @@ Ocena wyglądu jest osobnym krokiem: w `experimental/index.html` porównaj wzgó
 
 
 Test `test-lab-regression.py` steruje też suwakiem azymutu na stronie podglądu: porównuje piksele terenu przy 0°, 90° i 360° w obu silnikach. Sprawdza powrót do tego samego obrazu przy pełnym obrocie i zachowanie obiektu renderera WebGL. Działa na statycznych klatkach SwiftShadera, bez odtwarzania sprzętowych FPS.
+
+
+Test landscape sprawdza dodatkowo profil górski w 32 kierunkach: małe różnice wysokości blisko obserwatora i większą średnią wysokość pasm w oddali. To test kompozycji proceduralnego terenu, nie walidacja rzeczywistej topografii. Oceniając światło, rozróżnij ciemne skupiska lasu od cieni — lokalne cienie chmur na gruncie nie są jeszcze wdrożone.

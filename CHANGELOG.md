@@ -96,6 +96,8 @@ Earlier versions, including the internal 1.7.1, were development builds.
 
 ## Niewydane
 
+- Delikatnie spłaszczono wzgórza w obu silnikach. W krajobrazie górskim obniżono pierwszy plan i odsunięto większe pasma w dal, z płynnym przejściem od doliny i zachowaniem zamglenia.
+
 - Podgląd bez HA ma suwak azymutu 0–360° z kierunkami świata: obrót nieba i terenu Physical Sky oraz terenu Classic, bez restartu renderera WebGL.
 
 - Dodano wybór krajobrazu „Wzgórza i łąki” / „Góry” w edytorze PL/EN, profilu HA i podglądzie bez HA; domyślnie wzgórza. Wybór synchronizuje się razem z pozostałymi ustawieniami.
