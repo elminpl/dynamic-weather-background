@@ -786,6 +786,33 @@ function classicClouds(ctx,w,h,scene,c,coverage,seconds){
   });
   ctx.restore();
 }
+// Wspólny model sezonu i pomiarów pokrywy dla obu rendererów, bez zgadywania opadu.
+function landSnow(h={},config={},a={}){
+  const number=v=>typeof v==='number'||typeof v==='string'&&v.trim()?Number(v):NaN;
+  const read=(v,u)=>{
+    const unit=String(u).trim().toLowerCase(),n=number(v),factor={mm:.1,cm:1,m:100,in:2.54,ft:30.48}[unit];
+    if(!Number.isFinite(n)||n<0)return;
+    if(unit==='%'&&n<=100)return {groundSnow:n/100,snowPercent:n};
+    if(Number.isFinite(factor)&&Number.isFinite(n*factor))return {groundSnow:1-Math.exp(-n*factor/2.5),snowCm:n*factor};
+  };
+  const sensor=h.states?.[config.snow_depth_entity];
+  return read(sensor?.state,sensor?.attributes?.unit_of_measurement)
+    ??read(a.snow_depth,a.snow_depth_unit??a.snow_depth_unit_of_measurement)
+    ??read(a.snow_coverage,a.snow_coverage_unit??'%')
+    ??read(a.snow_cover,a.snow_cover_unit)??{};
+}
+function landState(t=Date.now(),lat=45,snow=0){
+  const date=new Date(t),year=date.getUTCFullYear();
+  let phase=(t-Date.UTC(year,0,1))/(Date.UTC(year+1,0,1)-Date.UTC(year,0,1));
+  if(!Number.isFinite(phase))phase=.48;
+  if(!Number.isFinite(lat))lat=45;
+  phase=(phase+(lat<0?.5:0))%1;
+  const temperate=Math.max(0,Math.min(1,(Math.abs(lat)-12)/25));
+  const green=.5+.5*Math.cos(2*Math.PI*(phase-.48));
+  const distance=((phase-.80+1.5)%1)-.5;
+  return [.82*(1-temperate)+green*temperate,Math.exp(-((distance/.105)**2))*temperate,
+    Number.isFinite(snow)?Math.max(0,Math.min(1,snow)):0];
+}
 // Krajobraz Canvas 2D: stała geometria w kilometrach, buforowana oddzielnie od światła.
 let classicLandCache;
 function landNoise(x,z){
@@ -821,10 +848,9 @@ function classicLandGeometry(w,h,mountain,azimuth=0){
       const length=Math.hypot(nx,1,nz),forest=Math.max(0,Math.min(1,(landNoise(px*.8+2,pz*.8+8)-.4)/.25));
       const detail=landNoise(px*38+21,pz*38),patch=landNoise(px*5,pz*5+5.1);
       const crown=.72+.65*landNoise(px*95+32,pz*95);
-      const grass=[87-17*patch,105-5*patch,53],trees=[27*crown,48*crown,31*crown];
       for(let row=y;row<open;row++){
         const i=((row-top)*width+x)*7;
-        for(let k=0;k<3;k++)data[i+k]=(grass[k]*(1-forest)+trees[k]*forest)*(.94+.1*detail);
+        data[i]=patch;data[i+1]=forest;data[i+2]=crown*(.94+.1*detail);
         data[i+3]=nx/length;data[i+4]=1/length;data[i+5]=nz/length;data[i+6]=d;
       }
       open=y;
@@ -838,22 +864,31 @@ function classicHills(ctx,w,h,scene,config={}){
   const azimuth=((degrees%360)+360)%360*Math.PI/180;
   const land=classicLandGeometry(w,h,config.landscape==='mountains',azimuth);
   const dark=scene.time==='night'||scene.storm,low=['dawn','dusk'].includes(scene.time);
-  const coverage=Math.round((scene.coverage||0)/10),key=[scene.time,scene.storm,scene.fog,scene.rain,scene.snow,coverage].join();
+  const state=config.land_state||landState();
+  const coverage=Math.round((scene.coverage||0)/10),key=[scene.time,scene.storm,scene.fog,scene.rain,coverage,...state.map(n=>Math.round(n*1024))].join();
   if(land.paintKey!==key){
     const canvas=land.canvas||document.createElement('canvas');canvas.width=land.width;canvas.height=land.height;
     const image=canvas.getContext('2d').createImageData(land.width,land.height),out=image.data;
     const sample=ctx.getImageData(Math.floor(ctx.canvas.width*.5),Math.floor(ctx.canvas.height*.8),1,1).data;
     const horizon=dark?[35,43,59]:[sample[0],sample[1],sample[2]];
     const sunX=scene.time==='dawn'?-.94:.65,sunY=low?.2:.8,sunZ=.35,length=Math.hypot(sunX,sunY,sunZ);
+    const mix=(a,b,f)=>a.map((v,k)=>v*(1-f)+b[k]*f);
+    const grass=mix(mix([112,102,79],[75,99,53],state[0]),[116,96,59],state[1]*.32);
+    const leaves=mix(mix([65,57,41],[49,76,37],state[0]),[128,80,37],state[1]);
+    const trees=mix([26,47,30],leaves,.45);
     for(let p=0;p<land.width*land.height;p++){
       const i=p*7,d=land.data[i+6];if(!d)continue;
       const direct=Math.max(0,(land.data[i+3]*sunX+land.data[i+4]*sunY+land.data[i+5]*sunZ)/length);
       const shade=dark?.16+.1*direct:low?.45+.55*direct:.62+.55*direct;
       const haze=Math.min(.97,1-Math.exp(-d*(.13+(scene.fog?1.8:0)+(scene.rain?.18:0))));
+      const patch=land.data[i],forest=land.data[i+1];
+      const f=Math.max(0,Math.min(1,(state[2]-patch*.85)/.15));
+      const hold=Math.max(0,Math.min(1,(land.data[i+4]-.45)/.49));
+      const snow=f*f*(3-2*f)*hold*hold*(3-2*hold)*(1-.45*forest);
       for(let k=0;k<3;k++){
-        let c=land.data[i+k]*shade;
+        const albedo=grass[k]*(.88+.24*patch)*(1-forest)+trees[k]*land.data[i+2]*forest;
+        let c=(albedo*(1-snow)+[216,226,234][k]*snow)*shade;
         if(low)c*=[1.11,.96,.85][k];
-        if(scene.snow)c=c*.3+(dark?49:205)*.7;
         out[p*4+k]=c*(1-haze)+horizon[k]*haze;
       }
       out[p*4+3]=255;
@@ -1012,6 +1047,9 @@ class LabEditor extends HTMLElement {
     field(sky,'quality',t('Jakość','Quality'),'auto',Object.fromEntries(['auto','p30','lite','low','medium','high','cinema'].map(k=>[k,k.toUpperCase()])));
     field(sky,'motion',t('Animacja','Animation'),true);
     field(sky,'landscape',t('Krajobraz','Landscape'),'hills',{hills:t('Wzgórza i łąki','Hills and meadows'),mountains:t('Góry','Mountains')});
+    const snowSensors=Object.keys(this.h.states).filter(k=>k.startsWith('sensor.')&&['mm','cm','m','in','ft','%'].includes(this.h.states[k].attributes?.unit_of_measurement));
+    if(c.snow_depth_entity&&!snowSensors.includes(c.snow_depth_entity))snowSensors.unshift(c.snow_depth_entity);
+    field(sky,'snow_depth_entity',t('Pokrywa śnieżna · czujnik (opcjonalnie)','Ground snow sensor (optional)'),'',{'':t('Automatycznie z pogody','Automatic from weather'),...Object.fromEntries(snowSensors.map(k=>[k,k]))});
     if(!this.manager){
       field(sky,'background',t('Cała zakładka','Full view'),false);
       field(sky,'hide_controls',t('Ukryj panel testowy','Hide test controls'),false);
@@ -1340,7 +1378,8 @@ function classic(card,rect,now){
   if(!card.dirty&&key===card.flatKey&&now-card.flatAt<(moving?50:60000))return;
   card.flatKey=key;card.flatAt=now;
   const h=card._hass,cond=card.$('cond').value,period=card.$('period').value;
-  const c={...DEFAULTS,lightning:true,...card.options,animation:moving?'auto':'off',
+  const snow=cond==='live'?landSnow(h,card.options,h.states[card.options.entity]?.attributes):{};
+  const c={...DEFAULTS,lightning:true,...card.options,land_state:landState(Date.now(),h.config?.latitude,snow.groundSnow),animation:moving?'auto':'off',
     preview_weather:cond==='live'?'off':cond==='sunshower'?'rainy':cond,
     preview_cloud_coverage:({sunny:0,'clear-night':0,sunshower:35,partlycloudy:45,cirrostratus:28})[cond]??90,
     preview_time:['day','dusk','dawn','night'].includes(period)?period:'auto'};

@@ -18,3 +18,6 @@ Przed publicznym wydaniem pozostają przegląd PR i decyzja o połączeniu z mai
 ## Krajobraz po 2.1 — gałąź feature
 
 Do oceny przygotowano dwa wybierane krajobrazy: wzgórza/łąki i góry, ze wspólnym zapisem w profilu HA. Nowa powierzchnia i cieniowanie zastępują bliskie płaskie sylwetki w Physical Sky i Classic nowego panelu. Następny krok: akceptacja wyglądu w podglądzie oraz sprzętowa kontrola kosztu renderowania. Dopiero po akceptacji użytkownika połączenie z main i kolejne wydanie. Prywatne HA jest tymczasowo wyłączone; nie wdrażamy tam zmian.
+
+
+Na feature dodano wspólną paletę sezonową i odrębny pomiar śniegu na gruncie (atrybuty weather lub czujnik), z kontrolą jednostek i braku danych. Podgląd bez HA pozwala zmieniać datę i symulowaną grubość pokrywy. Kolejne kroki nadal wymagają oceny wyglądu użytkownika i pomiarów sprzętowych. Lokalnych cieni chmur na terenie oraz modelu akumulacji/topnienia śniegu nie wdrożono.

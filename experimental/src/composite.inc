@@ -435,14 +435,20 @@ vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   float forest=smoothstep(.30,.58,noise3(vec3(p*.8+2.0,8.0)))*smoothstep(.65,.94,normal.y);
   float patch=noise3(vec3(p*5.0,5.1));
   float detail=noise3(vec3(p*38.0,21.0));
-  vec3 grass=mix(vec3(.24,.28,.13),vec3(.18,.26,.13),patch);
-  vec3 trees=mix(vec3(.055,.105,.055),vec3(.09,.15,.075),detail);
+  vec3 grass=mix(vec3(.20,.17,.10),vec3(.11,.17,.060),uLand.x);
+  grass=mix(grass,vec3(.21,.14,.065),uLand.y*.32)*(.88+.24*patch);
+  vec3 leaves=mix(vec3(.065,.055,.035),vec3(.055,.105,.04),uLand.x);
+  leaves=mix(leaves,vec3(.19,.080,.025),uLand.y);
+  vec3 trees=mix(vec3(.032,.068,.035),leaves,.45);
   vec3 rock=vec3(.29,.28,.25);
   grass=mix(grass,rock,mountain*(1.0-smoothstep(.72,.96,normal.y)));
   float crown=noise3(vec3(p*95.0,32.0));
   trees*=.72+.65*crown;
   vec3 albedo=mix(grass,trees,forest)*(.87+.22*detail*exp(-far*.3));
-  albedo=mix(albedo,vec3(.68,.72,.74),uSnow*smoothstep(.68,.97,normal.y));
+  float snowMask=smoothstep(patch*.85,patch*.85+.15,uLand.z)
+    *smoothstep(.45,.94,normal.y)*(1.0-.45*forest);
+  vec3 snowColor=mix(vec3(.64,.70,.74),vec3(.85,.89,.92),detail);
+  albedo=mix(albedo,snowColor,snowMask);
   vec3 color=albedo*(uAmbBot*.58+uAmbTop*.16+uLightCol*(.17+.95*direct));
   float mist=1.0-exp(-far*(.10+uExtinction+uFog*.45+uRain*.08));
   return mix(color,hz,min(.97,mist));

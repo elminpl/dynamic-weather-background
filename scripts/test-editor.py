@@ -19,7 +19,7 @@ with sync_playwright() as pw:
       view.lovelace={config:{views:[{path:'classic',title:'Classic'},{path:'other'}]}};
       let stored=null;
       const h=ha.hass={user:{id:'a'},language:'pl',config:{latitude:50,longitude:0,time_zone:'UTC'},
-        states:{'weather.test':{state:'sunny',attributes:{}}},panels:{lab:{url_path:'weather-lab',component_name:'lovelace'}},
+        states:{'weather.test':{state:'sunny',attributes:{}},'sensor.snow':{state:'5',attributes:{unit_of_measurement:'cm'}}},panels:{lab:{url_path:'weather-lab',component_name:'lovelace'}},
         callWS:async msg=>{
           if(msg.type==='lovelace/config')return view.lovelace.config;
           if(msg.type==='frontend/set_user_data')stored=msg.value;
@@ -37,9 +37,9 @@ with sync_playwright() as pw:
         const el=root.getElementById(id);el.value=value;el.dispatchEvent(new Event('change'));
       }
       check(root.getElementById('landscape').value==='hills','domyślny krajobraz');
-      set('landscape','mountains');
+      set('landscape','mountains');set('snow_depth_entity','sensor.snow');
       set('card_effect','glass');set('glass_blur',5);
-      check(config.landscape==='mountains'&&config.other===23&&config.glass_blur===5&&config.engine==='classic','zapis');
+      check(config.snow_depth_entity==='sensor.snow'&&config.landscape==='mountains'&&config.other===23&&config.glass_blur===5&&config.engine==='classic','zapis');
       ed.hass={...h,language:'en'};
       check(root.textContent.includes('Card appearance'),'EN');
       const card=new Card();card.setConfig(config);card.hass=h;view.append(card);
@@ -49,6 +49,11 @@ with sync_playwright() as pw:
       check(!card.$('benchStart')&&!card.measure&&card.$('status').hidden,'bez diagnostyki w zwykłym trybie');
       const ctx=card.flat.ctx, pixels=ctx.getImageData(0,0,390,800).data;
       check(new Set(pixels).size>80,'obraz');
+      const groundMean=()=>{const p=ctx.getImageData(0,ctx.canvas.height-32,ctx.canvas.width,32).data;return p.reduce((n,x,i)=>n+(i%4===3?0:x),0)/p.length};
+      const snowyGround=groundMean();
+      card.hass={...h,states:{...h.states,'sensor.snow':{state:'0',attributes:{unit_of_measurement:'cm'}}}};tick(150);
+      check(snowyGround>groundMean()+2,'Classic: pomiar śniegu i aktualizacja do zera');
+      card.hass=h;tick(175);
       card.setConfig({...config,card_effect:'frosted'});tick(200);
       check(plate.style.backdropFilter.includes('7.5px'),'frosted');
       card.setConfig({...config,engine:'cielo',card_effect:'none'});tick(300);

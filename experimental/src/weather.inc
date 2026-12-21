@@ -242,7 +242,7 @@ function buildSkyTarget(o) {
   ambBot = v3scale(ambBot, 1 - 0.45 * c.dark);
 
   var ridge = v3scale(v3mix(RIDGE_NIGHT, RIDGE_DAY, dayF), 1 - 0.35 * c.dark);
-  var snowGround = Math.max(c.snow, o.tempC !== undefined && o.tempC < -1 && cover > 0.6 ? 0.4 : 0);
+  var snowGround = o.physical ? (o.groundSnow??0) : Math.max(c.snow, o.tempC !== undefined && o.tempC < -1 && cover > 0.6 ? 0.4 : 0);
   if (snowGround) ridge = v3mix(ridge, v3mix(SNOW_NIGHT, SNOW_DAY, dayF), 0.65 * snowGround);
 
   // Phase angle in radians for lunar disc shading; mirrored in the southern hemisphere.
@@ -280,6 +280,7 @@ function buildSkyTarget(o) {
     ambTop: ambTop,
     ambBot: ambBot,
     ridge: ridge,
+    land:landState(o.t,o.lat,o.groundSnow),
     sunset: P.sunsetK * (1 - 0.7 * overcast),
     sunVis: smooth(-2, 0.5, altDeg),
     moonVis: smooth(-1, 3, moonApparentDeg),
@@ -321,7 +322,7 @@ function buildSkyTarget(o) {
 }
 
 // Target keys interpolated per frame by the card renderer.
-var SKY_VEC3 = ["east", "north", "up", "framing", "sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
+var SKY_VEC3 = ["east", "north", "up", "land", "framing", "sunDir", "moonDir", "lightDir", "lightCol", "sunCol", "zenith", "horizon", "glow", "ambTop", "ambBot", "ridge"];
 var SKY_FLOAT = ["sunset", "sunVis", "moonVis", "moonRadius", "moonPole", "moonLon", "moonLat", "discScale", "moonFrac", "moonDaylight", "physical", "pressureRatio", "aerosol", "observerKm", "night", "cover", "dark", "rain", "snow", "hail", "fog", "ice", "city", "extinction", "haze", "exposure"];
 
 

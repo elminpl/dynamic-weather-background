@@ -654,6 +654,6 @@ class SkyRenderer {
   }
 }
 
-export { SkyRenderer, buildSkyTarget, QUALITY };
+export { SkyRenderer, buildSkyTarget, QUALITY, landState, skyClock };
 
 

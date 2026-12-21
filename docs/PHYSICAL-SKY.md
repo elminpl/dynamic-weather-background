@@ -156,3 +156,24 @@ W podglądzie bez HA suwak **Azymut** obraca widok: 0°/360° to północ, 90° 
 Wzgórza mają zmniejszoną o około 15,6% amplitudę wysokości względem pierwszego wariantu pola wysokości. W krajobrazie górskim bliski teren jest łagodną doliną, a udział większych pasm płynnie rośnie w umownej odległości 1,8–7 km. Dalej wysokość nie rośnie bez ograniczenia: pozostaje zróżnicowana szumem, z perspektywą powietrzną. Zmiana dotyczy obu nowych rendererów i wszystkich azymutów.
 
 Physical Sky uwzględnia nachylenie zboczy, kierunek światła Słońca/Księżyca i ogólną zmianę światła przy zachmurzeniu. Nie oblicza jeszcze lokalnych, przesuwających się cieni rzucanych przez chmury na powierzchnię ani wzajemnego zacieniania zboczy. Classic nadal korzysta z umownego światła zależnego od pory dnia i pogody. Ciemniejsze skupiska roślinności są materiałem terenu, a nie cieniem chmury.
+
+
+## Sezon i zmierzona pokrywa śnieżna
+
+Oba nowe renderery mają wspólny model `landscape-state.inc`. Kolory łąk i liści zmieniają się płynnie w ciągu roku według daty sceny i szerokości geograficznej HA. Na półkuli południowej sezon jest przesunięty o pół roku; w tropikach kontrast sezonowy jest wygaszony. Zielenie są bardziej stonowane, jesień wnosi ochry i brązy, zima przygaszoną roślinność. Domieszka roślinności zimozielonej zachowuje zieleń lasu. To przybliżony cykl wegetacji strefy umiarkowanej, nie pomiar lokalnego biomu, suszy, fenologii ani linii śniegu w górach.
+
+Pokrywa gruntu jest osobna od bieżącego opadu. Stan `snowy`, ujemna temperatura i zimowy miesiąc nie stanowią pomiaru leżącego śniegu. W trybie pogody na żywo obsługujemy:
+
+- `snow_depth` z `snow_depth_unit` lub `snow_depth_unit_of_measurement`: mm, cm, m, in, ft. Wartość jest przeliczana do cm.
+- `snow_coverage` jako 0–100%, opcjonalnie z `snow_coverage_unit: "%"`.
+- `snow_cover` jako 0–100 przy jawnej jednostce `snow_cover_unit: "%"`.
+- Opcjonalny czujnik wskazany w edytorze PL/EN jako „Pokrywa śnieżna · czujnik” (`snow_depth_entity`). Jednostka `unit_of_measurement` musi być jedną z jednostek długości powyżej albo `%`.
+
+Poprawny czujnik ma pierwszeństwo, również gdy wskazuje zero. Przy braku poprawnego pomiaru czujnika używane są wspierane atrybuty encji pogody. Nieznana jednostka, wartość ujemna, brak danych i `unavailable` nie są pomiarem. Sumy opadów, prawdopodobieństwo, ilość świeżego opadu i ekwiwalent wodny nie są zamieniane na grubość pokrywy. Atrybuty śniegu nie należą do wspólnego standardu wszystkich integracji weather — dostawca może ich nie udostępniać.
+
+Grubość jest mapowana na wizualną intensywność pokrycia przez `1 − exp(−cm / 2,5)`. Procent pokrycia jest wejściem intensywności bez tej konwersji. Grunt bieleje plamami, bardziej na łagodnych zboczach; las pozostaje częściowo widoczny. To wizualizacja pomiaru, nie symulacja akumulacji, topnienia, lawin, wysokości śniegu w geometrii ani kalibrowany procent pikseli kadru. Bez pomiaru pozostają kolory sezonowe i grunt bez dodanej pokrywy, a status debug Physical Sky informuje o braku danych. Nie przechowujemy wymyślonej pokrywy po zniknięciu pomiaru.
+
+Wybór czujnika synchronizuje się w istniejącym profilu konta. Classic korzysta z bieżącej daty HA; Physical Sky również z daty podglądu sceny. Samodzielny podgląd bez HA ma datę oraz pole „Śnieg na gruncie (cm, symulacja)”, niezależne od listy pogody. Dzięki temu można obejrzeć bezchmurny dzień ze śniegiem albo śnieżycę bez zmierzonej pokrywy. Zmiany dotyczą nowego panelu Classic/WebGL, bez zmiany starszego samodzielnego renderera Classic.
+
+
+Data i godzina samodzielnego podglądu dotyczą demonstracyjnej Warszawy; przeliczenie strefy Europe/Warsaw uwzględnia czas letni/zimowy. Docelowy adapter korzysta nadal z lokalizacji i strefy HA. Paleta jest sezonowym przybliżeniem, a nie odtworzeniem lokalnego krajobrazu ze zdjęcia lub mapy.

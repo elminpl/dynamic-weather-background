@@ -60,6 +60,7 @@ uniform vec3 uGlow;
 uniform vec3 uAmbTop;
 uniform vec3 uAmbBot;
 uniform vec3 uRidge;
+uniform vec3 uLand;
 uniform float uSunset;
 uniform float uSunVis;
 uniform float uMoonVis;

@@ -61,7 +61,7 @@ with sync_playwright() as pw:
         draw.call(this,s,v);
         const data=new Uint8Array(this.canvas.width*40*4);
         this.gl.readPixels(0,0,this.canvas.width,40,this.gl.RGBA,this.gl.UNSIGNED_BYTE,data);
-        previewFrames.push({yaw:s.framing[0],hash:data.reduce((n,x)=>Math.imul(n^x,16777619),2166136261),renderer:this});
+        previewFrames.push({land:s.land,yaw:s.framing[0],hash:data.reduce((n,x)=>Math.imul(n^x,16777619),2166136261),renderer:this});
       };
     }""")
     def azimuth(deg):
@@ -76,6 +76,19 @@ with sync_playwright() as pw:
     assert frames[0]!=frames[1] and frames[0]==frames[2],frames
     assert page.evaluate('previewFrames.every(f=>f.renderer===previewFrames[0].renderer)')
     assert page.evaluate('Math.abs(previewFrames[1].yaw-Math.PI/2)<1e-8')
+    def preview_input(selector,value):
+        count=page.evaluate('previewFrames.length')
+        page.locator(selector).fill(str(value))
+        page.wait_for_function('n=>previewFrames.length>n',arg=count)
+    summer_green=page.evaluate('previewFrames.at(-1).land[0]')
+    preview_input('#date','2026-01-21')
+    winter_hash=page.evaluate('previewFrames.at(-1).hash')
+    assert page.evaluate('previewFrames.at(-1).land[0]')<summer_green-.7
+    preview_input('#snowDepth',10)
+    assert page.evaluate('previewFrames.at(-1).land[2]')>.95
+    assert page.evaluate('previewFrames.at(-1).hash')!=winter_hash
+    preview_input('#snowDepth',0)
+    assert page.evaluate('previewFrames.at(-1).hash')==winter_hash
     page.locator('#engine').select_option('classic')
     page.wait_for_function("document.querySelector('#status').textContent.includes('Canvas 2D')",timeout=5000)
     def terrain():

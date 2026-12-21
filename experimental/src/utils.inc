@@ -111,5 +111,5 @@ function labObservations(h,config,a){
   const temp=num(a.temperature), dew=num(a.dew_point), humidity=num(a.humidity);
   const spread=temp!==undefined && dew!==undefined && ['°F','°C'].includes(a.temperature_unit)
     ? Math.max(0,temp-dew)*(a.temperature_unit==='°F'?5/9:1) : undefined;
-  return {visibilityKm,precip,spread,humidity:humidity>=0&&humidity<=100?humidity:undefined};
+  return {...landSnow(h,config,a),visibilityKm,precip,spread,humidity:humidity>=0&&humidity<=100?humidity:undefined};
 }

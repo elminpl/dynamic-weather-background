@@ -148,6 +148,9 @@ class LabEditor extends HTMLElement {
     field(sky,'quality',t('Jakość','Quality'),'auto',Object.fromEntries(['auto','p30','lite','low','medium','high','cinema'].map(k=>[k,k.toUpperCase()])));
     field(sky,'motion',t('Animacja','Animation'),true);
     field(sky,'landscape',t('Krajobraz','Landscape'),'hills',{hills:t('Wzgórza i łąki','Hills and meadows'),mountains:t('Góry','Mountains')});
+    const snowSensors=Object.keys(this.h.states).filter(k=>k.startsWith('sensor.')&&['mm','cm','m','in','ft','%'].includes(this.h.states[k].attributes?.unit_of_measurement));
+    if(c.snow_depth_entity&&!snowSensors.includes(c.snow_depth_entity))snowSensors.unshift(c.snow_depth_entity);
+    field(sky,'snow_depth_entity',t('Pokrywa śnieżna · czujnik (opcjonalnie)','Ground snow sensor (optional)'),'',{'':t('Automatycznie z pogody','Automatic from weather'),...Object.fromEntries(snowSensors.map(k=>[k,k]))});
     if(!this.manager){
       field(sky,'background',t('Cała zakładka','Full view'),false);
       field(sky,'hide_controls',t('Ukryj panel testowy','Hide test controls'),false);
@@ -476,7 +479,8 @@ function classic(card,rect,now){
   if(!card.dirty&&key===card.flatKey&&now-card.flatAt<(moving?50:60000))return;
   card.flatKey=key;card.flatAt=now;
   const h=card._hass,cond=card.$('cond').value,period=card.$('period').value;
-  const c={...DEFAULTS,lightning:true,...card.options,animation:moving?'auto':'off',
+  const snow=cond==='live'?landSnow(h,card.options,h.states[card.options.entity]?.attributes):{};
+  const c={...DEFAULTS,lightning:true,...card.options,land_state:landState(Date.now(),h.config?.latitude,snow.groundSnow),animation:moving?'auto':'off',
     preview_weather:cond==='live'?'off':cond==='sunshower'?'rainy':cond,
     preview_cloud_coverage:({sunny:0,'clear-night':0,sunshower:35,partlycloudy:45,cirrostratus:28})[cond]??90,
     preview_time:['day','dusk','dawn','night'].includes(period)?period:'auto'};

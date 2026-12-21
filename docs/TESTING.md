@@ -156,3 +156,10 @@ Test `test-lab-regression.py` steruje też suwakiem azymutu na stronie podglądu
 
 
 Test landscape sprawdza dodatkowo profil górski w 32 kierunkach: małe różnice wysokości blisko obserwatora i większą średnią wysokość pasm w oddali. To test kompozycji proceduralnego terenu, nie walidacja rzeczywistej topografii. Oceniając światło, rozróżnij ciemne skupiska lasu od cieni — lokalne cienie chmur na gruncie nie są jeszcze wdrożone.
+
+
+### Sezon i pomiar śniegu na podłożu
+
+`python3 scripts/test-land-state.py` sprawdza konwersję mm/cm/m/in/ft, procenty, nieznane jednostki, braki, wartości ujemne, poprawne zero, priorytet czujnika i fallback weather. Testuje odwrócenie sezonów na półkulach, brak sztucznej zimy na równiku i brak automatycznej pokrywy od śnieżycy/mrozu. Odczytuje obrazy lata, zimy, jesieni i śniegu z rzeczywistych shaderów WebGL1/2 oraz Canvas 2D. Sprawdza różnice zieleni, rozjaśnienie przez pokrywę i brak malowania bufora Classic co klatkę tylko wskutek upływu 100 ms.
+
+Test editor wybiera czujnik i w rzeczywistym Classic sprawdza zmianę obrazu po pomiarze zero. Test camera sprawdza aktualizację `weather.snow_depth` 10 → 0 w adapterze HA. Test sync przenosi wybór czujnika między dwoma magazynami przeglądarek. To odtworzenie API HA i programowy WebGL, bez prywatnych danych HA i bez walidacji meteorologicznej.

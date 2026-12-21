@@ -96,6 +96,10 @@ Earlier versions, including the internal 1.7.1, were development builds.
 
 ## Niewydane
 
+- Dodano naturalniejsze, sezonowe kolory łąk i lasów w obu nowych silnikach, z datą sceny, uwzględnieniem półkuli i mniejszą sezonowością w tropikach.
+- Pokrywa śnieżna jest osobna od opadu. Obsługiwane atrybuty weather i opcjonalny czujnik pokrywy dostarczają grubość lub procent; poprawne zero usuwa śnieg. Sam mróz lub stan snowy nie bieli już powierzchni. Brak pomiaru oznacza sezonowy grunt bez dodatkowej pokrywy.
+- Dodano wybór czujnika w edytorze PL/EN i profilu HA oraz datę i symulowaną grubość śniegu w podglądzie bez HA. Zachowano buforowanie krajobrazu Classic.
+
 - Delikatnie spłaszczono wzgórza w obu silnikach. W krajobrazie górskim obniżono pierwszy plan i odsunięto większe pasma w dal, z płynnym przejściem od doliny i zachowaniem zamglenia.
 
 - Podgląd bez HA ma suwak azymutu 0–360° z kierunkami świata: obrót nieba i terenu Physical Sky oraz terenu Classic, bez restartu renderera WebGL.

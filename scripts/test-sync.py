@@ -12,7 +12,7 @@ with sync_playwright() as pw:
         page.evaluate("""async src=>{
           window.db=null;
           const h=document.querySelector('home-assistant').hass={
-            user:{id:'test'},language:'pl',states:{'weather.test':{}},
+            user:{id:'test'},language:'pl',states:{'weather.test':{},'sensor.snow':{state:'10',attributes:{unit_of_measurement:'cm'}}},
             panels:{lab:{component_name:'lovelace',url_path:'weather-lab'}},
             connection:{subscribeMessage:async(cb,m)=>{
               if(m.type!=='frontend/subscribe_user_data'||m.key!=='dwb_weather_lab_v1')throw Error('subscribe');
@@ -38,14 +38,16 @@ with sync_playwright() as pw:
     a.evaluate("root.querySelector('details').open=true")
     a.wait_for_function("root.querySelectorAll('details input').length===3")
     a.evaluate("""async()=>{root.querySelectorAll('details input')[1].click();
-      change('engine','classic');change('landscape','mountains');change('card_effect','glass');await save()}""")
+      change('engine','classic');change('landscape','mountains');change('snow_depth_entity','sensor.snow');change('card_effect','glass');await save()}""")
     profile=a.evaluate('db')
     assert profile['options']['landscape']=='mountains'
+    assert profile['options']['snow_depth_entity']=='sensor.snow'
     assert profile['paths']==['/weather-lab/cielo']
     b.evaluate('v=>notify(v)',profile)
     assert b.evaluate("root.getElementById('engine').value")== 'classic'
     assert b.evaluate("root.getElementById('card_effect').value")=='glass'
     assert b.evaluate("root.getElementById('landscape').value")=='mountains'
+    assert b.evaluate("root.getElementById('snow_depth_entity').value")=='sensor.snow'
     b.evaluate("change('quality','p30')")
     a.evaluate("async()=>{change('engine','physical');await save()}")
     b.evaluate('v=>notify(v)',a.evaluate('db'))

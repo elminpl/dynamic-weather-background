@@ -315,3 +315,18 @@ Wyjaśniono w dokumentacji zakres światła: WebGL uwzględnia nachylenie i kier
 Przeszły landscape (w tym 32 kierunki profilu doliny i dalszych pasm), lab-regression (0/90/360° w obu silnikach i ciągłość renderera), weather (kontrast 10486 przy 30 km i 1522 przy 0,3 km), camera, context (WebGL1/2), build --check i diff --check. Obejrzano nowe kadry gór obu silników i spłaszczonych wzgórz Physical Sky. Podgląd HTTP 200 serwuje bajt w bajt aktualny moduł. To testy Chromium/SwiftShader, nie pomiar sprzętu ani test prywatnego HA.
 
 Build: Physical Sky 122462 B, SHA-256 80679eb1bdcbf76fde55192803da2eadd3d3047160e58b036ee4fda66bb8e37b; Classic/ustawienia 116595 B, cde114e433e44e61fe81f76bf9f5a1829a043c9935e39dff7260f88af8b49db8. Main, wersja i HA/DOM pozostają bez zmian. Korekta trafia tylko na feature do dalszej oceny wyglądu.
+
+
+## Sezonowa paleta i pomiary śniegu na podłożu
+
+Dodano wspólny fragment landscape-state.inc do deterministycznego buildu obu nowych rendererów. Sezonowe, stonowane kolory roślinności wynikają z daty i szerokości geograficznej: półkula południowa ma przesunięcie półroczne, tropiki mniejszą sezonowość. Zimozielona część lasu zachowuje zieleń. Nie jest to pomiar lokalnej roślinności ani suszy.
+
+Pokrywa jest oddzielona od bieżącego opadu i temperatury. landSnow odczytuje wspierane atrybuty weather (snow_depth z jednostką, snow_coverage, snow_cover z %) lub opcjonalny snow_depth_entity. Obsługuje długości mm/cm/m/in/ft i procent. Poprawne zero ma pierwszeństwo, braki i nieznane jednostki nie tworzą pokrywy. Czujnik można wybrać w edytorze PL/EN; wybór synchronizuje się w profilu HA. Poprawiono też przekazywanie skutecznych opcji profilu do odczytu obserwacji i wykrywania ich zmian.
+
+WebGL korzysta z nowego wektora land, który interpoluje się z pogodą. Śnieg przykrywa grunt plamami zależnymi od intensywności i nachylenia, z częściowo widocznym lasem. Classic przechowuje materiał i normalne w dotychczasowym buforze geometrii, kolorując go po zmianie sezonu/pokrywy. Klucz koloru zaokrągla zmiany do 1/1024, więc płynący czas nie przelicza obrazu co klatkę. Nie modelujemy akumulacji, topnienia, lokalnego śniegu w górach ani cieni chmur.
+
+W podglądzie bez HA dodano datę i symulowaną grubość śniegu niezależną od wybranej pogody. Czas Warszawy używa istniejącego skyClock, także zimą. Odtworzono i obejrzano kadry letnie, jesienne i zaśnieżone Physical Sky oraz zaśnieżony Classic. Podgląd HTTP 200 serwuje aktualne moduły i nowe pola. Zmiany pozostają na feature, bez publikacji, zmiany main i ingerencji w HA/DOM.
+
+Przeszły test-land-state (jednostki, braki, priorytet, zero, półkule, równik, obraz obu WebGL i Classic oraz cache), landscape, editor PL/EN (w tym rzeczywista zmiana gruntu Classic po wyzerowaniu czujnika), sync, camera (snow_depth 10 → 0), weather, sky (wszystkie poziomy, również Cielo referencyjne bez zmian obrazów), context (WebGL1/2), release-package, lab-regression (data, pokrywa, powrót do zera, azymut), webgl-tabs (sześć zmian, te same zasoby, rosnący czas), node --check, build --check i diff --check. Weather zachował spadek kontrastu przy mniejszej widoczności: 9912 / 1517. To testy w Chromium/SwiftShaderze i odtworzenie HA, nie pomiar sprzętowych FPS ani sprawdzenie danych nieczynnego prywatnego HA.
+
+Końcowy build Physical Sky 124437 B, SHA-256 895f9fea788ba181a4889ac998f1acf89284747fc52ac1c0272df09c4ff60eaf. Classic/ustawienia 119293 B, ef005ae2106209b484efd43ce74dae237eb04743590fd7292b7e80064e466e95. Oba mieszczą się w 128000 B. Cofnięcie commita przywraca poprzednią paletę; nieznane pole wyboru czujnika jest ignorowane przez poprzedni renderer.
