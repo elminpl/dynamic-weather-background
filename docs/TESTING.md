@@ -150,3 +150,6 @@ Test nie tworzy dashboardów w prywatnym HA. Przed sprawdzeniem rzeczywistej pie
 `python3 scripts/test-landscape.py` sprawdza oba warianty Classic i Physical Sky, różnicę terenu od pustego kadru, przyciemnienie nocne Classic i ponowne wykorzystanie geometrii po zmianie światła. Testy `test-editor.py`, `test-sync.py` i `test-camera.py` obejmują wybór, zapis profilu, przekazanie do drugiej przeglądarki oraz scenery 1/2. `test-weather.py` nadal sprawdza spadek kontrastu terenu przy małej widoczności, a `test-context.py` identyczną klatkę po odtworzeniu WebGL1/2.
 
 Ocena wyglądu jest osobnym krokiem: w `experimental/index.html` porównaj wzgórza i góry w obu silnikach, z wyłączonymi kartami, w dzień, o świcie, nocą i w deszczu. Na SwiftShaderze wyłącz „Animacja”, żeby obejrzeć rzeczywisty shader zamiast fallbacku Canvas 2D. Te przebiegi nie zastępują pomiarów sprzętowych telefonu i P30 ani akceptacji wizualnej użytkownika.
+
+
+Test `test-lab-regression.py` steruje też suwakiem azymutu na stronie podglądu: porównuje piksele terenu przy 0°, 90° i 360° w obu silnikach. Sprawdza powrót do tego samego obrazu przy pełnym obrocie i zachowanie obiektu renderera WebGL. Działa na statycznych klatkach SwiftShadera, bez odtwarzania sprzętowych FPS.

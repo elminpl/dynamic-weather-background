@@ -53,7 +53,38 @@ with sync_playwright() as pw:
     page.locator('#motion').uncheck()
     assert not errors,errors
     page.wait_for_function("document.querySelector('#status').textContent.includes('WebGL')",timeout=30000)
+    page.evaluate("""async()=>{
+      const {SkyRenderer}=await import('./ha-cielo-lab.js');
+      const draw=SkyRenderer.prototype.draw;
+      window.previewFrames=[];
+      SkyRenderer.prototype.draw=function(s,v){
+        draw.call(this,s,v);
+        const data=new Uint8Array(this.canvas.width*40*4);
+        this.gl.readPixels(0,0,this.canvas.width,40,this.gl.RGBA,this.gl.UNSIGNED_BYTE,data);
+        previewFrames.push({yaw:s.framing[0],hash:data.reduce((n,x)=>Math.imul(n^x,16777619),2166136261),renderer:this});
+      };
+    }""")
+    def azimuth(deg):
+        page.locator('#azimuth').evaluate("(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}",str(deg))
+        page.wait_for_function("v=>document.querySelector('#bearing').value.startsWith(v+'°')",arg=deg%360)
+    frames=[]
+    for deg in [0,90,360]:
+        count=page.evaluate('previewFrames.length')
+        azimuth(deg)
+        page.wait_for_function('n=>previewFrames.length>n',arg=count)
+        frames.append(page.evaluate('previewFrames.at(-1).hash'))
+    assert frames[0]!=frames[1] and frames[0]==frames[2],frames
+    assert page.evaluate('previewFrames.every(f=>f.renderer===previewFrames[0].renderer)')
+    assert page.evaluate('Math.abs(previewFrames[1].yaw-Math.PI/2)<1e-8')
     page.locator('#engine').select_option('classic')
     page.wait_for_function("document.querySelector('#status').textContent.includes('Canvas 2D')",timeout=5000)
+    def terrain():
+        return page.locator('#classic').evaluate("el=>{const c=el.getContext('2d'),d=c.getImageData(0,el.height-40,el.width,40).data;return d.reduce((n,x)=>Math.imul(n^x,16777619),2166136261)}")
+    north=terrain()
+    azimuth(90)
+    east=terrain()
+    azimuth(360)
+    assert north!=east and north==terrain(),[north,east,terrain()]
+    print('OK: azymut podglądu WebGL i Classic 0/90/360°, ciągłość renderera')
     assert not errors,errors
     browser.close()

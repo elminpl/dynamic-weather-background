@@ -801,14 +801,14 @@ function classicLandHeight(x,z,mountain){
   if(mountain)a=a*.35+(1-Math.abs(2*a-1))*.65;
   return (mountain?1.4:.45)*(a*.64+landNoise(qx*2.07+12.4,qz*2.07)*.26+landNoise(qx*4.13,qz*4.13+27.1)*.10);
 }
-function classicLandGeometry(w,h,mountain){
+function classicLandGeometry(w,h,mountain,azimuth=0){
   const width=Math.min(960,Math.ceil(w)),fullHeight=Math.ceil(h*width/w),top=Math.floor(fullHeight*.42),height=fullHeight-top;
-  const key=[width,fullHeight,mountain].join();
+  const key=[width,fullHeight,mountain,azimuth].join();
   if(classicLandCache?.key===key)return classicLandCache;
   const data=new Float32Array(width*height*7);
   const hfov=Math.max(1.15,Math.min(2.25,1.12*w/h)),eye=classicLandHeight(0,0,mountain)+(mountain?.06:.035);
   for(let x=0;x<width;x++){
-    const angle=((x+.5)/width-.5)*hfov,dx=Math.sin(angle),dz=Math.cos(angle);
+    const angle=azimuth+((x+.5)/width-.5)*hfov,dx=Math.sin(angle),dz=Math.cos(angle);
     let open=fullHeight;
     for(let d=.035;d<18&&open>top;d=d*1.025+.003){
       const px=dx*d,pz=dz*d,ground=classicLandHeight(px,pz,mountain);
@@ -832,7 +832,9 @@ function classicLandGeometry(w,h,mountain){
   return classicLandCache;
 }
 function classicHills(ctx,w,h,scene,config={}){
-  const land=classicLandGeometry(w,h,config.landscape==='mountains');
+  const degrees=Number(config.landscape_azimuth)||0;
+  const azimuth=((degrees%360)+360)%360*Math.PI/180;
+  const land=classicLandGeometry(w,h,config.landscape==='mountains',azimuth);
   const dark=scene.time==='night'||scene.storm,low=['dawn','dusk'].includes(scene.time);
   const coverage=Math.round((scene.coverage||0)/10),key=[scene.time,scene.storm,scene.fog,scene.rain,scene.snow,coverage].join();
   if(land.paintKey!==key){

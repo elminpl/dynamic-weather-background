@@ -146,3 +146,6 @@ Physical Sky przecina promień widoku z proceduralnym polem wysokości, zamiast 
 Classic używa buforowanej projekcji pola wysokości w Canvas 2D. Geometria powstaje po zmianie wariantu lub rozmiaru; kolorowanie po zmianie pory/pogody. Klatki animowanych chmur korzystają z gotowego obrazu terenu. Światło Classic jest przybliżeniem związanym z porą dnia, nie pełnym modelem astronomicznym. Zastąpiono także dotychczasowe sztuczne punkty osad na powierzchni; regulowana poświata miejska nieba i chmur pozostaje.
 
 To krajobrazy proceduralne do oceny wizualnej, bez rzeczywistych map terenu, lokalnej roślinności ani symulacji pojedynczych drzew. Nie są rekonstrukcją okolicy współrzędnych HA. Wydajność nowej powierzchni na P30 wymaga pomiaru sprzętowego. Main i wydania pozostają bez zmian do akceptacji wyglądu.
+
+
+W podglądzie bez HA suwak **Azymut** obraca widok: 0°/360° to północ, 90° wschód, 180° południe, 270° zachód. W Physical Sky zmienia wspólnie niebo i teren. W Classic obraca wyłącznie proceduralny teren, którego bufor uwzględnia teraz azymut; umowne niebo Classic nie stanowi widoku astronomicznego. Obrót nie zmienia lokalizacji, godziny ani czasu animacji. Dostępny w HA panel kamery Physical Sky zachowuje dotychczasowe sterowanie.

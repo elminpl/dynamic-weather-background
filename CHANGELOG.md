@@ -96,6 +96,8 @@ Earlier versions, including the internal 1.7.1, were development builds.
 
 ## Niewydane
 
+- Podgląd bez HA ma suwak azymutu 0–360° z kierunkami świata: obrót nieba i terenu Physical Sky oraz terenu Classic, bez restartu renderera WebGL.
+
 - Dodano wybór krajobrazu „Wzgórza i łąki” / „Góry” w edytorze PL/EN, profilu HA i podglądzie bez HA; domyślnie wzgórza. Wybór synchronizuje się razem z pozostałymi ustawieniami.
 - Physical Sky: ciągła powierzchnia bliskiego terenu, światło zależne od zboczy, zalesienie i łąki związane z podłożem oraz zamglenie zależne od odległości i widoczności. Dalekie pasma pozostają przybliżeniem.
 - Classic w nowym panelu: buforowane pole wysokości, cieniowanie i perspektywa powietrzna zamiast płaskich wycinanych sylwetek. Usunięto sztuczne punkty osad; zachowano poświatę miejską nieba.
