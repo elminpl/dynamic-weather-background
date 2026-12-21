@@ -829,10 +829,13 @@ function landNoise(x,z){
   const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);
   return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
 }
+const classicMountainCenter=mountainHeight(0,0),classicOriginNoise=landNoise(4.3,3.8);
 function classicLandHeight(x,z,mountain){
   if(mountain){
-    const f=Math.max(0,Math.min(1,(Math.hypot(x,z)-1)/2.8)),range=f*f*(3-2*f);
-    const center=mountainHeight(0,0),near=center+.035*(landNoise(x*.85+4.3,z*.85+3.8)-landNoise(4.3,3.8));
+    const distance=Math.hypot(x,z);
+    if(distance>=3.8)return mountainHeight(x,z);
+    const f=Math.max(0,Math.min(1,(distance-1)/2.8)),range=f*f*(3-2*f);
+    const near=classicMountainCenter+.035*(landNoise(x*.85+4.3,z*.85+3.8)-classicOriginNoise);
     return near*(1-range)+mountainHeight(x,z)*range;
   }
   const qx=x*.85+4.3,qz=z*.85+3.8;
@@ -846,11 +849,12 @@ function classicLandGeometry(w,h,mountain,azimuth=0){
   if(classicLandCache.has(key)){
     const cached=classicLandCache.get(key);classicLandCache.delete(key);classicLandCache.set(key,cached);return cached;
   }
-  const data=new Float32Array(width*height*8);
-  const hfov=Math.max(1.15,Math.min(2.25,1.12*w/h)),eye=classicLandHeight(0,0,mountain)+.035;
+  const data=new Float32Array(width*height*8),directions=mountain?new Float64Array(width*2):null;
+  const hfov=Math.max(1.15,Math.min(2.25,1.12*w/h)),groundAtEye=classicLandHeight(0,0,mountain),eye=groundAtEye+.035;
   for(let x=0;x<width;x++){
     const angle=azimuth+((x+.5)/width-.5)*hfov,dx=Math.sin(angle),dz=Math.cos(angle);
-    let open=fullHeight,previousD=0,previousH=classicLandHeight(0,0,mountain);
+    if(mountain){directions[x*2]=dx;directions[x*2+1]=dz;}
+    let open=fullHeight,previousD=0,previousH=groundAtEye;
     for(let d=.035;d<18&&open>top;d=d*1.025+.003){
       const ground=classicLandHeight(dx*d,dz*d,mountain);
       const lastD=previousD,lastH=previousH;previousD=d;previousH=ground;
@@ -875,7 +879,7 @@ function classicLandGeometry(w,h,mountain,azimuth=0){
       open=y;
     }
   }
-  const land={key,width,height,top,fullHeight,data};classicLandCache.set(key,land);
+  const land={key,width,height,top,fullHeight,data,directions};classicLandCache.set(key,land);
   if(classicLandCache.size>2)classicLandCache.delete(classicLandCache.keys().next().value);
   return land;
 }
@@ -896,15 +900,16 @@ function classicHills(ctx,w,h,scene,config={}){
     const grass=mix(mix([112,102,79],[75,99,53],state[0]),[116,96,59],state[1]*.32);
     const leaves=mix(mix([65,57,41],[49,76,37],state[0]),[128,80,37],state[1]);
     const trees=mix([26,47,30],leaves,.45);
+    const horizontal=Math.hypot(sunX,sunZ),sx=sunX/horizontal,sz=sunZ/horizontal;
     for(let p=0;p<land.width*land.height;p++){
       const i=p*8,d=land.data[i+6];if(!d)continue;
       let direct=Math.max(0,(land.data[i+3]*sunX+land.data[i+4]*sunY+land.data[i+5]*sunZ)/length);
-      if(mountain){
-        const angle=azimuth+((p%land.width+.5)/land.width-.5)*Math.max(1.15,Math.min(2.25,1.12*w/h));
-        const px=Math.sin(angle)*d,pz=Math.cos(angle)*d,base=classicLandHeight(px,pz,true),horizontal=Math.hypot(sunX,sunZ);
+      if(mountain&&direct>0){
+        const column=p%land.width;
+        const px=land.directions[column*2]*d,pz=land.directions[column*2+1]*d,base=classicLandHeight(px,pz,true);
         let shadow=1;
         for(let j=1;j<=3;j++){
-          const distance=.24*j*j,rise=(classicLandHeight(px+sunX/horizontal*distance,pz+sunZ/horizontal*distance,true)-base)/distance;
+          const distance=.24*j*j,rise=(classicLandHeight(px+sx*distance,pz+sz*distance,true)-base)/distance;
           shadow=Math.min(shadow,Math.max(0,Math.min(1,(sunY/horizontal-rise+.025)/.05)));
         }
         direct*=shadow;

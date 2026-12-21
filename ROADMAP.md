@@ -24,3 +24,6 @@ Na feature dodano wspólną paletę sezonową i odrębny pomiar śniegu na grunc
 
 
 Po kolejnej ocenie użytkownika wariant górski przebudowano na wspólny przykład rzeczywistego reliefu SRTM, a Classic otrzymał dokładniejsze próbkowanie powierzchni i cieniowanie. Uproszczone samocieniowanie gór jest wdrożone; cienie chmur pozostają do realizacji. Dotychczasowy profil wzgórz Physical Sky jest zachowany. Akceptacja wyglądu i pomiary na urządzeniach nadal poprzedzają main i wydanie.
+
+
+Pierwszy etap optymalizacji po przebudowie terenu usuwa powtarzane obliczenia, bez obniżania jakości. Nowy test porównuje 36 buforów RGBA i czas wykonania. Sprzętowe pomiary P30 i komputera pozostają wymagane do wniosków o FPS na tych urządzeniach.

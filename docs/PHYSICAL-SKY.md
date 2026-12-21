@@ -188,3 +188,10 @@ WebGL umieszcza dane w dotąd nieużywanej części niebieskiego kanału atlasu 
 Classic przecina promień każdego wiersza z odcinkiem zbocza. Materiał i normalna są obliczane dla faktycznego punktu na powierzchni, zamiast rozciągania jednej próbki na pionowy pas. Poprawa dotyczy także wzgórz Classic. Ograniczony cache dwóch geometrii zapobiega wzajemnemu usuwaniu bufora tła i małego podglądu edytora. Kolor i sezon nadal korzystają z cache.
 
 Góry mają uproszczone samocieniowanie: trzy próbki w stronę światła sprawdzają zasłonięcie bezpośredniego oświetlenia przez wyższy teren. Światło rozproszone pozostaje widoczne w cieniu. Classic używa umownego kierunku światła z pory dnia, a WebGL kierunku Słońca/Księżyca. Nie jest to pełny model transportu światła; lokalne cienie chmur na gruncie nadal nie są wdrożone. Uproszczony daleki profil zamyka brzeg wycinka DEM, a przy braku danych szczegółowa rzeźba poza nim nie jest rekonstruowana. Geometria ma ograniczoną rozdzielczość i wymaga oceny wizualnej, bez deklaracji fotorealizmu.
+
+
+### Optymalizacja bez zmiany modelu
+
+Classic przechowuje stałą wysokość obserwatora i początkową wartość szumu, zamiast liczyć je dla każdej próbki. Poza obszarem przejściowym zwraca bezpośrednio DEM. Kierunki promieni są przechowywane w Float64Array, zachowując precyzję liczb JavaScript. Kolorowanie korzysta z tych kierunków, a nie z powtarzanych funkcji trygonometrycznych dla każdego piksela. Kierunek światła jest normalizowany raz na malowanie.
+
+WebGL wyznacza stałą wysokość środka DEM i wartość szumu raz na fragment, przekazując je do próbkowania promienia i cieni. Profile wzgórz są liczone tylko dla wzgórz. W obu silnikach samocieniowanie jest pomijane, gdy składowa bezpośrednia światła już wynosi zero. Rozdzielczości, dane źródłowe, kroki promienia, cienie, geometria i paleta pozostają takie same. Porównanie buforów testowych kontroluje zgodność obrazów, a osobny pomiar sprawdza koszty wykonania; nie jest to obietnica określonej liczby FPS na każdym urządzeniu.

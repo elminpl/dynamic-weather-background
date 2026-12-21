@@ -96,6 +96,8 @@ Earlier versions, including the internal 1.7.1, were development builds.
 
 ## Niewydane
 
+- Zoptymalizowano obliczenia terenu bez zmiany rozdzielczości, geometrii, map i liczby próbek: ponowne użycie stałych i kierunków w Classic oraz stałych odczytów i warunkowych obliczeń cieni w WebGL. Dodano porównanie obrazów RGBA i czasu wykonania.
+
 - Przebudowano góry na podstawie lokalnego wyciągu SRTM Gór Białych: wspólne doliny i nieregularne grzbiety w obu silnikach, z zachowaniem łagodnego pierwszego planu. Dodano źródło, atrybucję i skrypt odtworzenia danych.
 - Classic próbkuje każdy wiersz zbocza osobno, ograniczając pionowe pasy i sztuczne cieniowanie. Cache obejmuje tło i podgląd edytora. Pole wysokości wzgórz Physical Sky pozostaje bez zmian.
 - Dodano uproszczone cienie grzbietów na powierzchni gór i odsłonięte skaliste partie. Zachowano sezon, pomiary śniegu, mgłę i obrót. Teren jest przykładowym krajobrazem, nie mapą okolicy HA.

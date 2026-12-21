@@ -402,11 +402,10 @@ float demHeight(vec2 p){
   vec2 q=clamp((p+16.0)*79.0/32.0,0.0,79.0),i=min(floor(q),vec2(78.0)),f=q-i;
   return mix(mix(demPoint(i),demPoint(i+vec2(1,0)),f.x),mix(demPoint(i+vec2(0,1)),demPoint(i+1.0),f.x),f.y);
 }
-float landHeight(vec2 p){
+float landHeight(vec2 p,float center,float origin){
   if(uScenery<1.5){
     if(length(p)>=3.8)return demHeight(p);
-    float center=demHeight(vec2(0.0));
-    float near=center+.035*(noise3(vec3(p*.85+vec2(4.3,3.8),3.7))-noise3(vec3(4.3,3.8,3.7)));
+    float near=center+.035*(noise3(vec3(p*.85+vec2(4.3,3.8),3.7))-origin);
     return mix(near,demHeight(p),smoothstep(1.0,3.8,length(p)));
   }
   vec2 q=p*.85+vec2(4.3,3.8);
@@ -414,15 +413,17 @@ float landHeight(vec2 p){
 }
 vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   vec2 dir=worldXZ(safeNorm2(rd.xz));
-  vec2 land=dir*3.2;
   float mountain=1.0-step(1.5,uScenery);
-  float distant=.006+mix(.055,.20,mountain)*(terrain(land*.7+3.,mountain*.65)-.43);
-  float middle=-.018+mix(.055,.10,mountain)*(terrain(land*.9+11.,.12)-.5);
+  float center=0.0,origin=0.0;
+  if(mountain>.5){center=demHeight(vec2(0.0));origin=noise3(vec3(4.3,3.8,3.7));}
   if(mountain<.5){
-  sky=mix(sky,mix(uRidge*.9,hz,.82),1.0-smoothstep(distant-pxh,distant+pxh,hh));
-  sky=mix(sky,mix(uRidge*.82,hz,.64),1.0-smoothstep(middle-pxh,middle+pxh,hh));
+    vec2 land=dir*3.2;
+    float distant=.006+mix(.055,.20,mountain)*(terrain(land*.7+3.,mountain*.65)-.43);
+    float middle=-.018+mix(.055,.10,mountain)*(terrain(land*.9+11.,.12)-.5);
+    sky=mix(sky,mix(uRidge*.9,hz,.82),1.0-smoothstep(distant-pxh,distant+pxh,hh));
+    sky=mix(sky,mix(uRidge*.82,hz,.64),1.0-smoothstep(middle-pxh,middle+pxh,hh));
   }
-  float eye=landHeight(vec2(0.0))+.035;
+  float eye=landHeight(vec2(0.0),center,origin)+.035;
   if(mountain>.5){
     float back=max(.004,(demHeight(dir*16.0)-eye)/16.0);
     sky=mix(sky,mix(hz,uRidge,.12),1.0-smoothstep(back-pxh,back+pxh,hh));
@@ -438,24 +439,25 @@ vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   #endif
   for(int i=0;i<LAND_STEPS;i++){
     if(i>=22&&mountain<.5)break;
-    if(eye+hh*far<landHeight(dir*far)){hit=true;break;}
+    if(eye+hh*far<landHeight(dir*far,center,origin)){hit=true;break;}
     near=far;far*=mix(1.35,LAND_GROW,mountain);
   }
   if(!hit)return sky;
   for(int i=0;i<7;i++){
     float mid=(near+far)*.5;
-    if(eye+hh*mid<landHeight(dir*mid))far=mid;else near=mid;
+    if(eye+hh*mid<landHeight(dir*mid,center,origin))far=mid;else near=mid;
   }
   vec2 p=dir*far;
-  float h=landHeight(p),e=max(mix(.025,.12,mountain),far*pxh);
-  vec3 normal=normalize(vec3(h-landHeight(p+vec2(e,0.0)),e,h-landHeight(p+vec2(0.0,e))));
+  float h=landHeight(p,center,origin),e=max(mix(.025,.12,mountain),far*pxh);
+  vec3 normal=normalize(vec3(h-landHeight(p+vec2(e,0.0),center,origin),e,h-landHeight(p+vec2(0.0,e),center,origin)));
   vec2 sun=worldXZ(uLightDir.xz);
   float direct=max(0.0,dot(normal,normalize(vec3(sun.x,uLightDir.y,sun.y))));
-  if(mountain>.5){
+  if(mountain>.5&&direct>0.0){
+    vec2 sunXZ=safeNorm2(sun);
     float shadow=1.0,slope=uLightDir.y/max(length(sun),.001);
     for(int i=1;i<=3;i++){
       float d=.24*float(i*i);
-      float rise=(landHeight(p+safeNorm2(sun)*d)-h)/d;
+      float rise=(landHeight(p+sunXZ*d,center,origin)-h)/d;
       shadow=min(shadow,smoothstep(-.025,.025,slope-rise));
     }
     direct*=shadow;

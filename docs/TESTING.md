@@ -173,3 +173,15 @@ Test landscape sprawdza spokojny bliski teren, zróżnicowane dalsze wysokości 
 
 
 `python3 scripts/test-terrain-shadow.py` izoluje nowe samocieniowanie przez testowy parametr shadera. Przy trzech kierunkach niskiego światła porównuje rzeczywiste piksele z zasłanianiem i bez niego. Nie zmienia tarczy, nieba ani chmur. To kontrola działania przybliżenia, nie walidacja fizyczna pełnych cieni.
+
+
+### Porównanie kosztu i identyczności obrazu
+
+`python3 scripts/test-render-cost.py --save work/reference` zapisuje 36 surowych buforów RGBA i próbki czasu. `--compare work/reference --report work/after.json` wymaga zgodności każdego bajtu, a następnie porównuje mediany czasu. Zestaw obejmuje WebGL1/2, góry/wzgórza, trzy pory dnia, dwa azymuty i pokrywę śnieżną nocą oraz Classic w trzech porach i obu wariantach. WebGL używa medium przy rozmiarze żądanym 384×240, a Classic 640×400. Skrypt nie zmienia jakości, aby uzyskać wynik.
+
+Do odtworzenia wersji sprzed pierwszej optymalizacji pobierz przez `git show 147385c:experimental/ha-cielo-lab.js` i analogicznie ha-lab-ui.js do plików sky-before.js / ui-before.js w katalogu roboczym. Opcja `--source-dir` wczytuje te dwie kopie; `--save` tworzy z nich odniesienie dla bieżącego kodu.
+
+Każdy przypadek jest rozgrzewany, a następnie mierzony pięć razy. Czas WebGL obejmuje synchroniczny odczyt piksela po zleceniu klatki, aby nie pomylić czasu samego wysłania polecenia z wykonaniem. Odczyt również ma koszt, więc nie jest to czysty timer GPU ani tempo prezentacji ekranu. Nie uruchamiaj równolegle innych testów. Wyniki poniżej rozdzielczości zegara są oznaczane zamiast dzielenia przez zero. SwiftShader sprawdza poprawność i względny koszt w środowisku testowym; pomiar GPU telefonu/P30 jest osobnym krokiem.
+
+
+Opcja `--classic-only` pomija tworzenie kontekstów WebGL i pozwala zmierzyć CPU Classic bez pracy i zwalniania zasobów SwiftShadera w tle. Dla uczciwego porównania uruchom ją zarówno dla zapisu odniesienia, jak i dla `--compare`. W pomiarze CPU porównuj osobno tworzenie geometrii, kolorowanie po zmianie światła/pogody i używanie gotowego bufora. Oszczędności pierwszych dwóch operacji nie są równoznaczne ze wzrostem FPS każdej klatki animacji chmur.
