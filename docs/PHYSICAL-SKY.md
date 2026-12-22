@@ -282,3 +282,12 @@ Punktem odniesienia są [ProceduralTerrains](https://github.com/ZyFou/Procedural
 
 
 Przycinanie przy brzegu kadru pozostawiamy standardowemu clipperowi GPU. Nie wolno przenosić pojedynczych wierzchołków do wspólnego punktu poza ekranem: pozostałe wierzchołki tego samego trójkąta mogą nadal tworzyć rozciągniętą, widoczną powierzchnię, szczególnie po lewej stronie pionowego kadru. Wstępna selekcja całych instancji na CPU pozostaje zachowawcza, a ich wierzchołki zachowują ciągłą projekcję aż do sprzętowego przycięcia.
+
+
+### Zróżnicowanie koron i zagajników
+
+Bliższy model drzewa ma sześć nieregularnych, spłaszczonych skupisk liści, niższy obrys korony i trzy rozwidlenia pnia. Dalszy zachowuje trzy główne skupiska. Zmiana podziału brył pozwala utrzymać 324/118 trójkątów zamiast 334/122; kępa trawy nadal ma 42. Pozycje i parametry instancji pozostają trwałe, a liczba modeli, wywołań instancingu i tekstur nie rośnie.
+
+Każde drzewo otrzymuje deterministyczną szerokość w dwóch osiach, pochylenie i odcień z własnego ziarna. Wierzchołki i normalne przechodzą zgodne transformacje: odwrotne skalowanie normalnych oraz korektę dla ścinania. Zróżnicowanie nie wymaga dodatkowego atrybutu ani obliczeń trygonometrycznych w vertex shaderze. Pnie i gałęzie mają stożkowe przekroje, normalne skierowane na zewnątrz oraz bardziej neutralne odcienie kory. Zagajniki są wyciągnięte i lekko zakrzywione w różnych kierunkach; niższe drzewa na obrzeżu łagodzą granicę grupy.
+
+Ta sama pojedyncza próbka szumu, wcześniej używana do koloru listowia, tworzy także drobne prześwity w koronie. Prześwity dotyczą tylko listowia drzew, nie kory i nie trawy. Przy wzroście śladu piksela wygasają, a drobny kolor uśrednia się, żeby ograniczyć migotanie w oddali. Odrzucenie pustego fragmentu następuje przed obliczaniem zasłaniania przez teren. Pozostałe efekty pogody, sezon i śnieg pozostają wspólne ze sceną. Prototyp nadal nie ma cieni drzew rzucanych na łąkę, symulacji wiatru ani modeli bezlistnych; wygląd nie jest uznany za docelowy fotorealizm.

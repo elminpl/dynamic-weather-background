@@ -262,3 +262,12 @@ W podglądzie do oceny sprzętowej wybierz stały profil, pogodę, godzinę i ro
 `python3 scripts/test-plants-clipping.py` renderuje medium WebGL1/2 w dziewięciu ustawieniach: pionowe 137° oraz sąsiednie 136°/138°, poziome 137°, 0°/1°/180°/359°/360°. Rozmiary podane do resize są skalowane zgodnie z rzeczywistym profilem medium. Test porównuje roślinność włączoną/wyłączoną przy identycznym czasie i pogodzie. Na podstawie rzeczywistych wierzchołków modeli oraz wszystkich instancji wyznacza konserwatywną maksymalną wysokość ekranową roślinności. Powyżej tej granicy nie może zmienić się ani jeden piksel nieba; siatki muszą jednocześnie pozostawać widoczne w dolnej części kadru.
 
 `--quick` odtwarza tylko pionowe 137° na WebGL2; `--capture PLIK.png` zapisuje kadr. `--source PLIK.js` umożliwia kontrolę wcześniejszego modułu bez zmieniania bieżącego buildu. Wersja z 2be0a3f odtwarza ukośny pas i zmienia 3487 pikseli powyżej granicy siatek w kadrze 252×476. Jest to test natywnego renderowania SwiftShaderem, a nie fizycznego telefonu. Po zmianie przycinania uruchom również physical-plants, context, lab-regression i release-package.
+
+
+### Kształt i zróżnicowanie roślinności
+
+`node scripts/test-plant-models.mjs` wymaga skończonych danych, poprawnych normalnych i kierunku trójkątów na koronie, pniu i rozwidleniach, a także limitu 334/122/42 trójkątów dla bliskiego/dalekiego modelu/trawy. Aktualne modele mają 324/118/42. To kontrola geometrii i światłocienia, nie ocena estetyczna.
+
+Test-physical-plants ma dodatkowo `--yaw STOPNIE` oraz `--portrait`. Domyślnie ustawia teraz jawnie 0° (północ), zamiast domyślnej kamery astronomicznej skierowanej ku równikowi. Przykład kontroli telefonu: `python3 scripts/test-physical-plants.py --quick --yaw 137 --portrait --capture KADR.png`. Porównuj obrazy z tym samym jawnym azymutem, FOV, czasem i rozmiarem. Różnych skrótów z dawnej kamery południowej i bieżącej północnej nie należy traktować jako regresji.
+
+Granica siatek w test-plants-clipping uwzględnia teraz maksymalne poszerzenie 1,3 oraz konserwatywny promień pochylenia 0,15 wysokości modelu. Po zróżnicowaniu drzew nadal wymaga zera zmian nieba ponad tą granicą we wszystkich 18 przypadkach. Nie należy usuwać tej regresji przy dalszej zmianie modeli.

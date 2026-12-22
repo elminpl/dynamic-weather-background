@@ -5,22 +5,25 @@ import argparse,base64,json
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--capture',type=Path)
 parser.add_argument('--quick',action='store_true')
+parser.add_argument('--yaw',type=float,default=0)
+parser.add_argument('--portrait',action='store_true')
 args=parser.parse_args()
 root=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     page=browser.new_page()
-    result=page.evaluate('''async ([plants,sky,quick])=>{
+    result=page.evaluate('''async ([plants,sky,quick,yaw,portrait])=>{
       const load=s=>import(URL.createObjectURL(new Blob([s],{type:'text/javascript'})));
       await load(plants);const {SkyRenderer,buildSkyTarget}=await load(sky);
       const rows=[];let capture;
       for(const webgl2 of quick?[true]:[false,true])for(const quality of quick?['high']:['high','cinema']){
         const c=document.createElement('canvas'),r=new SkyRenderer(c,{webgl2});
         if(webgl2&&quality==='cinema')r.cinemaOK=!!r.gl.getExtension('EXT_color_buffer_float');
-        r.setQuality(quality);r.resize(1440,900);
-        const s=buildSkyTarget({t:Date.UTC(2026,5,21,12),lat:50,lon:0,hfov:1.9,physical:true,cond:'sunny'});
+        r.setQuality(quality);r.resize(portrait?600:1440,portrait?1100:900);
+        const hfov=portrait?1.1:1.9;
+        const s=buildSkyTarget({t:Date.UTC(2026,5,21,12),lat:50,lon:0,hfov,yaw:yaw*Math.PI/180,physical:true,cond:'sunny'});
         const images=[];
-        const v={time:2,wind:[0,0],flash:0,flashAz:0,bolt:0,boltSeed:0,hfov:1.9,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery:2,snap:true};
+        const v={time:2,wind:[0,0],flash:0,flashAz:0,bolt:0,boltSeed:0,hfov,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery:2,snap:true};
         for(const mask of [[true,true,true],[false,false,true],[true,true,false]]){
           if(r.plants)r.plants.mask=mask;
           r.draw(s,v);
@@ -35,7 +38,7 @@ with sync_playwright() as pw:
         const plants=r.plants;r.dispose();if(plants.buffers.length||plants.program)throw Error('Dispose roślinności');
       }
       return {rows,capture};
-    }''',[(root/'experimental/dwb-plants.js').read_text(),(root/'experimental/ha-cielo-lab.js').read_text(),args.quick])
+    }''',[(root/'experimental/dwb-plants.js').read_text(),(root/'experimental/ha-cielo-lab.js').read_text(),args.quick,args.yaw,args.portrait])
     print(json.dumps(result['rows']))
     if args.capture:
         from PIL import Image

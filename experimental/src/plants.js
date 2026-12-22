@@ -39,7 +39,12 @@ varying vec3 vPoint,vNormal;
 varying float vTint,vSeed,vLocal;
 void main(){
   mat2 rot=mat2(aVariation.x,-aVariation.y,aVariation.y,aVariation.x);
-  vec3 p=aPos,n=aNormal;p.xz=rot*p.xz;n.xz=rot*n.xz;
+  vec3 p=aPos,n=aNormal;
+  vec2 scale=vec2(.82+.48*aVariation.z,.80+.4*fract(aVariation.z*7.31));
+  vec2 lean=vec2(aVariation.z-.5,fract(aVariation.z*13.37)-.5)*.20;
+  p.xz*=scale;n.xz/=scale;
+  p.xz+=lean*p.y;n.y-=dot(lean,n.xz);
+  p.xz=rot*p.xz;n.xz=rot*n.xz;
   vPoint=aTree.xyz+p*aTree.w;vNormal=n;vTint=aTint;vSeed=aVariation.z;vLocal=aPos.y;
   vec2 view=mat2(uTurn.x,uTurn.y,-uTurn.y,uTurn.x)*vPoint.xz;
   float d=length(view),az=atan(view.x,view.y)-uPar.x*.015;
@@ -54,6 +59,10 @@ varying float vTint,vSeed,vLocal;
 void main(){
   float distance=length(vPoint.xz),slope=(vPoint.y-uEye)/distance;
   vec2 dir=vPoint.xz/distance;
+  float rawLeaf=noise3(vec3(vPoint.xz*680.0,vPoint.y*820.0+vSeed*17.0));
+  float detail=1.0-smoothstep(.45,1.4,distance*uHfov/uRes.x*680.0);
+  if(vTint>.5&&vTint<1.5&&rawLeaf<.25*detail)discard;
+  float leafNoise=mix(.5,rawLeaf,detail);
   float t=.035;
   for(int i=0;i<22;i++){
     if(t>=distance)break;
@@ -65,12 +74,13 @@ void main(){
   if(!gl_FrontFacing)n=-n;
   vec2 sun=worldXZ(uLightDir.xz);
   float direct=max(0.0,dot(n,vec3(sun.x,uLightDir.y,sun.y)));
-  float leafNoise=noise3(vec3(vPoint.xz*360.0,vPoint.y*480.0+vSeed*17.0));
-  vec3 leaves=mix(vec3(.11,.095,.045),vec3(.065,.105,.038),uLand.x);
+  vec3 summer=mix(vec3(.055,.105,.040),vec3(.09,.125,.043),vSeed);
+  vec3 leaves=mix(vec3(.11,.095,.045),summer,uLand.x);
   leaves=mix(leaves,vec3(.25,.095,.025),uLand.y);
   leaves=mix(leaves,vec3(.67,.72,.75),uLand.z*max(0.0,n.y)*.8);
-  vec3 albedo=mix(vec3(.09,.060,.038),leaves,step(.5,vTint));
-  albedo*=mix(1.0,.76+.45*leafNoise,step(.5,vTint));
+  vec3 bark=mix(vec3(.075,.070,.055),vec3(.12,.095,.065),vSeed);
+  vec3 albedo=mix(bark,leaves,step(.5,vTint));
+  albedo*=mix(1.0,.64+.64*leafNoise,step(.5,vTint));
   float ao=mix(1.0,.56+.44*smoothstep(.35,1.0,vLocal),step(.5,vTint));
   vec3 col=albedo*(uAmbBot*.6+uAmbTop*.22+uLightCol*(.12+.95*direct)*ao+uFlash*.22);
   vec2 uv=gl_FragCoord.xy/uRes;
@@ -111,19 +121,31 @@ function geometry(far=false,grass=false){
     }
   }else{
     const sphere=(cx,cy,cz,r,phase)=>{
-      const lat=far?3:4,lon=far?6:8;
+      const lat=far?3:4,lon=6;
       const point=(i,j)=>{
         const a=i/lat*Math.PI,b=j/lon*Math.PI*2,n=[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];
-        const bump=1+.09*Math.sin(n[0]*5+n[2]*4+phase)+.06*Math.sin(n[1]*9+phase);
-        return {p:[(cx+n[0]*r*bump)*.78,cy+n[1]*r*bump,(cz+n[2]*r*bump)*.78],n};
+        const bump=1+.12*Math.sin(n[0]*5+n[2]*4+phase)+.07*Math.sin(n[1]*9+phase);
+        const normal=[n[0],n[1]/.85,n[2]],length=Math.hypot(...normal);
+        return {p:[cx+n[0]*r*bump,cy+n[1]*r*bump*.85,cz+n[2]*r*bump],n:normal.map(v=>v/length)};
       };
       for(let i=0;i<lat;i++)for(let j=0;j<lon;j++)for(const [a,b] of [[i,j],[i+1,j+1],[i+1,j],[i,j],[i,j+1],[i+1,j+1]]){const v=point(a,b);vertex(v.p,v.n,1)}
     };
-    const lobes=[[0,.76,0,.32],[.24,.68,.06,.24],[-.16,.65,.23,.25],[-.12,.70,-.24,.25],[.03,.96,-.02,.23]];
+    const lobes=[[-.04,.64,0,.34],[-.30,.54,.05,.28],[.30,.65,-.05,.30],[-.10,.78,-.26,.28],[.10,.73,.22,.29],[.03,.90,-.03,.22]];
     (far?lobes.slice(0,3):lobes).forEach((v,i)=>sphere(...v,i*1.7));
-    for(let j=0;j<7;j++){
-      const point=(k,y)=>{const a=k/7*Math.PI*2,n=[Math.cos(a),0,Math.sin(a)],r=.027*(1-y*.7);return {p:[n[0]*r+y*.06,y,n[2]*r],n}};
-      for(const [k,y] of [[j,0],[j,.72],[j+1,.72],[j,0],[j+1,.72],[j+1,0]]){const v=point(k,y);vertex(v.p,v.n,0)}
+    const branch=(a,b,r0,r1,sides)=>{
+      const d=b.map((v,i)=>v-a[i]),len=Math.hypot(...d),axis=d.map(v=>v/len);
+      let e=[axis[1],-axis[0],0];const length=Math.hypot(...e);e=e.map(v=>v/length);
+      const f=[e[1]*axis[2]-e[2]*axis[1],e[2]*axis[0]-e[0]*axis[2],e[0]*axis[1]-e[1]*axis[0]];
+      const point=(j,y)=>{const angle=j/sides*Math.PI*2,radial=e.map((v,i)=>v*Math.cos(angle)+f[i]*Math.sin(angle)),r=r0+(r1-r0)*y;
+        const n=radial.map((v,i)=>v+axis[i]*(r0-r1)/len),l=Math.hypot(...n);
+        return {p:a.map((v,i)=>v+d[i]*y+radial[i]*r),n:n.map(v=>v/l)};};
+      for(let j=0;j<sides;j++)for(const [k,y] of [[j,0],[j,1],[j+1,1],[j,0],[j+1,1],[j+1,0]]){const v=point(k,y);vertex(v.p,v.n,0)}
+    };
+    branch([0,0,0],[.025,.55,-.015],.027,.012,far?5:6);
+    if(!far){
+      branch([.015,.30,-.01],[-.28,.58,.04],.014,.006,4);
+      branch([.019,.37,-.012],[.27,.65,-.05],.012,.005,4);
+      branch([.02,.43,-.014],[-.06,.80,-.20],.010,.004,4);
     }
   }
   return new Float32Array(data);
@@ -152,8 +174,15 @@ export class PhysicalPlants{
       groups[type===2?2:d<.6?0:1].push(x,y-.0003,z,h,Math.cos(a),Math.sin(a),rnd(),0);
     };
     for(let g=0;g<14;g++){
-      const az=g*Math.PI*2/14+(rnd()-.5)*.24,d=.27+rnd()*1.25,cx=Math.sin(az)*d,cz=Math.cos(az)*d;
-      for(let t=0;t<14;t++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*(.025+rnd()*.035);add(cx+Math.sin(a)*r,cz+Math.cos(a)*r,.012+rnd()*.013,0)}
+      const jitter=rnd(),range=rnd(),az=g*Math.PI*2/14+(jitter-.5)*.24,d=.27+range*1.25,cx=Math.sin(az)*d,cz=Math.cos(az)*d;
+      const axis=jitter*Math.PI*2,ca=Math.cos(axis),sa=Math.sin(axis),aspect=.4+.5*range;
+      for(let t=0;t<14;t++){
+        const a=rnd()*Math.PI*2,edge=Math.sqrt(rnd()),reach=.025+rnd()*.035;
+        let x=Math.sin(a)*edge*reach,z=Math.cos(a)*edge*reach*aspect;
+        x+=.18*reach*Math.sin(z/reach*4+jitter*7);
+        const h=(.012+rnd()*.013)*(1-.18*edge*edge);
+        add(cx+ca*x-sa*z,cz+sa*x+ca*z,h,0);
+      }
     }
     for(let t=0;t<180;t++){const a=rnd()*Math.PI*2,d=.18+rnd()*.15;add(Math.sin(a)*d,Math.cos(a)*d,.0006+rnd()*.0006,2)}
     for(let i=0;i<3;i++){const vertices=geometry(i===1,i===2),instances=new Float32Array(groups[i]);this.meshes.push({vertices:buffer(vertices),instances:buffer(instances),count:vertices.length/7,n:instances.length/8,all:instances,visible:new Float32Array(instances.length)});}

@@ -19,7 +19,7 @@ with sync_playwright() as pw:
       const cases=quick?[[504,951,137,1.1]]:[[504,951,137,1.1],[400,800,136,1.1],[400,800,138,1.1],[800,400,137,2.2],[600,400,0,1.65],[400,800,1,1.1],[400,800,180,1.1],[400,800,359,1.1],[400,800,360,1.1]];
       for(const webgl2 of quick?[true]:[false,true]){
         const canvas=document.createElement('canvas'),r=new SkyRenderer(canvas,{webgl2});r.setQuality('medium');
-        const models=[geometry(),geometry(true),geometry(false,true)].map(a=>{let top=0,radius=0;for(let i=0;i<a.length;i+=7){top=Math.max(top,a[i+1]);radius=Math.max(radius,Math.hypot(a[i],a[i+2]))}return {top,radius}});
+        const models=[geometry(),geometry(true),geometry(false,true)].map(a=>{let top=0,radius=0;for(let i=0;i<a.length;i+=7){top=Math.max(top,a[i+1]);radius=Math.max(radius,Math.hypot(a[i],a[i+2]))}return {top,radius:radius*1.3+top*.15}});
         for(const [w,h,degrees,hfov] of cases){
           r.resize(w,h);const s=buildSkyTarget({t:Date.UTC(2026,5,21,13),lat:52.23,lon:21.01,physical:true,cond:'partlycloudy',cloud:40,hfov,yaw:degrees*Math.PI/180});
           const v={time:2,wind:[0,0],flash:0,flashAz:0,bolt:0,boltSeed:0,hfov,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery:2,snap:true};

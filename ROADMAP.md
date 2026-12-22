@@ -54,3 +54,6 @@ Prototyp roślinności 3D Physical Sky zastępuje eksperyment płaskich sylwetek
 
 
 Naprawiono rozciąganie geometrii roślinności przez niebo przy brzegu pionowego kadru (m.in. 137°). Regresja obejmuje 18 kamer/kontekstów. Ocena i dopracowanie wyglądu zagajników pozostają otwarte; naprawa artefaktu nie oznacza zatwierdzenia prototypu.
+
+
+Dopracowano prototyp Physical Sky: szersze korony, rozwidlenia, indywidualne proporcje i odcienie, filtrowane prześwity oraz nieregularne obrzeża zagajników. Budżet siatek jest niższy niż w pierwszym modelu 3D. Ocena wyglądu przez użytkownika i sprzętowego kosztu pozostaje otwarta; bez zmian Classic i chmur.
