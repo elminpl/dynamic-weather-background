@@ -45,3 +45,6 @@ Auto otrzymało dłuższe okna potwierdzenia, zapas GPU, osobne progi awansu/spa
 
 
 Auto chroni teraz jakość przy rozpoznanym obciążeniu interfejsu, z priorytetem potwierdzonego przeciążenia GPU. Monitor działa pasywnie w przeglądarce; docelowe HA nie było zmieniane. Podgląd otrzymał działające pioruny Physical Sky i Classic. Następny krok nadal obejmuje ocenę na urządzeniach i w rzeczywistym interfejsie po udostępnieniu HA; testy Chromium i zegara nie zastępują tej oceny.
+
+
+Dodano powierzchniową roślinność wzgórz i łąk w obu silnikach: trawę, zagajniki, polany i nieregularną granicę lasu. Bez dodatkowych próbek szumu i modeli drzew; szczegóły są filtrowane z odległością. Ocena kosztu na fizycznych GPU nadal wymaga pomiaru sprzętowego.

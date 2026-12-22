@@ -4,6 +4,7 @@ import argparse,base64,json,statistics
 from playwright.sync_api import sync_playwright
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--save',type=Path)
+parser.add_argument('--hills-change',action='store_true',help='dopuść zmieniony obraz łąk; wymagaj niezmienionych gór i nieba')
 parser.add_argument('--compare',type=Path)
 parser.add_argument('--source-dir',type=Path)
 parser.add_argument('--report',type=Path)
@@ -57,10 +58,18 @@ if args.save:
 if args.compare:
     for key,value in result['frames'].items():
         p=base64.b64decode(value);q=(args.compare/(key+'.rgba')).read_bytes()
-        assert p==q,(key,sum(a!=b for a,b in zip(p,q)))
+        hills=key.startswith('classic-false-') or key.startswith('gl-') and key.split('-')[2]=='2'
+        if args.hills_change and hills:
+            width,height=(640,400) if key.startswith('classic') else (192,120)
+            row=width*4
+            # Bufor GL ma początek na dole, Canvas na górze.
+            sky=slice(row*height//2,None) if key.startswith('gl-') else slice(None,row*height//2)
+            assert p[sky]==q[sky],('Zmiana nieba',key)
+            assert sum(a!=b for a,b in zip(p,q))>100,('Brak roślinności',key)
+        else:assert p==q,(key,sum(a!=b for a,b in zip(p,q)))
     before=json.loads((args.compare/'cost.json').read_text())
     groups={'Classic geometry':lambda k:k.endswith('-geometry'),'Classic repaint':lambda k:k.endswith('-paint'),'Classic cached':lambda k:k.endswith('-cached'),'WebGL mountains':lambda k:k.startswith('gl-') and k.split('-')[2]=='1','WebGL hills':lambda k:k.startswith('gl-') and k.split('-')[2]=='2'}
-    print('RGBA zgodne bajt w bajt:',len(result['frames']))
+    print('Sprawdzone bufory (góry/niebo bez zmian, łąki celowo zmienione):' if args.hills_change else 'RGBA zgodne bajt w bajt:',len(result['frames']))
     for name,predicate in groups.items():
         keys=[k for k in before if predicate(k) and k in result["cost"]]
         if not keys:continue

@@ -237,3 +237,10 @@ Po zmianach Auto uruchom też pacing, sky, context, lab-regression, release-pack
 `python3 scripts/test-storm-preview.py` otwiera rzeczywistą stronę, steruje zegarem i kontroluje parametry wysyłane do WebGL/Classic. Sprawdza burzę, inną pogodę, pauzę i reduced motion. Draw jest tam kontrolowane. `python3 scripts/test-storm-pixels.py` renderuje natywne bufory Chromium/SwiftShadera: WebGL1/2, Cinema w dzień i noc oraz Classic. Wymaga zauważalnego wzrostu jasności pikseli po impulsie i kanale. Nie oznacza to walidacji fizyki piorunów ani FPS telefonu.
 
 Timer może zwracać obiekt callbacków również bez aktywnego zapytania GPU, aby mierzyć przedział własnego submit. Test-gpu-timing sprawdza wtedy brak nowych zapytań i brak wymyślonych wyników. Odczyty zapytań nadal czekają na dostępność i odrzucają disjoint.
+
+
+### Roślinność wzgórz i łąk
+
+`python3 scripts/test-landscape.py` wymaga obecności polan, przejść i gęstych zagajników, zmiennej faktury trawy, skończonych danych oraz zachowania rozmiaru i ponownego użycia cache. Testy land-state oraz lab-regression sprawdzają pory roku, śnieg i azymut obu silników.
+
+Porównanie z wcześniejszym buildem: zapisz baseline przez `test-render-cost.py --save KATALOG`, a następnie uruchom `test-render-cost.py --compare KATALOG --hills-change`. Ten tryb dopuszcza i wymaga zmian łąk, ale wymaga identycznego nieba oraz wszystkich kadrów gór. Obejmuje 36 obrazów WebGL1/2 i Classic, dzień, świt, noc, śnieg i różne azymuty. Bez `--hills-change` nadal obowiązuje pełna identyczność RGBA. Mediany obejmują synchronizację odczytem; SwiftShader nie jest sprzętowym pomiarem GPU.

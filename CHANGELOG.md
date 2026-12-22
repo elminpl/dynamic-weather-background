@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Wzgórza i łąki w Physical Sky i Classic: drobna faktura trawy, nieregularne zagajniki, polany i zróżnicowane korony. Granica lasu wykorzystuje kilka skal istniejących pól terenu, a szczegóły zanikają wraz z odległością i rozmiarem piksela. Zachowano sezonowość, śnieg, azymut i buforowanie Classic; bez nowych modeli, tekstur i próbek szumu.
+
 - Auto odróżnia potwierdzony koszt GPU od opóźnień poza rendererem. Przy rozpoznanym obciążeniu UI chroni jakość chmur i wstrzymuje awans; rzeczywiste przeciążenie GPU nadal ma pierwszeństwo. Wykorzystuje Long Tasks z odjęciem własnego draw/submit, krótką ochronę nawigacji i dostępny zapas GPU.
 - Przywrócono błyski i kanały piorunów w burzy samodzielnego podglądu Physical Sky oraz błyskawice Classic. Pauza animacji i reduced motion je wyłączają; dodatkowego przełącznika piorunów nie dodano.
 

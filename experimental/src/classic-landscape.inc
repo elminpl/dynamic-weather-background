@@ -47,12 +47,22 @@ function classicLandGeometry(w,h,mountain,azimuth=0){
         const px=dx*depth,pz=dz*depth,h0=classicLandHeight(px,pz,mountain),e=Math.max(mountain?.12:.035,depth/fullHeight);
         const nx=(h0-classicLandHeight(px+e,pz,mountain))/e,nz=(h0-classicLandHeight(px,pz+e,mountain))/e,length=Math.hypot(nx,1,nz);
         const alpine=mountain?Math.max(0,Math.min(1,(h0-1.1)/.45)):0;
-        const forest=Math.max(0,Math.min(1,(landNoise(px*.8+2,pz*.8+8)-.4)/.25))*(1-alpine);
-        const detail=landNoise(px*38+21,pz*38),patch=landNoise(px*5,pz*5+5.1),crown=.72+.65*landNoise(px*95+32,pz*95);
+        let forest=Math.max(0,Math.min(1,(landNoise(px*.8+2,pz*.8+8)-.4)/.25))*(1-alpine);
+        const detail=landNoise(px*38+21,pz*(mountain?38:110)),patch=landNoise(px*5,pz*5+5.1);
+        let crown=.72+.65*landNoise(px*95+32,pz*95);
         const i=((row-top)*width+x)*8;
+        let meadow=0;
+        if(!mountain){
+          const edge=Math.max(0,Math.min(1,(forest+.6*(patch-.5)+.18*(detail-.5)-.22)/.5));
+          forest=edge*edge*(3-2*edge);
+          const f=Math.max(0,Math.min(1,(depth/fullHeight-.001)/.007)),fine=1-f*f*(3-2*f);
+          const bud=Math.max(0,Math.min(1,((crown-.72)/.65-.22)/.56));
+          crown=.72+.65*(.5*(1-fine)+fine*bud*bud*(3-2*bud));
+          meadow=fine*.16*(detail-.5);
+        }
         data[i]=patch;data[i+1]=forest;data[i+2]=crown*(.94+.1*detail);
         data[i+3]=nx/length;data[i+4]=1/length;data[i+5]=nz/length;data[i+6]=depth;
-        data[i+7]=mountain?Math.max(alpine*.8,1-Math.max(0,Math.min(1,(1/length-.72)/.24))):0;
+        data[i+7]=mountain?Math.max(alpine*.8,1-Math.max(0,Math.min(1,(1/length-.72)/.24))):meadow;
       }
       open=y;
     }
@@ -100,7 +110,7 @@ function classicHills(ctx,w,h,scene,config={}){
       const hold=Math.max(0,Math.min(1,(land.data[i+4]-.45)/.49));
       const snow=f*f*(3-2*f)*hold*hold*(3-2*hold)*(1-.45*forest);
       for(let k=0;k<3;k++){
-        const grassColor=grass[k]*(1-land.data[i+7])+[122,117,105][k]*land.data[i+7];
+        const grassColor=mountain?grass[k]*(1-land.data[i+7])+[122,117,105][k]*land.data[i+7]:grass[k]*(1+land.data[i+7]);
         const albedo=grassColor*(.88+.24*patch)*(1-forest)+trees[k]*land.data[i+2]*forest;
         let c=(albedo*(1-snow)+[216,226,234][k]*snow)*shade;
         if(low)c*=[1.11,.96,.85][k];

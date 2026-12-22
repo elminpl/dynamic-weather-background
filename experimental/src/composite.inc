@@ -473,7 +473,8 @@ vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   float alpine=mountain*smoothstep(1.1,1.55,h);
   forest*=1.0-alpine;
   float patch=noise3(vec3(p*5.0,5.1));
-  float detail=noise3(vec3(p*38.0,21.0));
+  float detail=noise3(vec3(p*vec2(38.0,mix(110.0,38.0,mountain)),21.0));
+  // Polany i zagajniki korzystają z tych samych pól co ściółka; bez dodatkowych próbek szumu.
   vec3 grass=mix(vec3(.20,.17,.10),vec3(.11,.17,.060),uLand.x);
   grass=mix(grass,vec3(.21,.14,.065),uLand.y*.32)*(.88+.24*patch);
   vec3 leaves=mix(vec3(.065,.055,.035),vec3(.055,.105,.04),uLand.x);
@@ -482,6 +483,13 @@ vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   vec3 rock=vec3(.17,.16,.145);
   grass=mix(grass,rock,max(alpine*.8,mountain*(1.0-smoothstep(.72,.96,normal.y))));
   float crown=noise3(vec3(p*95.0,32.0));
+  if(mountain<.5){
+    // Rozmywanie drobnej trawy i koron wraz ze śladem piksela zapobiega migotaniu.
+    float fine=clamp(1.0-far*pxh*125.0,0.0,1.0);
+    forest=clamp(forest+.6*(patch-.5)+.18*(detail-.5),0.0,1.0);
+    grass*=1.0+fine*.16*(detail-.5);
+    crown=mix(.5,crown*crown*(3.0-2.0*crown),fine);
+  }
   trees*=.72+.65*crown;
   vec3 albedo=mix(grass,trees,forest)*(.87+.22*detail*exp(-far*.3));
   float snowMask=smoothstep(patch*.85,patch*.85+.15,uLand.z)

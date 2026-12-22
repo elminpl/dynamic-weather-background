@@ -20,6 +20,14 @@ with sync_playwright() as pw:
       if(new Set(ctx.getImageData(0,280,600,80).data).size<30)throw Error('Classic');
       const image=()=>ctx.getImageData(0,280,600,80).data;
       const hills=image(),geometry=classicLandGeometry(600,360,false);
+      const zones=[0,0,0];let texture=0,count=0;
+      for(let i=0;i<geometry.data.length;i+=8){
+        if(!geometry.data[i+6])continue;
+        if(!Array.from(geometry.data.slice(i,i+8)).every(Number.isFinite))throw Error('Niepoprawna geometria');
+        const forest=geometry.data[i+1];zones[forest<.15?0:forest>.8?2:1]++;
+        texture+=Math.abs(geometry.data[i+7]);count++;
+      }
+      if(zones.some(n=>n<100)||texture/count<.001||geometry.data.length!==geometry.width*geometry.height*8)throw Error('Polany, granica lasu, zagajniki, trawa lub rozmiar cache '+zones);
       classicHills(ctx,600,360,{time:'night'});
       const night=image();
       if(classicLandGeometry(600,360,false)!==geometry)throw Error('Przebudowa geometrii przy zmianie światła');

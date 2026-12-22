@@ -259,3 +259,10 @@ Powód okna w statystyce Auto: GPU oznacza przekroczony pomiar, UI — ochronę 
 ### Burza w podglądzie
 
 Podgląd Physical Sky używa tego samego stormPulse co karta: pierwszy impuls po około 1,2 s animacji, pojedynczy zanikający błysk i kanał, kolejne wyładowania co około 6–13 s. Kierunek kanału pozostaje związany ze sceną podczas obrotu. Classic korzysta z istniejącego generatora błyskawic i ograniczeń swojego profilu. Efekty są aktywne tylko dla burzy z włączoną animacją, bez reduced motion. Inna pogoda, pauza i ograniczenie ruchu wyłączają impuls. Nie dodano przełącznika piorunów ani nie zmieniono shaderów.
+
+
+### Roślinność wzgórz i łąk
+
+Oba silniki wykorzystują istniejące pola szumu terenu w trzech skalach: zasięg lasu, polany i drobne korony/trawa. Przebieg granicy lasu jest modulowany polanami i lokalnym detalem, zamiast jednolitego przejścia między dwoma kolorami. Wydłużona faktura trawy i zaokrąglona zmienność jasności koron są zakotwiczone w świecie, zatem obracają się z krajobrazem. To proceduralna roślinność powierzchniowa, nie osobne modele 3D ani pojedyncze źdźbła. Nie dodano próbek szumu, marszu promieni, przebiegów, tekstur ani zapytań sieciowych.
+
+Drobne szczegóły są tłumione wraz ze śladem piksela i odległością. Sezonowe kolory liści/trawy, oświetlenie, mgła i maska śniegu pozostają aktywne. Góry nie korzystają z nowej roślinności. Classic zapisuje ją przy tworzeniu geometrii w istniejących ośmiu kanałach Float32, bez zwiększania rozmiaru cache; kolejna klatka kopiuje gotowy obraz. Wyliczenie geometrii i przemalowanie po zmianie pogody nadal mają jednorazowy koszt.

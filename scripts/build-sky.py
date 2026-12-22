@@ -61,7 +61,7 @@ for name in parts.split():
         data = data.replace(b"@HYG@", base64.b64encode(catalog))
     # Pomijamy samodzielne komentarze liniowe w zasobie HA, zachowujemy licencje.
     # Limit inline HA wynosi 128 000 bajtów. Usuń wcięcia poza literałami GLSL.
-    trim = name in ("utils", "astronomy", "stars", "weather", "camera", "renderer", "adapter")
+    trim = name in ("utils", "astronomy", "stars", "weather", "camera", "renderer", "panel", "adapter")
     bundle.extend(b"".join((line.lstrip(b" ") if trim else line)
                            for line in data[len(header):].splitlines(True)
                            if not line.lstrip().startswith(b"//") and (line.strip() or not trim or name == "camera")))
@@ -123,7 +123,8 @@ core = (core[:start] + "    if (c.clouds && coverage>0 && (route().startsWith('/
         core[start:end].lstrip() + core[end:])
 core += (base/'src/classic-clouds.inc').read_text()
 core += shared.decode()
-core += (base/'src/classic-landscape.inc').read_text()
+# Źródło krajobrazu nie zawiera wieloliniowych literałów; usuwamy wyłącznie wcięcia i komentarze.
+core += '\n'.join(line.lstrip() for line in (base/'src/classic-landscape.inc').read_text().splitlines() if not line.lstrip().startswith('//'))+'\n'
 gpu='\n'.join(line.lstrip() for line in (base/'src/gpu-timing.inc').read_text().splitlines())+'\n'
 ui = ('/*\n'+(base.parent/'LICENSE').read_text()+'*/\n'+core+gpu+(base/'src/lab-ui.inc').read_text()+(base/'src/onboarding.inc').read_text()).encode()
 ui_file = base/'ha-lab-ui.js'
