@@ -195,3 +195,12 @@ Góry mają uproszczone samocieniowanie: trzy próbki w stronę światła sprawd
 Classic przechowuje stałą wysokość obserwatora i początkową wartość szumu, zamiast liczyć je dla każdej próbki. Poza obszarem przejściowym zwraca bezpośrednio DEM. Kierunki promieni są przechowywane w Float64Array, zachowując precyzję liczb JavaScript. Kolorowanie korzysta z tych kierunków, a nie z powtarzanych funkcji trygonometrycznych dla każdego piksela. Kierunek światła jest normalizowany raz na malowanie.
 
 WebGL wyznacza stałą wysokość środka DEM i wartość szumu raz na fragment, przekazując je do próbkowania promienia i cieni. Profile wzgórz są liczone tylko dla wzgórz. W obu silnikach samocieniowanie jest pomijane, gdy składowa bezpośrednia światła już wynosi zero. Rozdzielczości, dane źródłowe, kroki promienia, cienie, geometria i paleta pozostają takie same. Porównanie buforów testowych kontroluje zgodność obrazów, a osobny pomiar sprawdza koszty wykonania; nie jest to obietnica określonej liczby FPS na każdym urządzeniu.
+
+
+### Cache pól chmur i pakowanie słownika
+
+Proceduralne pola dwóch warstw chmur Classic zależą wyłącznie od stałego ziarna i numeru warstwy. `classicCloudField` oblicza je raz, zachowując dokładnie te same wartości Float32. Zmiana zachmurzenia, pory dnia lub burzy wymaga ponownego kolorowania tekstur, lecz nie generowania szumu od początku. Dwa pola 512×192 zajmują łącznie 786432 B (768 KiB), niezależnie od liczby zmian pogody. Pierwsze utworzenie pól nadal ma swój koszt. Optymalizacja dotyczy funkcji `classicClouds`; istniejący wybór nowego i starszego rysunku chmur na poszczególnych ścieżkach pozostaje bez zmian.
+
+W obu silnikach samocieniowanie gór przerywa pętlę po uzyskaniu dokładnie zerowego współczynnika światła. Kolejne próbki nie mogłyby już zmniejszyć tej wartości, więc nie zmienia się wynik, rozdzielczość ani maksymalny budżet próbek. Nie zastosowano przybliżonego progu przezroczystości.
+
+Słownik PL/EN w module ustawień jest pakowany przez stdlib zlib podczas buildu i odczytywany lokalnie przez DecompressionStream oraz JSON.parse. Nie korzysta z eval ani zapytań sieciowych. Teksty źródłowe pozostają czytelne w module wejściowym Classic; build sprawdza poprawność danych, a test przeglądarkowy porównuje cały słownik po odczycie. API DecompressionStream było już wymagane przez osadzone dane i shadery. Zysk dotyczy rozmiaru pakietu i zapasu pod limitem 128000 B, nie zmiany jakości renderowania.

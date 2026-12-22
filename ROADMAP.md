@@ -27,3 +27,6 @@ Po kolejnej ocenie użytkownika wariant górski przebudowano na wspólny przykł
 
 
 Pierwszy etap optymalizacji po przebudowie terenu usuwa powtarzane obliczenia, bez obniżania jakości. Nowy test porównuje 36 buforów RGBA i czas wykonania. Sprzętowe pomiary P30 i komputera pozostają wymagane do wniosków o FPS na tych urządzeniach.
+
+
+Drugi etap optymalizacji zachowuje pola szumu chmur Classic między zmianami pogody i bezstratnie pakuje słownik tłumaczeń, odzyskując miejsce w module ustawień. Wprowadzono też dokładne zakończenie sprawdzania cienia po pełnym zasłonięciu. Obrazy porównujemy z wersją 3e0b4ec; pomiary sprzętowe pozostają oddzielnym krokiem.

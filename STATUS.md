@@ -358,3 +358,18 @@ W odosobnionym przebiegu z odczytem: mediana czasu gór WebGL 99,60 → 70,85 ms
 Przeszły też landscape, land-state, terrain-shadow (te same 724/492/40 przyciemnionych składowych), camera, release-package, node --check, build --check i diff --check. Przeszły także końcowe lab-regression i landscape po ograniczeniu tablic kierunków do wariantu górskiego. Bez zmian main, wersji i HA/DOM; gałąź feature pozostaje do akceptacji. Zapisane bufory i raporty robocze są poza repozytorium, a skrypt i instrukcja pozwalają odtworzyć porównanie.
 
 Build Physical Sky 127570 B, SHA-256 681c0ec636423af4fbb7822e36e8574a4b4433f70aed5e88382e8d83f69ae91c; Classic/ustawienia 126500 B, 813af7fc6b4b1c885ce228f954eb2dc302acf2131a7c3594be4a5a538a78a1d8. Oba są poniżej 128000 B. Ograniczony zapas pozostaje tematem kolejnych prac nad budową pakietu, a nie powodem redukcji obecnej jakości.
+
+
+## Drugi etap optymalizacji — wznowienie po przerwaniu limitu
+
+Wznowiono zachowane zmiany na feature/cielo-renderer. Zweryfikowano, że kopie odniesienia są bajt w bajt zgodne z 3e0b4ec i że gałąź zdalna nie zawiera nowszych zmian. Nie rozpoczynano ponownie z main ani nie nadpisywano poprzedniej optymalizacji.
+
+Classic rozdziela generowanie stałego pola szumu od kolorowania tekstury chmur. Dwa pola Float32 512×192 są tworzone leniwie raz na numer warstwy i ponownie używane przy zmianach zachmurzenia, pory dnia i burzy. Test kontroluje tożsamość pól i limit 786432 B (768 KiB). Pierwsza generacja nadal kosztuje; zysk dotyczy przygotowania tekstur po kolejnych zmianach parametrów. Dotychczasowy wybór nowego i starszego wariantu chmur na ścieżkach pozostaje bez zmian. W obu rendererach dodano dokładne zakończenie pętli cieniowania po uzyskaniu shadow=0; dalsze próbki nie mogłyby zmniejszyć wyniku.
+
+Bezstratnie spakowano słownik Classic PL/EN przez zlib/Base64 w buildzie, z lokalnym JSON.parse/DecompressionStream, bez eval i sieci. Test przeglądarkowy potwierdził wszystkie 218 tekstów. Plik modułu ustawień zmniejszył się z 126500 do 120753 B względem 3e0b4ec, mimo dodania cache chmur. Pozostałe źródłowe teksty i moduł wejściowy Classic są niezmienione.
+
+Odosobniony pomiar Chromium przed/po: przygotowanie tekstury warstwy 0 15,40 → 3,80 ms (75,3% mniej), warstwy 1 14,20 → 2,40 ms (83,1% mniej). Są to mediany pięciu próbek po rozgrzaniu, z odczytem Canvas. Wszystkie 36 tekstur są zgodne bajt w bajt. Osobne porównanie 36 kadrów WebGL1/2 i Classic również nie znalazło żadnej zmiany RGBA. Pomiar gór WebGL 83,30 → 82,70 ms nie potwierdza istotnego dodatkowego zysku GPU w tym etapie; pozostałe zmiany czasów mieszczą się w zmienności przebiegów, więc nie przypisujemy im gwarantowanego wzrostu FPS. P30 i fizyczne GPU pozostają niezmierzone.
+
+Przeszły cloud-cache (obrazy, tożsamość i rozmiar pól), render-cost (36 kadrów), packed-translations (pełny słownik), editor PL/EN, release-package, terrain-shadow (niezmienione 724/492/40), lab-regression i webgl-tabs (sześć zmian, zachowane obiekty i rosnący czas). Przeszły build --check, node --check i diff --check. Obrazy porównano automatycznie z zapisanymi buforami; nie zmieniono geometrii, tekstur źródłowych ani budżetów jakości. To testy lokalne Chromium/SwiftShader, nie prywatnego HA.
+
+Build Physical Sky 127578 B (zapas 422 B), SHA-256 e7326323817b626cf2b2ecefc2981a4eb3939fb2576174de7a991f448361f103. Ustawienia/Classic 120753 B (zapas 7247 B), ebb82f1235c3bd428f9413b2c193971e43fd38b51753cff3e941b9e392d418de. Odczyt HTTP podglądu sprawdza aktualne pliki. Zmiany tylko na feature, bez publikacji, main i HA/DOM. Cofnięcie commita usuwa dodatkowy cache i przywraca niepakowany słownik, bez migracji ustawień.

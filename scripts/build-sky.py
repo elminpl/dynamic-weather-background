@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import base64
 import zlib
+import json
 from sky_glsl import pack_shaders
 
 LIMIT = 128000
@@ -74,6 +75,16 @@ classic = (base.parent / 'dist/dynamic-weather-background.js').read_text()
 def section(start, end):
     return classic[classic.index(start):classic.index(end, classic.index(start))]
 core = section('/* Dynamic Weather', 'const owners =')
+# Słownik jest danymi JSON: pakowanie bez eval i bez zmiany tekstów PL/EN.
+translation_start=core.index('const TRANSLATIONS = ')
+translation_end=core.index(';\n',translation_start)
+translation_raw=core[translation_start+len('const TRANSLATIONS = '):translation_end].encode()
+translation_data=zlib.compress(translation_raw,9)
+assert json.loads(zlib.decompress(translation_data))==json.loads(translation_raw)
+translation_base64=base64.b64encode(translation_data).decode()
+translation_loader=f'const TRANSLATIONS = JSON.parse(await new Response(new Blob([Uint8Array.from(atob("{translation_base64}"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate"))).text());'
+core=core[:translation_start]+translation_loader+core[translation_end+1:]
+
 # Z Classic korzystamy tylko z pasywnego obrazu treści, bez kopiowania tła WebGL.
 core += section('const tabTypes=', 'function globalTabConfig(').replace('function activeTabView()', 'function originalTabView()')
 snapshot = section('let outgoingTab=null;', 'window.addEventListener("click",event=>')

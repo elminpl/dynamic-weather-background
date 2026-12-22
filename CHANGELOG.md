@@ -96,6 +96,10 @@ Earlier versions, including the internal 1.7.1, were development builds.
 
 ## Niewydane
 
+- Classic ponownie wykorzystuje stałe pola dwóch warstw chmur przy zmianie pogody i oświetlenia. Kolory i alfa pozostają identyczne; dodatkowy cache ma ograniczone 768 KiB.
+- Cieniowanie gór kończy dalsze sprawdzanie przesłonięcia po osiągnięciu dokładnie zerowego światła, bez przybliżeń i zmiany obrazu.
+- Bezstratnie spakowano słownik PL/EN używany przez Classic. Moduł ustawień jest o około 5,7 kB mniejszy niż w poprzednim etapie optymalizacji, z zachowaniem wszystkich tekstów.
+
 - Zoptymalizowano obliczenia terenu bez zmiany rozdzielczości, geometrii, map i liczby próbek: ponowne użycie stałych i kierunków w Classic oraz stałych odczytów i warunkowych obliczeń cieni w WebGL. Dodano porównanie obrazów RGBA i czasu wykonania.
 
 - Przebudowano góry na podstawie lokalnego wyciągu SRTM Gór Białych: wspólne doliny i nieregularne grzbiety w obu silnikach, z zachowaniem łagodnego pierwszego planu. Dodano źródło, atrybucję i skrypt odtworzenia danych.

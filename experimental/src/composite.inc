@@ -459,6 +459,7 @@ vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
       float d=.24*float(i*i);
       float rise=(landHeight(p+sunXZ*d,center,origin)-h)/d;
       shadow=min(shadow,smoothstep(-.025,.025,slope-rise));
+      if(shadow==0.0)break;
     }
     direct*=shadow;
   }

@@ -24,230 +24,7 @@ THE SOFTWARE.
 /* Dynamic Weather Background v2.1.0 | MIT | No runtime dependencies. */
 export const VERSION = "2.1.0";
 export const CONDITIONS = ["sunny", "clear-night", "partlycloudy", "cloudy", "rainy", "pouring", "snowy", "snowy-rainy", "fog", "lightning", "lightning-rainy", "windy", "windy-variant", "hail", "exceptional"];
-const TRANSLATIONS = {
-  "en": {
-    "label.view_transition_global": "Use this card as the dashboard-wide transition controller (only one card)",
-    "label.view_swipe": "Swipe between dashboard tabs on touchscreens",
-    "label.view_fade_ms": "Fade duration (ms)",
-    "label.view_transition": "Dashboard tab transition",
-    "label.view_transition_ms": "Transition duration (ms)",
-    "option.fade_slide": "Fade + slide",
-    "option.fade": "Fade",
-    "option.slide": "Slide",
-    "label.card_effect": "Card appearance",
-    "label.glass_blur": "Glass blur (px)",
-    "label.glass_shine": "Glass shine (%)",
-    "label.card_border": "Subtle border",
-    "label.card_shadow": "Shadow strength (%)",
-    "label.lightning_strength": "Lightning strength (%)",
-    "label.lightning_interval": "Time between flashes (s)",
-    "label.precipitation_intensity": "Precipitation intensity (%)",
-    "label.precipitation_speed": "Precipitation speed (%)",
-    "label.card_background_transparency": "Card background transparency (%)",
-    "label.fade_card_content": "Enable additional transparency for text, icons and media",
-    "label.card_content_transparency": "Text, icon and media transparency (%)",
-    "label.hide_card": "Hide card outside edit mode",
-    "label.entity": "Weather entity",
-    "label.sun_entity": "Sun entity",
-    "label.cloud_speed": "Cloud travel time — layer 1 (s)",
-    "label.cloud_speed_secondary": "Cloud travel time — layer 2 (s)",
-    "label.cloud_opacity": "Cloud opacity (%)",
-    "label.effects_opacity": "Precipitation and fog opacity (%)",
-    "label.clouds": "Clouds",
-    "label.rain": "Rain",
-    "label.snow": "Snow",
-    "label.hail": "Hail",
-    "label.fog": "Fog",
-    "label.lightning": "Lightning during thunderstorms",
-    "label.animation": "Animation",
-    "label.performance": "Performance",
-    "label.preview_weather": "Weather test (until the editor closes)",
-    "label.preview_time": "Time of day preview",
-    "label.preview_cloud_coverage": "Preview cloud coverage (%)",
-    "option.none": "Default (no effect)",
-    "option.glass": "Glass — clear glass",
-    "option.frosted": "Frosted — frosted glass",
-    "option.soft": "Soft — border and shadow",
-    "option.auto": "Automatic",
-    "option.reduced": "Reduced",
-    "option.off": "Off",
-    "option.high": "High",
-    "option.balanced": "Balanced",
-    "option.battery": "Battery saver",
-    "option.day": "Day",
-    "option.night": "Night",
-    "option.dawn": "Dawn",
-    "option.dusk": "Dusk",
-    "option.sunny": "Sunny",
-    "option.clear-night": "Clear night",
-    "option.partlycloudy": "Partly cloudy",
-    "option.cloudy": "Cloudy",
-    "option.rainy": "Rain",
-    "option.pouring": "Heavy rain",
-    "option.snowy": "Snow",
-    "option.snowy-rainy": "Sleet",
-    "option.fog": "Fog",
-    "option.lightning": "Thunderstorm",
-    "option.lightning-rainy": "Thunderstorm with rain",
-    "option.windy": "Windy",
-    "option.windy-variant": "Windy and cloudy",
-    "option.hail": "Hail",
-    "option.exceptional": "Exceptional conditions",
-    "group.basic": "Basics",
-    "group.appearance": "Card appearance",
-    "group.clouds": "Sky and clouds",
-    "group.precipitation": "Precipitation and fog",
-    "group.storm": "Thunder and lightning",
-    "group.animation": "Animation and performance",
-    "group.preview": "Preview and testing",
-    "invalidConfig": "Configuration must be an object.",
-    "invalidOption": "Invalid option: {key}",
-    "invalidNumber": "{key}: expected a number between {min} and {max}",
-    "invalidBoolean": "{key}: expected true or false",
-    "invalidEntity": "Invalid entity: {key}",
-    "noWeather": "Weather data unavailable. Showing a fallback sky.",
-    "active": "Background active on this view only",
-    "occupied": "Another card already controls this view’s background.",
-    "inactive": "This card controls the background of the view where you place it.",
-    "help": "Shorter times make clouds move faster. Automatic mode respects your system’s reduced motion setting. The preview leaves Home Assistant entities unchanged.",
-    "glassHint": "Higher values strengthen the selected card effect. Blur is capped at 8 px on mobile.",
-    "lightningHint": "Controls the intensity of the flash and lightning bolt. Reduced motion disables lightning.",
-    "precipitationHint": "100% is the default. Higher values increase intensity or speed.",
-    "transparencyHint": "0% is fully opaque and 100% is fully transparent. Blur and shine are independent of this setting.",
-    "diagnostics": "Live diagnostics",
-    "reset": "End test and return to live weather",
-    "description": "Animated background for a Home Assistant view, based on weather and sun position.",
-    "source": "Source",
-    "weather": "Weather",
-    "scene": "Scene",
-    "previewOnly": "PREVIEW ONLY",
-    "time": "Time of day",
-    "coverage": "Cloud cover",
-    "sun": "Sun",
-    "precipitation": "Precipitation",
-    "storm": "Lightning",
-    "glass": "Glass",
-    "transition": "Transition",
-    "automaticContrast": "automatic contrast",
-    "inactiveEffect": "inactive",
-    "noData": "no data",
-    "yes": "yes",
-    "no": "no",
-    "unknown": "Unknown",
-    "unavailable": "Unavailable"
-  },
-  "pl": {
-    "label.view_transition_global": "Globalne ustawienia przejść (włącz tylko w jednej karcie)",
-    "label.view_swipe": "Przełączanie zakładek gestem na ekranie dotykowym",
-    "label.view_fade_ms": "Czas przenikania (ms)",
-    "label.view_transition": "Animacja zakładek całego dashboardu",
-    "label.view_transition_ms": "Czas przejścia (ms)",
-    "option.fade_slide": "Przenikanie + przesunięcie",
-    "option.fade": "Przenikanie",
-    "option.slide": "Przesunięcie",
-    "label.card_effect": "Efekt wyglądu kart",
-    "label.glass_blur": "Rozmycie szkła (px)",
-    "label.glass_shine": "Połysk szkła (%)",
-    "label.card_border": "Delikatne obramowanie",
-    "label.card_shadow": "Siła cienia (%)",
-    "label.lightning_strength": "Siła błyskawic (%)",
-    "label.lightning_interval": "Odstęp między wyładowaniami (s)",
-    "label.precipitation_intensity": "Intensywność opadów (%)",
-    "label.precipitation_speed": "Prędkość opadów (%)",
-    "label.card_background_transparency": "Przezroczystość teł kart (%)",
-    "label.fade_card_content": "Włącz dodatkową przezroczystość tekstu, ikon i multimediów",
-    "label.card_content_transparency": "Przezroczystość tekstu, ikon i multimediów (%)",
-    "label.hide_card": "Ukryj kartę poza trybem edycji",
-    "label.entity": "Encja pogody",
-    "label.sun_entity": "Encja Słońca",
-    "label.cloud_speed": "Czas przesuwania chmur — warstwa 1 (s)",
-    "label.cloud_speed_secondary": "Czas przesuwania chmur — warstwa 2 (s)",
-    "label.cloud_opacity": "Widoczność chmur (%)",
-    "label.effects_opacity": "Widoczność opadów i mgły (%)",
-    "label.clouds": "Chmury",
-    "label.rain": "Deszcz",
-    "label.snow": "Śnieg",
-    "label.hail": "Grad",
-    "label.fog": "Mgła",
-    "label.lightning": "Błyskawice podczas burzy i burzy z deszczem",
-    "label.animation": "Animacje",
-    "label.performance": "Wydajność",
-    "label.preview_weather": "Test pogody (tylko do zamknięcia edytora)",
-    "label.preview_time": "Podgląd pory dnia",
-    "label.preview_cloud_coverage": "Zachmurzenie w podglądzie (%)",
-    "option.none": "Standardowy (bez efektu)",
-    "option.glass": "Glass — przezroczyste szkło",
-    "option.frosted": "Frosted — matowe szkło",
-    "option.soft": "Soft — obramowanie i cień",
-    "option.auto": "Automatycznie",
-    "option.reduced": "Ograniczone",
-    "option.off": "Wyłączone",
-    "option.high": "Wysoka",
-    "option.balanced": "Zrównoważona",
-    "option.battery": "Oszczędzanie energii",
-    "option.day": "Dzień",
-    "option.night": "Noc",
-    "option.dawn": "Świt",
-    "option.dusk": "Zmierzch",
-    "option.sunny": "Słonecznie",
-    "option.clear-night": "Bezchmurna noc",
-    "option.partlycloudy": "Częściowe zachmurzenie",
-    "option.cloudy": "Pochmurno",
-    "option.rainy": "Deszcz",
-    "option.pouring": "Ulewa",
-    "option.snowy": "Śnieg",
-    "option.snowy-rainy": "Deszcz ze śniegiem",
-    "option.fog": "Mgła",
-    "option.lightning": "Burza",
-    "option.lightning-rainy": "Burza z deszczem",
-    "option.windy": "Wiatr",
-    "option.windy-variant": "Wiatr i chmury",
-    "option.hail": "Grad",
-    "option.exceptional": "Wyjątkowe warunki",
-    "group.basic": "Podstawowe",
-    "group.appearance": "Wygląd kart",
-    "group.clouds": "Niebo i chmury",
-    "group.precipitation": "Opady i mgła",
-    "group.storm": "Burza i błyskawice",
-    "group.animation": "Animacja i wydajność",
-    "group.preview": "Podgląd i testowanie",
-    "invalidConfig": "Konfiguracja musi być obiektem.",
-    "invalidOption": "Niepoprawna opcja: {key}",
-    "invalidNumber": "{key}: wymagana liczba {min}–{max}",
-    "invalidBoolean": "{key}: wymagana wartość true/false",
-    "invalidEntity": "Niepoprawna encja: {key}",
-    "noWeather": "Brak danych pogody — zastępcze niebo.",
-    "active": "Tło aktywne tylko na tej stronie",
-    "occupied": "Tło obsługuje już inna karta w tym widoku.",
-    "inactive": "Ta karta steruje tłem tylko strony, na której ją dodasz.",
-    "help": "Niższy czas = szybsze chmury. „Automatycznie” respektuje systemowe ograniczenie ruchu. Podgląd nie zmienia encji HA.",
-    "glassHint": "Dotyczy wybranego efektu kart. Wyższa wartość wzmacnia efekt. Na telefonie rozmycie ma limit 8 px.",
-    "lightningHint": "Siła rozświetlenia nieba i widoczność rozgałęzionego pioruna. Ograniczenie ruchu wyłącza błyskawice.",
-    "precipitationHint": "100% = normalne opady. Wyższa wartość zwiększa intensywność lub prędkość.",
-    "transparencyHint": "0% = pełne krycie koloru, 100% = całkowita przezroczystość. Rozmycie i połysk nie zmieniają tego ustawienia.",
-    "diagnostics": "Diagnostyka na żywo",
-    "reset": "Zakończ test i wróć do pogody na żywo",
-    "description": "Dynamiczne tło wybranego widoku: pogoda, chmury i Słońce.",
-    "source": "Źródło",
-    "weather": "Pogoda",
-    "scene": "Scena",
-    "previewOnly": "TYLKO PODGLĄD",
-    "time": "Pora dnia",
-    "coverage": "Zachmurzenie",
-    "sun": "Słońce",
-    "precipitation": "Opady",
-    "storm": "Burza",
-    "glass": "Glass",
-    "transition": "Przejście",
-    "automaticContrast": "kontrast automatyczny",
-    "inactiveEffect": "nieaktywny",
-    "noData": "brak danych",
-    "yes": "tak",
-    "no": "nie",
-    "unknown": "Nieznany",
-    "unavailable": "Niedostępny"
-  }
-};
+const TRANSLATIONS = JSON.parse(await new Response(new Blob([Uint8Array.from(atob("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"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate"))).text());
 
 export function languageFor(hass) {
   const locale = hass?.locale?.language || hass?.language || "en";
@@ -736,9 +513,11 @@ function captureOutgoingTab(view){
 // Dwie bezszwowe warstwy szumu. Koszt generowania ponosimy tylko przy
 // zmianie pory lub pogody. Klatki animacji przesuwają gotowe tekstury.
 let cloudCache;
-function cloudTile(layer,cover,night,storm,low){
-  const tile=document.createElement('canvas'),w=tile.width=512,h=tile.height=192;
-  const ctx=tile.getContext('2d'),img=ctx.createImageData(w,h);
+// Stałe pola obu warstw są niezależne od zachmurzenia i oświetlenia.
+const cloudFields=[];
+function classicCloudField(layer){
+  if(cloudFields[layer])return cloudFields[layer];
+  const w=512,h=192;
   let seed=2179+layer*371;
   const grid=Float32Array.from({length:65536},()=>{
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -751,8 +530,6 @@ function cloudTile(layer,cover,night,storm,low){
     const p=(j&255)*256,q=((j+1)&255)*256,l=i%n,r=(i+1)%n;
     return (grid[p+l]*(1-a)+grid[p+r]*a)*(1-b)+(grid[q+l]*(1-a)+grid[q+r]*a)*b;
   }
-  const shade=night?[28,39,62]:storm?[47,60,78]:low?[96,82,104]:[103,127,154];
-  const lit=night?[107,124,151]:storm?[153,165,179]:low?[255,192,145]:[255,253,248];
   const field=new Float32Array(w*h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const u=x/w,v=y/h;
@@ -762,6 +539,15 @@ function cloudTile(layer,cover,night,storm,low){
       f+=k*noise(u+warp,v*(layer?1.05:1.75)+warp,n);
     field[y*w+x]=f;
   }
+  cloudFields[layer]=field;
+  return field;
+}
+function cloudTile(layer,cover,night,storm,low){
+  const tile=document.createElement('canvas'),w=tile.width=512,h=tile.height=192;
+  const ctx=tile.getContext('2d'),img=ctx.createImageData(w,h);
+  const field=classicCloudField(layer),smooth=x=>x*x*(3-2*x);
+  const shade=night?[28,39,62]:storm?[47,60,78]:low?[96,82,104]:[103,127,154];
+  const lit=night?[107,124,151]:storm?[153,165,179]:low?[255,192,145]:[255,253,248];
   for(let i=0;i<field.length;i++){
     const y=Math.floor(i/w),v=y/h,f=field[i];
     const density=smooth(Math.max(0,Math.min(1,(f-.69+cover*.54-v*v*.12)*5)));
@@ -911,6 +697,7 @@ function classicHills(ctx,w,h,scene,config={}){
         for(let j=1;j<=3;j++){
           const distance=.24*j*j,rise=(classicLandHeight(px+sx*distance,pz+sz*distance,true)-base)/distance;
           shadow=Math.min(shadow,Math.max(0,Math.min(1,(sunY/horizontal-rise+.025)/.05)));
+          if(shadow===0)break;
         }
         direct*=shadow;
       }

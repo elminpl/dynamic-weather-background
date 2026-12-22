@@ -185,3 +185,10 @@ Każdy przypadek jest rozgrzewany, a następnie mierzony pięć razy. Czas WebGL
 
 
 Opcja `--classic-only` pomija tworzenie kontekstów WebGL i pozwala zmierzyć CPU Classic bez pracy i zwalniania zasobów SwiftShadera w tle. Dla uczciwego porównania uruchom ją zarówno dla zapisu odniesienia, jak i dla `--compare`. W pomiarze CPU porównuj osobno tworzenie geometrii, kolorowanie po zmianie światła/pogody i używanie gotowego bufora. Oszczędności pierwszych dwóch operacji nie są równoznaczne ze wzrostem FPS każdej klatki animacji chmur.
+
+
+### Cache chmur i dane tłumaczeń
+
+`python3 scripts/test-cloud-cache.py --source work/ui-before.js --save work/cloud-reference` tworzy odniesienie z modułu przed optymalizacją (np. `git show 3e0b4ec:experimental/ha-lab-ui.js`). `--compare work/cloud-reference --report work/cloud-after.json` porównuje każdy bajt 36 tekstur: dwie warstwy, trzy zachmurzenia, dzień/świt/noc i burzę włączoną/wyłączoną. Test kontroluje też ponowne użycie tych samych pól przy zmianach parametrów i rozmiar cache, a następnie mierzy pięć próbek ponownego przygotowania tekstury po rozgrzaniu. Przed pomiarem wykonuje odczyt danych Canvas. Zysk dotyczy tej operacji, nie FPS całej animacji. Nie uruchamiaj równolegle innych testów wydajności.
+
+`python3 scripts/test-packed-translations.py` importuje rzeczywisty moduł w Chromium i porównuje cały słownik z czytelnym źródłem Classic. Test release-package obejmuje też uruchomienie pakietu po odczycie spakowanych danych. `test-render-cost.py` nadal kontroluje 36 kadrów terenu po optymalizacji przerywania cieni.

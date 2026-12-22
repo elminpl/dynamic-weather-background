@@ -89,6 +89,7 @@ function classicHills(ctx,w,h,scene,config={}){
         for(let j=1;j<=3;j++){
           const distance=.24*j*j,rise=(classicLandHeight(px+sx*distance,pz+sz*distance,true)-base)/distance;
           shadow=Math.min(shadow,Math.max(0,Math.min(1,(sunY/horizontal-rise+.025)/.05)));
+          if(shadow===0)break;
         }
         direct*=shadow;
       }
