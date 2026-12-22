@@ -723,8 +723,8 @@ function classicHills(ctx,w,h,scene,config={}){
 // Pomiar asynchroniczny. Brak gl.finish/readPixels i brak zastępowania czasu GPU zegarem CPU.
 export class GpuTiming {
   constructor(gl){
-    this.gl=gl;this.queue=[];this.values={};this.next=0;
-    this.lost=()=>{this.queue=[];this.active=null;this.values={};this.api=null;this.state='lost'};
+    this.gl=gl;this.queue=[];this.values={};this.feedback=[];this.next=0;
+    this.lost=()=>{this.queue=[];this.active=null;this.values={};this.feedback=[];this.api=null;this.state='lost'};
     this.restored=()=>this.init();
     gl.canvas.addEventListener('webglcontextlost',this.lost);
     gl.canvas.addEventListener('webglcontextrestored',this.restored);
@@ -752,7 +752,7 @@ export class GpuTiming {
   clear(){
     if(this.active){this.api?.end();this.api?.drop(this.active.q);this.active=null}
     for(const entry of this.queue)this.api?.drop(entry.q);
-    this.queue=[];this.values={};this.next=0;
+    this.queue=[];this.values={};this.feedback=[];this.next=0;
     if(this.api)this.state='waiting';
   }
   sample(r,now=performance.now()){
@@ -769,7 +769,7 @@ export class GpuTiming {
   begin(name){
     if(!this.api||this.active||this.queue.length>=8||this.api.current())return;
     const q=this.api.create();
-    if(q){this.api.begin(q);this.active={q,name}}
+    if(q){this.api.begin(q);this.active={q,name,at:performance.now()}}
   }
   end(){
     if(!this.active)return;
@@ -786,14 +786,15 @@ export class GpuTiming {
     for(const entry of this.queue){
       if(this.api.ready(entry.q)){
         const ns=this.api.result(entry.q);this.api.drop(entry.q);
-        if(Number.isFinite(ns)&&ns>=0)ready.push([entry.name,ns/1e6]);
+        if(Number.isFinite(ns)&&ns>=0)ready.push([entry.name,ns/1e6,entry.at]);
       }else pending.push(entry);
     }
     this.queue=pending;
     if(disjoint()){this.clear();this.state='disjoint';return false}
-    for(const [name,ms] of ready){
+    for(const [name,ms,at] of ready){
       const samples=this.values[name]??=[];
       samples.push(ms);if(samples.length>32)samples.shift();
+      if(name==='sky'){this.feedback.push([ms,at]);if(this.feedback.length>8)this.feedback.shift()}
     }
     this.state=Object.keys(this.values).length?'ready':'waiting';
     return true;
@@ -809,11 +810,26 @@ export class GpuTiming {
     return 'GPU'+(this.label?' '+this.label:'')+': '+(parts.length?parts.join(' | '):labels[this.state]||labels.waiting)+
       (this.software?(en?' · software WebGL':' · WebGL programowy'):'');
   }
+  reading(now=performance.now()){
+    if(this.state!=='ready'||this.software||this.renderer?.program!==this.program)return null;
+    const a=this.feedback.filter(x=>now-x[1]<5000).map(x=>x[0]).sort((a,b)=>a-b);
+    return a.length>=4?a[Math.ceil(a.length*.75)-1]:null;
+  }
   dispose(){
     this.clear();this.api=null;
     this.gl.canvas.removeEventListener('webglcontextlost',this.lost);
     this.gl.canvas.removeEventListener('webglcontextrestored',this.restored);
   }
+}
+
+// Jedna sesja pomiarowa na renderer, współdzielona z diagnostyką.
+function autoGpu(r,pace,moving){
+  if(!r)return;
+  if(pace&&moving&&!r.software){
+    const meter=r.autoGpu??=new GpuTiming(r.gl);
+    meter.poll();return meter;
+  }
+  r.autoGpu?.dispose();r.autoGpu=null;
 }
 
 // Dodatkowe warstwy Classic są rysowane przed chmurami i przed opadami.
@@ -1188,7 +1204,7 @@ function diagnostics(card){
   let run,timer;
   function stop(message){
     clearTimeout(timer);
-    card.gpu?.dispose();card.gpu=null;
+    if(card.gpu!==card.renderer?.autoGpu)card.gpu?.dispose();card.gpu=null;
     run=null;target.disabled=false;button.textContent=t('Uruchom test','Run test');
     if(message)out.textContent=message;
   }
@@ -1202,7 +1218,7 @@ function diagnostics(card){
       stop(t('Włącz animację i sprawdź akcelerację GPU lub wybierz Classic.','Enable animation and check GPU acceleration or choose Classic.'));return;
     }
     const now=performance.now();
-    if(engine!=='classic')card.gpu=new GpuTiming(card.renderer.gl);
+    if(engine!=='classic')card.gpu=card.renderer.autoGpu||new GpuTiming(card.renderer.gl);
     run={start:now+2000,next:now+500,gaps:[],busy:0,levels:new Set(),target:+target.value};
     target.disabled=true;button.textContent=t('Zatrzymaj','Stop');
     out.textContent=t('Rozgrzewka…','Warming up…');
@@ -1288,6 +1304,7 @@ function connect(card){
   controls.style.background=c.card_effect&&c.card_effect!=='none'?'rgba(16,34,56,'+Math.max(.15,1-(c.card_background_transparency??55)/100)+')':'';
 }
 function classic(card,rect,now){
+  autoGpu(card.renderer);
   if(!card.flat){
     const canvas=document.createElement("canvas");
     card.canvas.after(canvas);
@@ -1814,7 +1831,7 @@ function transition(event){
 window.navigation?.addEventListener('currententrychange',()=>queueMicrotask(transition));
 window.addEventListener('location-changed',transition);
 window.addEventListener('popstate',transition);
-Object.assign(LabEditor,{connect,classic,effective,park,resume,layerStack,releasePortal,persistentBackground,persistentPortal});
+Object.assign(LabEditor,{autoGpu,connect,classic,effective,park,resume,layerStack,releasePortal,persistentBackground,persistentPortal});
 if(!customElements.get('dwb-lab-editor')){
   customElements.define('dwb-lab-editor',LabEditor);
   customElements.define('dwb-lab-settings',LabSettings);

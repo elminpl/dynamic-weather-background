@@ -39,3 +39,6 @@ Dla high i Cinema ograniczono teraz powtarzane przesyłanie parametrów shaderó
 
 
 Pomiar czasu GPU high/Cinema jest dostępny w podglądzie i uruchomionej diagnostyce, z jawnym brakiem wsparcia i odrzucaniem disjoint. Usunięto zbędne czyszczenie głównego bufora, bez zmiany shaderów. Przyspieszenia samych shaderów high/Cinema nadal nie potwierdzono; następny krok to wyniki sprzętowe poszczególnych przebiegów. Nie obniżono jakości, liczby próbek ani rozdzielczości.
+
+
+Auto otrzymało dłuższe okna potwierdzenia, zapas GPU, osobne progi awansu/spadku i pięciominutową blokadę nieudanego poziomu. Brak rozszerzenia pomiarowego ma przetestowane sterowanie klatkami/fence. Podgląd używa tego samego kontrolera. Pozostaje ocena na fizycznych urządzeniach, szczególnie po dłuższej pracy i rozgrzaniu GPU; testy sterowanego zegara nie zastępują tej oceny.

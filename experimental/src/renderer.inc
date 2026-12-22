@@ -54,6 +54,7 @@ class SkyPacing {
     this.ceiling=mode==='p30'?2:touch?3:4;
     this.level=mode==='p30'?1:touch?2:3;
     this.hold=0;
+    this.retry=[];
     this.reset();
   }
   reset(){
@@ -70,15 +71,16 @@ class SkyPacing {
     this.next=this.next && now-this.next<this.period ? this.next+this.period : now+this.period;
     return true;
   }
-  sample(now,busy){
+  sample(now,busy,gpu=null){
     if(this.start===null || now-this.previous>5000){
-      this.bad=0;this.start=this.previous=now;this.drawn=busy?null:now;
+      this.bad=0;this.previous=now;this.start=now+2000;this.drawn=null;
       this.frames=this.blocked=0;this.gaps=[];
       this.stable=0;
       return;
     }
 
     this.previous=now;
+    if(now<this.start){this.drawn=busy?null:now;return}
     if(busy)this.blocked++;
     else {
       this.frames++;
@@ -94,21 +96,25 @@ class SkyPacing {
     this.stats=this.frames?fps.toFixed(1)+' kl./s · '+Math.round(elapsed/this.frames)+' ms'+(p95?' · P95 '+Math.round(p95)+' ms':''):'GPU zajęte';
     const ratio=fps*this.period/1000;
     const misses=this.blocked/Math.max(1,this.frames+this.blocked);
-    const overloaded=ratio<.82 || misses>.18 || (late>=3 && late>gaps.length*.12);
+    const overloaded=ratio<.82 || misses>.18 || (late>=3 && late>gaps.length*.12) || gpu>this.period*1.15;
     this.bad=overloaded?this.bad+1:0;
-    const smooth=ratio>.94 && misses<.05 && late<=1 && p95<=this.period*1.5+.5;
-    this.stable=smooth?this.stable+1:0;
-    if(this.bad>=(ratio<.6||misses>.4?1:2) && this.level>0){
+    const smooth=!overloaded&&ratio>.97 && misses<.02 && late<=1 && p95<=this.period*1.5+.5;
+    const next=(this.desktop?DESKTOP_BUDGETS:SKY_BUDGETS)[this.level+1];
+    const fit=!gpu||!next||gpu*next.pixels/this.budget.pixels*(next.tier===this.budget.tier?1:2.2)<800/(this.mode==='p30'?15:next.fps);
+    this.stable=smooth&&fit?this.stable+1:0;
+    if(this.bad>=(ratio<.6||misses>.4?2:3) && this.level>0){
       this.bad=0;
+      this.retry[this.level]=now+300000;
       this.level--;this.next=now+this.period;this.drawn=null;
-      this.hold=now+30000;
+      this.hold=now+60000;this.start=now+2000;
       this.stable=0;
-    }else if(this.stable>=6 && now>=this.hold && this.level<this.ceiling){
+    }else if(this.stable>=(gpu?15:30) && fit && now>=this.hold && now>=(this.retry[this.level+1]||0) && this.level<this.ceiling){
       this.level++;this.next=now+this.period;this.drawn=null;
       this.stable=0;
+      this.hold=now+30000;this.start=now+2000;
     }
 
-    this.start=now;
+    this.start=Math.max(this.start,now);
     this.frames=this.blocked=0;this.gaps=[];
   }
 }
@@ -645,6 +651,7 @@ class SkyRenderer {
   }
 
   dispose() {
+    this.autoGpu?.dispose();
     this.canvas.removeEventListener("webglcontextlost", this._onLost);
     this.canvas.removeEventListener("webglcontextrestored", this._onRestored);
     const gl = this.gl;
@@ -665,6 +672,6 @@ class SkyRenderer {
   }
 }
 
-export { SkyRenderer, buildSkyTarget, QUALITY, landState, skyClock };
+export { SkyRenderer, SkyPacing, buildSkyTarget, QUALITY, landState, skyClock };
 
 

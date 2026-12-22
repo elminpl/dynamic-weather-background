@@ -14,6 +14,7 @@ for day in range(0, 365, 3):
         cases.append([int(instant.timestamp()*1000), lat, (day % 360)-180, (day % 4)])
 code = """
 globalThis.HTMLElement = class {};
+globalThis.window = {};
 globalThis.customElements = {get:()=>true};
 const {buildSkyTarget} = await import('./experimental/ha-cielo-lab.js');
 const samples = JSON.parse(process.argv[1]);

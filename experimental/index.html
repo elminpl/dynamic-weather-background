@@ -2,20 +2,21 @@
 <html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DWB – eksperyment Physical Sky</title>
 <style>body{margin:0;background:#17283d;color:white;font:16px system-ui}canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1}header,article{background:#142236b8;border:1px solid #ffffff30;border-radius:16px;padding:18px;backdrop-filter:blur(8px)}header{margin:16px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}select,input{font:inherit;max-width:100%}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:16px}article strong{font-size:30px}label{display:flex;gap:6px;align-items:center}#status,#gpuStatus{font-size:13px}</style>
 <canvas id="classic"></canvas><canvas id="physical"></canvas>
-<header><strong>DWB · Laboratorium</strong><label>Silnik <select id="engine"><option value="physical">Physical Sky</option><option value="classic">Klasyczny</option></select></label><label>Pogoda <select id="weather"><option value="partlycloudy">Chmury</option><option value="sunny">Słońce</option><option value="clear-night">Pogodna noc</option><option value="cloudy">Pochmurno</option><option value="rainy">Deszcz</option><option value="pouring">Ulewa</option><option value="snowy">Śnieg</option><option value="hail">Grad</option><option value="fog">Mgła</option><option value="lightning-rainy">Burza</option></select></label><label>Krajobraz <select id="landscape"><option value="hills">Wzgórza i łąki</option><option value="mountains">Góry</option></select></label><label>Azymut <input id="azimuth" type="range" min="0" max="360" step="1" value="0"><output id="bearing" for="azimuth"></output></label><label>Data <input id="date" type="date" value="2026-06-21"></label><label>Śnieg na gruncie (cm, symulacja) <input id="snowDepth" type="number" min="0" max="100" step="0.5" value="0" style="width:5em"></label><label>Godzina (Warszawa) <input id="hour" type="range" min="0" max="23" value="15"><output id="clock"></output></label><label>Jakość <select id="quality"><option>low</option><option selected>medium</option><option>high</option><option>cinema</option></select></label><label><input id="cards" type="checkbox" checked>Karty</label><label><input id="motion" type="checkbox" checked>Animacja</label><label><input id="gpu" type="checkbox" checked>Pomiar GPU</label><span id="gpuStatus" role="status"></span><span id="status" role="status" title="Tempo zlecania klatek. Osobny timer GPU nie mierzy czasu prezentacji ekranu."></span></header>
+<header><strong>DWB · Laboratorium</strong><label>Silnik <select id="engine"><option value="physical">Physical Sky</option><option value="classic">Klasyczny</option></select></label><label>Pogoda <select id="weather"><option value="partlycloudy">Chmury</option><option value="sunny">Słońce</option><option value="clear-night">Pogodna noc</option><option value="cloudy">Pochmurno</option><option value="rainy">Deszcz</option><option value="pouring">Ulewa</option><option value="snowy">Śnieg</option><option value="hail">Grad</option><option value="fog">Mgła</option><option value="lightning-rainy">Burza</option></select></label><label>Krajobraz <select id="landscape"><option value="hills">Wzgórza i łąki</option><option value="mountains">Góry</option></select></label><label>Azymut <input id="azimuth" type="range" min="0" max="360" step="1" value="0"><output id="bearing" for="azimuth"></output></label><label>Data <input id="date" type="date" value="2026-06-21"></label><label>Śnieg na gruncie (cm, symulacja) <input id="snowDepth" type="number" min="0" max="100" step="0.5" value="0" style="width:5em"></label><label>Godzina (Warszawa) <input id="hour" type="range" min="0" max="23" value="15"><output id="clock"></output></label><label>Jakość <select id="quality"><option value="auto">Auto</option><option>low</option><option selected>medium</option><option>high</option><option>cinema</option></select></label><label><input id="cards" type="checkbox" checked>Karty</label><label><input id="motion" type="checkbox" checked>Animacja</label><label><input id="gpu" type="checkbox" checked>Pomiar GPU</label><span id="gpuStatus" role="status"></span><span id="status" role="status" title="Tempo zlecania klatek. Osobny timer GPU nie mierzy czasu prezentacji ekranu."></span></header>
 <main id="dashboard"><article>Salon<br><strong>22,4 °C</strong><p>Temperatura · dane przykładowe</p></article><article>Wilgotność<br><strong>48%</strong></article><article>Oświetlenie<br><strong>Włączone</strong></article></main>
 <script type="module">
 import {SkyRenderer as Classic,deriveScene,normalizeConfig,quality as classicQuality,GpuTiming} from './ha-lab-ui.js';
-import {SkyRenderer as PhysicalSky,buildSkyTarget,QUALITY,landState,skyClock} from './ha-cielo-lab.js';
+import {SkyRenderer as PhysicalSky,buildSkyTarget,QUALITY,SkyPacing,landState,skyClock} from './ha-cielo-lab.js';
 import {PreviewTiming} from './preview-timing.js';
 const timing=new PreviewTiming();
 const $=id=>document.getElementById(id);
-let gpu=null;
+const wantPhysical=()=>$('engine').value==='physical';
+let gpu=null,pace=null;
 let classic=new Classic($('classic')), physical=null, last=0, elapsed=0, wind=[0,0], dirty=true, target, key='', actual='classic', size='';
 const clock=skyClock('Europe/Warsaw');
 $('gpu').addEventListener('change',()=>{gpu?.dispose();gpu=null;reset()});
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-function reset(){dirty=true;key='';size='';timing.reset();gpu?.clear()}
+function reset(){dirty=true;key='';size='';timing.reset();pace?.reset();gpu?.clear()}
 for(const id of ['engine','weather','hour','quality','motion','landscape','azimuth','date','snowDepth']) $(id).addEventListener('input',reset);
 $('cards').addEventListener('change',()=>{$('dashboard').hidden=!$('cards').checked;$('dashboard').style.display=$('cards').checked?'grid':'none';});
 addEventListener('pagehide',()=>{gpu?.dispose();gpu=null});
@@ -28,11 +29,19 @@ function frame(now){
  const azimuth=Number($('azimuth').value)%360;
  $('bearing').value=azimuth+'° '+['N','NE','E','SE','S','SW','W','NW'][Math.round(azimuth/45)%8];
  $('clock').value=String(hour).padStart(2,'0')+':00';
- const performance=tier==='low'?'battery':tier==='medium'?'balanced':'high';
+ if((tier==='auto')!==!!pace)pace=tier==='auto'?new SkyPacing('auto',matchMedia('(pointer:coarse)').matches):null;
+ const adaptive=pace&&wantPhysical()&&moving&&!physical?.software&&!physical?.failed&&!physical?.lost;
+ const performance=tier==='auto'?'balanced':tier==='low'?'battery':tier==='medium'?'balanced':'high';
  const q=classicQuality({performance,animation:moving?'auto':'off'},reduced.matches,false);
  const want=$('engine').value;let fallback='';
- const limit=moving?(want==='classic'||physical?.software||physical?.failed||physical?.lost?q.fps:QUALITY[tier].fps):0;
- if(!timing.due(now,limit,dirty))return;
+ let limit=moving?(want==='classic'||physical?.software||physical?.failed||physical?.lost?q.fps:pace?1000/pace.period:QUALITY[tier].fps):0;
+ if(adaptive){
+   if(!dirty&&!pace.due(now))return;
+   const busy=physical?.pending()||false;
+   pace.sample(now,busy,gpu?.reading());
+   limit=1000/pace.period;
+   if(busy)return;
+ }else if(!timing.due(now,limit,dirty))return;
  const dt=last?Math.min((now-last)/1000,.1):0;last=now;if(moving)elapsed+=dt;
  const dateValue=$('date').value||'2026-06-21',date=clock.local(dateValue,String(hour).padStart(2,'0')+':00');
  const snowCm=Math.max(0,Math.min(100,Number($('snowDepth').value)||0)),groundSnow=1-Math.exp(-snowCm/2.5);
@@ -43,17 +52,17 @@ function frame(now){
  if(want==='physical'){
   try{
    if(!physical)physical=new PhysicalSky($('physical'),{webgl2:true,onLost:reset,onRestored:reset});
-   physical.setQuality(tier);if(physical.failed||physical.lost)throw Error('WebGL niedostępny');
+   physical.setQuality(pace?pace.budget.tier:tier);if(physical.failed||physical.lost)throw Error('WebGL niedostępny');
    if(physical.software&&moving)throw Error('Renderowanie programowe');
-   const nextSize=w+','+h+','+physical.quality;
-   if(size!==nextSize){physical.resize(w,h);size=nextSize}
+   const nextSize=w+','+h+','+physical.quality+','+pace?.level;
+   if(size!==nextSize){physical.resize(w,h,pace?.budget);size=nextSize}
    const hfov=Math.max(1.1,Math.min(2.9,1.1*w/h));
    const nextKey=[cond,hour,hfov,azimuth,dateValue,snowCm].join(',');
    if(key!==nextKey){target=buildSkyTarget({physical:true,t:+date,groundSnow,lat:52.23,lon:21.01,yaw:azimuth*Math.PI/180,hfov,cond,cloud:cover,windMs:4,bearing:270,tempC:cond==='snowy'?-3:15});key=nextKey}
    if(moving){wind=wind.map((v,i)=>(v+target.windDir[i]*target.windSpeed*dt)%4096)}
    const flash=0; // No flashing effects in the initial comparison.
    if($('gpu').checked&&!gpu)gpu=new GpuTiming(physical.gl);
-   physical.draw(target,{gpu:$('gpu').checked?gpu?.sample(physical):undefined,time:elapsed,wind,flash,flashAz:0,bolt:0,boltSeed:0,hfov,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery:$('landscape').value==='mountains'?1:2,snap:!moving});
+   physical.draw(target,{trackGPU:!!adaptive,gpu:$('gpu').checked?gpu?.sample(physical):undefined,time:elapsed,wind,flash,flashAz:0,bolt:0,boltSeed:0,hfov,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery:$('landscape').value==='mountains'?1:2,snap:!moving});
    if(physical.failed)throw Error('Błąd renderera');
    actual='physical';
   }catch(e){fallback=e.message;actual='classic'}
@@ -61,7 +70,7 @@ function frame(now){
  if(actual==='classic'){const k='classic:'+w+','+h+','+q.dpr;if(size!==k){classic.resize(w,h,q.dpr);size=k}classic.draw(scene,cfg,q,elapsed)}
  $('classic').style.visibility=actual==='classic'?'visible':'hidden';$('physical').style.visibility=actual==='physical'?'visible':'hidden';
  const rate=timing.record(now);
- $('status').textContent=(actual==='physical'?'WebGL '+(physical.gl2?'2':'1')+' / '+physical.quality:'Canvas 2D')+' · '+(moving?rate+' · limit '+limit+' kl./s':'statycznie')+(fallback?' · '+fallback+' — zastępczy Classic (wybrano '+tier+')':'');dirty=false;
+ $('status').textContent=(actual==='physical'?'WebGL '+(physical.gl2?'2':'1')+' / '+(pace?'auto → ':'')+physical.quality:'Canvas 2D')+' · '+(moving?rate+' · limit '+limit+' kl./s':'statycznie')+(adaptive&&actual==='physical'?' · Auto: '+(gpu?.reading()!=null?'GPU + klatki/fence':'klatki/fence'):'')+(fallback?' · '+fallback+' — zastępczy Classic (wybrano '+tier+')':'');dirty=false;
 }
 requestAnimationFrame(frame);
 </script></html>

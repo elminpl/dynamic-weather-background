@@ -23,3 +23,7 @@ Cielo rendering modules: Fabio Scarparo, 2026, MIT. Licencja i identyfikatory ź
 ## Pomiar GPU
 
 Zaznacz „Pomiar GPU”, wybierz Physical Sky i high albo Cinema. Obok licznika zleceń zobaczysz medianę/P95 czasu GPU oraz liczbę próbek. Cinema rozdziela chmury i kompozycję. Pomiar raz na sekundę jest asynchroniczny; wyniki przychodzą z opóźnieniem. Zmiana ustawień zeruje zestaw. Brak rozszerzenia i zaburzone wyniki mają jawny opis. Przy aktywnym Classic lub fallback nie pokazujemy czasu GPU. Timer WebGL programowego jest oznaczony i nie zastępuje testu na telefonie/komputerze. Snapshot Cinema wykonuje osiem przebiegów chmur, animacja jeden — porównuj ten sam tryb. Czas GPU nie jest czasem prezentacji ekranu.
+
+## Stabilne Auto
+
+Wybierz Auto w polu Jakość. Kontroler potrzebuje około 30 sekund płynnej pracy i potwierdzonego zapasu GPU, a bez rozszerzenia pomiarowego około minuty, zanim spróbuje wyższego poziomu. Krótkie skoki są ignorowane. Po nieudanej próbie wraca niżej i blokuje ten poziom na pięć minut. Podgląd pokazuje „GPU + klatki/fence” albo „klatki/fence”. Wyłączenie „Pomiar GPU” pozostawia wariant oparty na klatkach. Ręczne high/Cinema nie są zmieniane przez Auto.

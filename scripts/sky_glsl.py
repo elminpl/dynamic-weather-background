@@ -11,6 +11,12 @@ const labGLSL = (await new Response(
 ).text()).split("\\0");
 '''
 
+INFLATE = b'''function skyInflate(b){return new Response(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate")))}
+'''
+PACKED_LOADER = b'''const skyDeflate = "%s";
+const labGLSL = (await skyInflate(skyDeflate).text()).split("\\0");
+'''
+
 
 def pack_shaders(section):
     chunks = section.split(b"`")
@@ -22,8 +28,8 @@ def pack_shaders(section):
     payload = base64.b64encode(zlib.compress(raw, level=9))
     for i in range(len(shaders)):
         chunks[2*i+1] = f"labGLSL[{i}]".encode()
-    packed = LOADER % payload + b"".join(chunks)
-    if expand_shaders(packed) != section:
+    packed = INFLATE + PACKED_LOADER % payload + b"".join(chunks)
+    if expand_shaders(packed).replace(INFLATE,b"",1) != section:
         raise ValueError("Po rozpakowaniu GLSL różni się od źródła")
     return packed
 
@@ -36,6 +42,7 @@ def expand_shaders(bundle):
     payload = match[1]
     chunks = zlib.decompress(base64.b64decode(payload, validate=True)).split(b"\0")
     bundle = bundle.replace(LOADER % payload, b"", 1)
+    bundle = bundle.replace(PACKED_LOADER % payload, b"", 1)
     for i, shader in enumerate(chunks):
         bundle = bundle.replace(f"labGLSL[{i}]".encode(), b"`" + shader + b"`", 1)
     return bundle

@@ -219,3 +219,13 @@ Uruchom `node scripts/test-gpu-timing.mjs`. Kontrolowany backend WebGL1/2 sprawd
 `python3 scripts/test-render-overwrite.py` sprawdza 10 kadrów high/Cinema, WebGL1/2, z zachowaniem i bez zachowania bufora, przy różnych nieparzystych rozmiarach. Wypełnia bufor kolorem kontrolnym, renderuje bez clear i wymaga zgodności każdego bajtu z kadrem odniesienia. Liczy też brak czyszczeń domyślnego framebufferu. Inicjalizacja historii Cinema pozostaje obowiązkowa.
 
 Pełne 45 obrazów porównaj przez test-physical-cloud-cost z modułem odniesienia ea41d51. Test-lab-regression obejmuje przełącznik pomiaru GPU oraz opis braku pomiaru w Classic/fallback. Test-diagnostics obejmuje wynik GPU w raporcie panelu; napisy timera PL/EN sprawdza test protokołu. Uruchomienie z argumentem P30 symuluje jego ekran i cel, nie jego sprzęt. Nie wykonuj pomiarów wydajności równolegle. Do wniosków o FPS telefonu i komputera potrzebne są ich lokalne wyniki z tym samym profilem, rozmiarem i trybem animacji.
+
+### Stabilne Auto i pakowanie danych
+
+`node scripts/test-auto-stability.mjs` używa rzeczywistej klasy z wygenerowanego modułu i sterowanego zegara. Sprawdza dłuższy awans z/bez GPU, wymagany zapas, odrzucanie skoków i rozgrzewki, nieudany awans oraz pięciominutową blokadę, pauzę, ograniczenia mobilne i spadek wydajności bez fence. To symulacja czasu, nie test fizycznego telefonu.
+
+`python3 scripts/test-auto-integration.py` otwiera rzeczywistą kartę i podgląd, kontrolując draw/fence i wejście GPU. Sprawdza jedną próbę awansu i wycofanie zamiast oscylacji, reakcję na GPU mimo płynnych odstępów, zachowanie renderera/czasu, współdzielony timer, brak rozszerzenia i powrót do ręcznego high. Renderowanie w tych scenariuszach jest celowo kontrolowane — wyniki nie oznaczają sprzętowych FPS.
+
+`node scripts/test-gpu-timing.mjs` sprawdza także minimum próbek i świeżość liczoną od zlecenia, w tym stary wynik odebrany dopiero teraz. `python3 scripts/test-packed-orbit.py` porównuje wszystkie wyrazy tablic i 6400 bajtów DEM po rzeczywistym rozpakowaniu w przeglądarce. `python3 scripts/test-moon.py` (PyEphem) kontroluje efemerydy i librację. W teście Node występują jawne atrapy HTMLElement/window/customElements, bez emulowania rendererów.
+
+Po zmianach Auto uruchom też pacing, sky, context, lab-regression, release-package i webgl-tabs. Kontroluj zachowanie 12 dotychczasowych skrótów obrazów i dokładność źródeł shaderów. Pakowanie GLSL rozumie również poprzedni format modułu, aby porównania z wcześniejszymi wersjami pozostały możliwe.

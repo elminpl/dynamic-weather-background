@@ -33,6 +33,7 @@ for(const webgl2 of [false,true]){
   assert(t.poll());assert.equal(gl.reads,0);assert(!t.report().includes(' ms'));
   for(const q of gl.queries)q.ready=true;
   t.poll();assert.equal(gl.reads,1);assert(t.report().includes('17.00 ms'));
+  assert.equal(t.reading(),null,'Pojedynczy wynik nie steruje jakością');
   assert(t.report(true).includes('sky/composite median 17.00 ms'));
   assert.equal(t.sample(r,500),undefined);
   assert.equal(t.sample(r,1000),t);
@@ -68,7 +69,15 @@ for(const webgl2 of [false,true]){
     for(const q of gl.queries){q.ready=true;q.ns=i*1e6}t.poll();
   }
   assert.equal(t.values.sky.length,32);assert.equal(gl.queries.size,0);
+  assert.equal(t.feedback.length,8);
+  assert.notEqual(t.reading(),null);
+  assert.equal(t.reading(performance.now()+6000),null,'Nieaktualne wyniki');
+  t.clear();
+  for(let i=0;i<4;i++){t.begin('sky');t.end();t.queue.at(-1).at-=6000}
+  for(const q of gl.queries){q.ready=true;q.ns=1e6}t.poll();
+  assert.equal(t.reading(),null,'Późno odebrane stare zapytania');
   r.software=true;t.sample(r,66000);assert(t.report(true).includes('software WebGL'));
+  assert.equal(t.reading(),null);
   t.dispose();assert.equal(gl.queries.size,0);
   for(const supported of [false]){
     const f=fake(webgl2,supported);assert.equal(f.t.sample(f.r,0),undefined);

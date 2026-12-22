@@ -35,6 +35,18 @@ for name in parts.split():
         bundle.extend(header)
     if not data.startswith(header):
         raise SystemExit(f"Niezgodna licencja w {name}")
+    if name == "astronomy":
+        # Bezstratne dane JSON, nie kod. Źródłowe szeregi pozostają czytelne.
+        start=data.index(b"const lunarOrbitTerms = ")
+        middle=data.index(b"const lunarLatitudeTerms = ",start)
+        end=data.index(b";",middle)+1
+        orbit=json.loads(data[start+len(b"const lunarOrbitTerms = "):data.index(b";",start)])
+        latitude=json.loads(data[middle+len(b"const lunarLatitudeTerms = "):end-1])
+        raw=json.dumps([orbit,latitude],separators=(',',':')).encode()
+        packed=base64.b64encode(zlib.compress(raw,9)).decode()
+        assert json.loads(zlib.decompress(base64.b64decode(packed)))==[orbit,latitude]
+        loader='const [lunarOrbitTerms,lunarLatitudeTerms]=JSON.parse(await skyInflate("'+packed+'").text());'
+        data=data[:start]+loader.encode()+data[end:]
     if name == "sky":
         shader_start = len(bundle)
     if name == "renderer":
@@ -54,7 +66,11 @@ for name in parts.split():
                            for line in data[len(header):].splitlines(True)
                            if not line.lstrip().startswith(b"//") and (line.strip() or not trim or name == "camera")))
     if name == "utils":
-        bundle.extend(shared)
+        # Ten sam dekoder co GLSL i szeregi Księżyca; dane DEM bez zmian.
+        prefix=b"new Response(new Blob([Uint8Array.from(atob("
+        suffix=b"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate')))"
+        assert shared.count(prefix)==shared.count(suffix)==1
+        bundle.extend(shared.replace(prefix,b"skyInflate(").replace(suffix,b")"))
     if name == "cinema":
         section = bytes(bundle[shader_start:])
         packed = pack_shaders(section)

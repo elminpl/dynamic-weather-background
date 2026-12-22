@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Auto wymaga teraz dłuższego potwierdzenia płynności i zapasu wydajności, ignoruje rozgrzewkę oraz pojedyncze skoki. Nieudany poziom jest blokowany na pięć minut; obniżenie jakości ma osobny czas stabilizacji. Bez rozszerzenia GPU pozostają rzeczywiste odstępy klatek i sygnał zajętości WebGL2.
+- Auto wykorzystuje świeże próbki GPU i współdzieli timer z diagnostyką. Dodano ten sam kontroler do samodzielnego podglądu; ręczne high/Cinema pozostają ręczne. Bezstratne pakowanie tablic efemeryd i wspólny dekoder pozwalają zachować limit modułu bez zmiany danych ani shaderów.
+
 - Dodano asynchroniczny pomiar czasu GPU przez EXT_disjoint_timer_query (WebGL1/2), osobno dla nieba/kompozycji i chmur Cinema. Podgląd ma przełącznik pomiaru, a diagnostyka PL/EN pokazuje medianę, P95, liczbę próbek i brak wsparcia. Wyniki disjoint są odrzucane; software WebGL jest oznaczony.
 - Usunięto zbędne czyszczenie bufora przed pełnoekranowym rysowaniem. Zachowano inicjalizację historii Cinema oraz wszystkie shadery, szczegóły chmur i budżety jakości. Build pomija puste linie wybranych sekcji JS, mieszcząc pomiar w trzech modułach HA.
 

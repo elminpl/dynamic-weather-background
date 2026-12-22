@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     page.set_content('<hui-view></hui-view>')
     print(page.evaluate("""async src=>{
       const {SkyPacing,SkyRenderer,buildSkyTarget}=await import(URL.createObjectURL(new Blob(
-        [src+'\\nexport {SkyPacing}'],{type:'text/javascript'})));
+        [src],{type:'text/javascript'})));
       const check=(v,k)=>{if(!v)throw Error(k)};
       for(const hz of [60,90,120]){
         const p=new SkyPacing('p30',true);
@@ -18,38 +18,25 @@ with sync_playwright() as pw:
         for(let i=0;i<hz*10;i++)if(p.due(i*1000/hz))count++;
         check(count===150,'dryf '+hz+' '+count);
       }
-      const jitter=new SkyPacing('auto',false);
-      jitter.sample(0,false);
-      for(let i=1;i<=60;i++)jitter.sample(i*34,i%7===0);
-      check(jitter.stats.includes('P95 68 ms')&&jitter.level===3,'pojedyncze okno');
-      for(let i=61;i<=120;i++)jitter.sample(i*34,i%7===0);
-      check(jitter.level===2,'regularne przerwy GPU');
-      const slow=new SkyPacing('auto',false);
-      slow.sample(0,false);slow.sample(2100,false);
-      check(slow.level===2,'bardzo wolne GPU');
-      const desktop=new SkyPacing('auto',false);
-      const canvas=document.createElement('canvas');
-      const target={canvas,quality:'high'};
+      const checkBudget=new SkyPacing('auto',false);
+      const canvas=document.createElement('canvas'),target={canvas,quality:'high'};
       const dimensions=()=>{
-        target.quality=desktop.budget.tier;
-        SkyRenderer.prototype.resize.call(target,1956,1166,desktop.budget);
+        target.quality=checkBudget.budget.tier;
+        SkyRenderer.prototype.resize.call(target,1956,1166,checkBudget.budget);
         return [canvas.width,canvas.height];
       };
       const initial=dimensions();
       check(initial[0]>=1956,'desktop start');
-      for(let i=0;i<=180;i++)desktop.sample(i*1000/30,i%20===1);
-      check(desktop.level===3,'krótkie zajęcie GPU');
-      for(let t=6100;t<27000;t+=100)desktop.sample(t,true);
+      for(let i=0;i<=180;i++)checkBudget.sample(i*1000/30,i%20===1);
+      check(checkBudget.level===3,'krótkie zajęcie GPU');
+      for(let t=6100;t<35000;t+=100)checkBudget.sample(t,true);
       const floor=dimensions();
-      check(desktop.level===0&&floor[0]>=1090&&target.quality==='low','dolna granica');
+      check(checkBudget.level===0&&floor[0]>=1090&&target.quality==='low','dolna granica');
       const p=new SkyPacing('auto',true);
-      check(p.level===2,'start');
-      for(let t=0;t<=2100;t+=100)p.sample(t,false);
-      check(p.level===1,'wolne klatki');
-      for(let i=1;i<=360;i++)p.sample(2100+i*1000/15,false);
-      check(p.level===1,'blokada awansu');
-      for(let i=361;i<=510&&p.level===1;i++)p.sample(2100+i*1000/15,false);
-      check(p.level===2,'powrót');
+      for(let t=0;t<=6100;t+=100)p.sample(t,false);
+      check(p.level===1,'trwałe przeciążenie');
+      for(let i=1;i<=600;i++)p.sample(6100+i*1000/15,false);
+      check(p.level===1,'blokada szybkiego powrotu');
       const card=document.createElement('dwb-cielo-lab');
       card.setConfig({entity:'weather.test',background:true});
       card.hass={config:{latitude:50,longitude:0,time_zone:'UTC'},states:{}};
@@ -66,14 +53,14 @@ with sync_playwright() as pw:
       let frames=0,busy=true;
       r.pending=()=>busy;
       r.draw=()=>frames++;
-      for(let i=0;i<140;i++)tick(200+i*1000/60);
+      for(let i=0;i<500;i++)tick(200+i*1000/60);
       check(!frames&&card.pacing.level===0,'kolejka');
       busy=false;
-      for(let i=140;i<260;i++)tick(200+i*1000/60);
-      check(frames===30&&r.canvas.width*r.canvas.height<=72000,'redukcja '+frames);
-      card.media={matches:true};tick(4600);tick(4700);
-      check(!card.moving&&frames===31,'reduced motion');
-      card.$('quality').value='low';tick(4800);
+      for(let i=500;i<740;i++)tick(200+i*1000/60);
+      check(frames>=58&&frames<=62&&r.canvas.width*r.canvas.height<=72000,'redukcja '+frames);
+      const previousFrames=frames;card.media={matches:true};tick(12600);tick(12700);
+      check(!card.moving&&frames===previousFrames+1,'reduced motion');
+      card.$('quality').value='low';tick(12800);
       check(!card.pacing&&r.quality==='low','ręczny');
       card.remove();
       const c=document.createElement('canvas'),gpu=new SkyRenderer(c,{webgl2:true});

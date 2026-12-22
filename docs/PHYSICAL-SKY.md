@@ -228,8 +228,20 @@ Osobny pomiar korzysta z EXT_disjoint_timer_query_webgl2 albo EXT_disjoint_timer
 
 Raport zawiera medianę i P95 z ostatnich maksymalnie 32 próbek oraz ich liczbę. W high czas nieba obejmuje także chmury w tym samym shaderze. Cinema pokazuje oddzielnie chmury i niebo/kompozycję. Snapshot obejmuje wszystkie osiem przebiegów chmur, animacja jeden; porównuj ten sam tryb. Nie sumujemy median i P95 oddzielnych przebiegów jako czasu całej klatki. Timer nie mierzy czasu prezentacji ekranu, kompilacji shaderów ani przygotowania danych na CPU. Brak rozszerzenia, oczekiwanie i disjoint mają jawne opisy; Classic nie dostaje sztucznego czasu GPU. SwiftShader jest oznaczony jako WebGL programowy.
 
-Pomiar działa po zaznaczeniu „Pomiar GPU” w podglądzie oraz podczas uruchomionego testu diagnostycznego w panelu. Diagnostyka odrzuca także próbki GPU z dwusekundowej rozgrzewki. W zwykłym działaniu tła diagnostyczne zapytania nie są tworzone.
+Pomiar działa po zaznaczeniu „Pomiar GPU” w podglądzie oraz podczas uruchomionego testu diagnostycznego w panelu. Diagnostyka odrzuca także próbki GPU z dwusekundowej rozgrzewki. Auto korzysta z jednego wspólnego timera, jeśli jest dostępny. Ręczne profile poza testem diagnostycznym nie tworzą zapytań.
 
 ### Usunięcie zbędnego czyszczenia
 
 Główny przebieg zapisuje wszystkie RGBA pełnoekranowym trójkątem, bez blendingu, testu głębokości, scissora i discard w shaderze. Wcześniejsze clearColor/clear były zbędne i zostały usunięte. Nadal zerujemy oba bufory historii przy ich tworzeniu. Nie zmieniono shaderów ani treści chmur. To ograniczenie pracy i dwóch wywołań WebGL na klatkę, bez deklaracji wzrostu sprzętowych FPS. Próby skracania cieni chmur i stałych FBO Cinema nie potwierdziły stabilnej korzyści i nie trafiły do kodu końcowego.
+
+### Stabilizacja Auto
+
+Auto nadal wybiera istniejące poziomy lite/low/medium/high, bez automatycznego Cinema. Obserwuje dwusekundowe okna, pomijając dwie sekundy rozgrzewki po starcie, wznowieniu i zmianie poziomu. Obniżenie wymaga dwóch silnie przeciążonych lub trzech zwyczajnie przeciążonych okien. Pojedynczy gorszy odczyt nie zmienia poziomu.
+
+Awans wymaga około 30 sekund płynności przy potwierdzonym zapasie GPU albo około 60 sekund bez danych GPU. Przy dostępnych danych przewidywany koszt kolejnego poziomu musi zmieścić się w 80% jego okresu. To zachowawcze oszacowanie na podstawie budżetu pikseli i zmiany profilu, nie dokładny model kosztu GPU. Po awansie kolejną próbę ogranicza 30 sekund przerwy; po obniżeniu obowiązuje 60 sekund stabilizacji, a opuszczony poziom nie jest ponownie próbowany przez pięć minut. Reset obserwacji po pauzie zachowuje poziom i te blokady.
+
+Do decyzji GPU potrzeba co najmniej czterech próbek młodszych niż pięć sekund. Kontroler bierze P75 z maksymalnie ośmiu ostatnich odczytów głównego przebiegu, obejmującego w Auto całe niebo i chmury. Wiek liczymy od zlecenia zapytania, aby późno odebrany stary wynik nie wyglądał na świeży. Disjoint, zmiana programu/rozmiaru, software i brak rozszerzenia wykluczają te dane. Wtedy Auto korzysta z odstępów klatek i pominięć z powodu zajętości GPU, bez wymyślania czasu GPU.
+
+Timer należy do renderera i jest współdzielony z testem diagnostycznym. Zakończenie testu nie wyłącza pomiaru potrzebnego przez Auto. Ręczny profil, Classic, wyłączone tło lub usunięcie renderera kończą automatyczny timer. Podgląd używa tej samej klasy SkyPacing, pokazuje źródło decyzji i pozwala wybrać Auto. Wyłączenie „Pomiar GPU” w podglądzie pozostawia sterowanie na podstawie klatek/fence.
+
+Tablice 48 wyrazów efemeryd są bezstratnie pakowane jako JSON podczas buildu; czytelne źródło pozostaje w astronomy.inc. Dekoder deflate jest wspólny dla danych i GLSL, bez eval i nowych żądań. Dane DEM i wszystkie shadery pozostają identyczne; istniejące ustawienia nie wymagają migracji.

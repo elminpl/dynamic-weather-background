@@ -1,8 +1,8 @@
 // Pomiar asynchroniczny. Brak gl.finish/readPixels i brak zastępowania czasu GPU zegarem CPU.
 export class GpuTiming {
   constructor(gl){
-    this.gl=gl;this.queue=[];this.values={};this.next=0;
-    this.lost=()=>{this.queue=[];this.active=null;this.values={};this.api=null;this.state='lost'};
+    this.gl=gl;this.queue=[];this.values={};this.feedback=[];this.next=0;
+    this.lost=()=>{this.queue=[];this.active=null;this.values={};this.feedback=[];this.api=null;this.state='lost'};
     this.restored=()=>this.init();
     gl.canvas.addEventListener('webglcontextlost',this.lost);
     gl.canvas.addEventListener('webglcontextrestored',this.restored);
@@ -30,7 +30,7 @@ export class GpuTiming {
   clear(){
     if(this.active){this.api?.end();this.api?.drop(this.active.q);this.active=null}
     for(const entry of this.queue)this.api?.drop(entry.q);
-    this.queue=[];this.values={};this.next=0;
+    this.queue=[];this.values={};this.feedback=[];this.next=0;
     if(this.api)this.state='waiting';
   }
   sample(r,now=performance.now()){
@@ -47,7 +47,7 @@ export class GpuTiming {
   begin(name){
     if(!this.api||this.active||this.queue.length>=8||this.api.current())return;
     const q=this.api.create();
-    if(q){this.api.begin(q);this.active={q,name}}
+    if(q){this.api.begin(q);this.active={q,name,at:performance.now()}}
   }
   end(){
     if(!this.active)return;
@@ -64,14 +64,15 @@ export class GpuTiming {
     for(const entry of this.queue){
       if(this.api.ready(entry.q)){
         const ns=this.api.result(entry.q);this.api.drop(entry.q);
-        if(Number.isFinite(ns)&&ns>=0)ready.push([entry.name,ns/1e6]);
+        if(Number.isFinite(ns)&&ns>=0)ready.push([entry.name,ns/1e6,entry.at]);
       }else pending.push(entry);
     }
     this.queue=pending;
     if(disjoint()){this.clear();this.state='disjoint';return false}
-    for(const [name,ms] of ready){
+    for(const [name,ms,at] of ready){
       const samples=this.values[name]??=[];
       samples.push(ms);if(samples.length>32)samples.shift();
+      if(name==='sky'){this.feedback.push([ms,at]);if(this.feedback.length>8)this.feedback.shift()}
     }
     this.state=Object.keys(this.values).length?'ready':'waiting';
     return true;
@@ -87,9 +88,24 @@ export class GpuTiming {
     return 'GPU'+(this.label?' '+this.label:'')+': '+(parts.length?parts.join(' | '):labels[this.state]||labels.waiting)+
       (this.software?(en?' · software WebGL':' · WebGL programowy'):'');
   }
+  reading(now=performance.now()){
+    if(this.state!=='ready'||this.software||this.renderer?.program!==this.program)return null;
+    const a=this.feedback.filter(x=>now-x[1]<5000).map(x=>x[0]).sort((a,b)=>a-b);
+    return a.length>=4?a[Math.ceil(a.length*.75)-1]:null;
+  }
   dispose(){
     this.clear();this.api=null;
     this.gl.canvas.removeEventListener('webglcontextlost',this.lost);
     this.gl.canvas.removeEventListener('webglcontextrestored',this.restored);
   }
+}
+
+// Jedna sesja pomiarowa na renderer, współdzielona z diagnostyką.
+function autoGpu(r,pace,moving){
+  if(!r)return;
+  if(pace&&moving&&!r.software){
+    const meter=r.autoGpu??=new GpuTiming(r.gl);
+    meter.poll();return meter;
+  }
+  r.autoGpu?.dispose();r.autoGpu=null;
 }

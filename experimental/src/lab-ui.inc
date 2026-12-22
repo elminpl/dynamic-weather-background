@@ -371,7 +371,7 @@ function diagnostics(card){
   let run,timer;
   function stop(message){
     clearTimeout(timer);
-    card.gpu?.dispose();card.gpu=null;
+    if(card.gpu!==card.renderer?.autoGpu)card.gpu?.dispose();card.gpu=null;
     run=null;target.disabled=false;button.textContent=t('Uruchom test','Run test');
     if(message)out.textContent=message;
   }
@@ -385,7 +385,7 @@ function diagnostics(card){
       stop(t('Włącz animację i sprawdź akcelerację GPU lub wybierz Classic.','Enable animation and check GPU acceleration or choose Classic.'));return;
     }
     const now=performance.now();
-    if(engine!=='classic')card.gpu=new GpuTiming(card.renderer.gl);
+    if(engine!=='classic')card.gpu=card.renderer.autoGpu||new GpuTiming(card.renderer.gl);
     run={start:now+2000,next:now+500,gaps:[],busy:0,levels:new Set(),target:+target.value};
     target.disabled=true;button.textContent=t('Zatrzymaj','Stop');
     out.textContent=t('Rozgrzewka…','Warming up…');
@@ -471,6 +471,7 @@ function connect(card){
   controls.style.background=c.card_effect&&c.card_effect!=='none'?'rgba(16,34,56,'+Math.max(.15,1-(c.card_background_transparency??55)/100)+')':'';
 }
 function classic(card,rect,now){
+  autoGpu(card.renderer);
   if(!card.flat){
     const canvas=document.createElement("canvas");
     card.canvas.after(canvas);
@@ -997,7 +998,7 @@ function transition(event){
 window.navigation?.addEventListener('currententrychange',()=>queueMicrotask(transition));
 window.addEventListener('location-changed',transition);
 window.addEventListener('popstate',transition);
-Object.assign(LabEditor,{connect,classic,effective,park,resume,layerStack,releasePortal,persistentBackground,persistentPortal});
+Object.assign(LabEditor,{autoGpu,connect,classic,effective,park,resume,layerStack,releasePortal,persistentBackground,persistentPortal});
 if(!customElements.get('dwb-lab-editor')){
   customElements.define('dwb-lab-editor',LabEditor);
   customElements.define('dwb-lab-settings',LabSettings);
