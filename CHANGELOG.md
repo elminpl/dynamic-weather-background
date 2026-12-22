@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Physical Sky: zagęszczono wnętrza istniejących zagajników do 280 dużych drzew (wcześniej 196) oraz dodano 84 młode drzewa i 168 krzewów na obrzeżach. Zachowano otwarte polany, dotychczasowe drzewa i trawę na tych samych miejscach. Układ zagajników jest niezależny od liczby roślin.
+- Podszyt korzysta ze wspólnego materiału i instancingu: krzew ma 72 trójkąty, młode drzewa używają uproszczonego modelu. Najwyżej cztery wywołania instancingu dla roślinności. Krzewy zbyt małe na ekranie lub dalej niż 850 m są pomijane. Bez zmian Classic, głównego renderera i shaderów chmur.
+
 - Physical Sky: szersze, nieregularne korony z sześciu skupisk, rozwidlenia pni, różne proporcje, pochylenia i odcienie drzew. Zagajniki mają niesymetryczne granice i niższe drzewa na obrzeżach. Drobne prześwity listowia wygasają z odległością/śladem piksela; instancing i dotychczasowe przycinanie pozostają zachowane.
 - Budżet siatek zmniejszono do 324 trójkątów blisko i 118 daleko (poprzednio 334/122), bez zwiększania liczby instancji i próbek szumu. Testy obejmują winding, normalne, limity geometrii oraz pionowe kadry z wybranym azymutem. To nadal prototyp roślinności wyłącznie Physical Sky.
 

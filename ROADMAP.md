@@ -57,3 +57,6 @@ Naprawiono rozciąganie geometrii roślinności przez niebo przy brzegu pionoweg
 
 
 Dopracowano prototyp Physical Sky: szersze korony, rozwidlenia, indywidualne proporcje i odcienie, filtrowane prześwity oraz nieregularne obrzeża zagajników. Budżet siatek jest niższy niż w pierwszym modelu 3D. Ocena wyglądu przez użytkownika i sprzętowego kosztu pozostaje otwarta; bez zmian Classic i chmur.
+
+
+Dodano gęstsze wnętrza istniejących zagajników oraz piętro pośrednie krzewów i młodych drzew wyłącznie w Physical Sky. Zachowano dotychczasowe drzewa/trawę i polany. Instancing rozszerzono o jeden tani model krzewu, z filtrowaniem odległych detali. Ocena wyglądu i kosztu na urządzeniach nadal otwarta.

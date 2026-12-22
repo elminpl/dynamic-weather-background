@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 const source=readFileSync(new URL('../experimental/dwb-plants.js',import.meta.url),'utf8')+'\nexport {geometry};';
 const {geometry}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const report=[];
-for(const [name,far,grass,budget] of [['near',false,false,334],['far',true,false,122],['grass',false,true,42]]){
- const a=geometry(far,grass);assert.equal(a.length%21,0);assert(a.every(Number.isFinite));
+for(const [name,far,grass,shrub,budget] of [['near',false,false,false,334],['far',true,false,false,122],['grass',false,true,false,42],['shrub',false,false,true,72]]){
+ const a=geometry(far,grass,shrub);assert.equal(a.length%21,0);assert(a.every(Number.isFinite));
  assert(a.length/21<=budget);
  for(let i=0;i<a.length;i+=7)assert(Math.abs(Math.hypot(a[i+3],a[i+4],a[i+5])-1)<.021,name+' normalna');
  if(!grass)for(let i=0;i<a.length;i+=21){

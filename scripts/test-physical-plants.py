@@ -24,9 +24,11 @@ with sync_playwright() as pw:
         const s=buildSkyTarget({t:Date.UTC(2026,5,21,12),lat:50,lon:0,hfov,yaw:yaw*Math.PI/180,physical:true,cond:'sunny'});
         const images=[];
         const v={time:2,wind:[0,0],flash:0,flashAz:0,bolt:0,boltSeed:0,hfov,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery:2,snap:true};
-        for(const mask of [[true,true,true],[false,false,true],[true,true,false]]){
+        for(const mask of [[true,true,true,true],[false,false,true,true],[true,true,false,true],[true,true,true,false]]){
           if(r.plants)r.plants.mask=mask;
+          const calls=r.plants?.calls||0;
           r.draw(s,v);
+          if(r.plants.calls-calls>4||r.plants.meshes.length!==4||r.plants.instances.reduce((a,b)=>a+b,0)>712)throw Error('Budżet roślinności');
           if(!r.plants?.program)throw Error('Brak siatek 3D');
           const p=new Uint8Array(c.width*c.height*4);r.gl.readPixels(0,0,c.width,c.height,r.gl.RGBA,r.gl.UNSIGNED_BYTE,p);
           if(r.failed||r.gl.getError())throw Error('GL '+quality);
@@ -34,7 +36,7 @@ with sync_playwright() as pw:
           if(webgl2&&quality==='high'&&images.length===1){let raw='';for(const val of p)raw+=String.fromCharCode(val);capture={width:c.width,height:c.height,raw:btoa(raw)}}
         }
         const changed=images.slice(1).map(p=>{let n=0;for(let i=0;i<p.length;i+=4)if(Math.abs(p[i]-images[0][i])+Math.abs(p[i+1]-images[0][i+1])+Math.abs(p[i+2]-images[0][i+2])>12)n++;return n});
-        rows.push({webgl2,quality,actual:r.quality,trees:changed[0],grass:changed[1],instances:r.plants.instances,visible:r.plants.meshes.map(m=>m.n),vertices:r.plants.meshes.map(m=>m.count)});
+        rows.push({webgl2,quality,actual:r.quality,trees:changed[0],grass:changed[1],shrubs:changed[2],population:r.plants.population,instances:r.plants.instances,visible:r.plants.meshes.map(m=>m.n),vertices:r.plants.meshes.map(m=>m.count)});
         const plants=r.plants;r.dispose();if(plants.buffers.length||plants.program)throw Error('Dispose roślinności');
       }
       return {rows,capture};
@@ -45,4 +47,4 @@ with sync_playwright() as pw:
         c=result['capture'];im=Image.frombytes('RGBA',(c['width'],c['height']),base64.b64decode(c['raw']))
         im.transpose(Image.Transpose.FLIP_TOP_BOTTOM).save(args.capture)
     browser.close()
-    assert all(r['trees']>200 and r['grass']>10 and sum(r['instances'][:2])>80 for r in result['rows']),result['rows']
+    assert all(r['trees']>200 and r['grass']>10 and r['shrubs']>20 and r['population']['trees']>=250 and r['population']['shrubs']>=120 and r['population']['saplings']>=60 and sum(r['instances'][:2])>80 for r in result['rows']),result['rows']

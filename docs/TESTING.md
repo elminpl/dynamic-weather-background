@@ -271,3 +271,10 @@ W podglądzie do oceny sprzętowej wybierz stały profil, pogodę, godzinę i ro
 Test-physical-plants ma dodatkowo `--yaw STOPNIE` oraz `--portrait`. Domyślnie ustawia teraz jawnie 0° (północ), zamiast domyślnej kamery astronomicznej skierowanej ku równikowi. Przykład kontroli telefonu: `python3 scripts/test-physical-plants.py --quick --yaw 137 --portrait --capture KADR.png`. Porównuj obrazy z tym samym jawnym azymutem, FOV, czasem i rozmiarem. Różnych skrótów z dawnej kamery południowej i bieżącej północnej nie należy traktować jako regresji.
 
 Granica siatek w test-plants-clipping uwzględnia teraz maksymalne poszerzenie 1,3 oraz konserwatywny promień pochylenia 0,15 wysokości modelu. Po zróżnicowaniu drzew nadal wymaga zera zmian nieba ponad tą granicą we wszystkich 18 przypadkach. Nie należy usuwać tej regresji przy dalszej zmianie modeli.
+
+
+### Podszyt i zachowanie istniejącego układu
+
+Test-plant-models obejmuje teraz również krzew: 72 trójkąty, normalne i winding. Test-physical-plants renderuje cztery warianty masek, aby osobno wykazać widoczność drzew, trawy i krzewów; sprawdza też populację, najwyżej 712 instancji całej sceny i najwyżej cztery wywołania instancingu. Test-plants-clipping wyznacza granicę nieba również z modelu krzewu. Context, lab-regression i webgl-tabs muszą objąć czwarty model i jego bufory bez restartowania kompozycji.
+
+Porównanie z wcześniejszym modułem powinno używać dwóch klas roślinności na identycznym głównym rendererze. Porównuj 8-elementowe rekordy instancji: wszystkie 196 starych drzew muszą wystąpić w nowym układzie, a rekordy 180 kęp trawy muszą być identyczne. Dopiero potem porównuj naprzemienne czasy z rozgrzewką, przy tym samym jawnym azymucie, FOV i rozmiarze. Mniejsza liczba trójkątów pojedynczego krzewu nie zastępuje pomiaru większej populacji.

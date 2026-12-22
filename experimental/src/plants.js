@@ -107,7 +107,7 @@ export function hillsHeight(atlas,x,z){
   const qx=x*.85+4.3,qz=z*.85+3.8;
   return .38*(.64*n(qx,qz,3.7)+.26*n(qx*2.07,qz*2.07,12.4)+.10*n(qx*4.13,qz*4.13,27.1));
 }
-function geometry(far=false,grass=false){
+function geometry(far=false,grass=false,shrub=false){
   const data=[];
   const vertex=(p,n,t)=>data.push(...p,...n,t);
   if(grass){
@@ -121,7 +121,7 @@ function geometry(far=false,grass=false){
     }
   }else{
     const sphere=(cx,cy,cz,r,phase)=>{
-      const lat=far?3:4,lon=6;
+      const lat=shrub?2:far?3:4,lon=6;
       const point=(i,j)=>{
         const a=i/lat*Math.PI,b=j/lon*Math.PI*2,n=[Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b)];
         const bump=1+.12*Math.sin(n[0]*5+n[2]*4+phase)+.07*Math.sin(n[1]*9+phase);
@@ -130,6 +130,10 @@ function geometry(far=false,grass=false){
       };
       for(let i=0;i<lat;i++)for(let j=0;j<lon;j++)for(const [a,b] of [[i,j],[i+1,j+1],[i+1,j],[i,j],[i,j+1],[i+1,j+1]]){const v=point(a,b);vertex(v.p,v.n,1)}
     };
+    if(shrub){
+      [[-.22,.43,0,.40],[.22,.50,.10,.36],[0,.65,-.18,.34]].forEach((v,i)=>sphere(...v,i*2.1));
+      return new Float32Array(data);
+    }
     const lobes=[[-.04,.64,0,.34],[-.30,.54,.05,.28],[.30,.65,-.05,.30],[-.10,.78,-.26,.28],[.10,.73,.22,.29],[.03,.90,-.03,.22]];
     (far?lobes.slice(0,3):lobes).forEach((v,i)=>sphere(...v,i*1.7));
     const branch=(a,b,r0,r1,sides)=>{
@@ -165,27 +169,44 @@ export class PhysicalPlants{
     this.locations=['aPos','aNormal','aTint','aTree','aVariation'].map(n=>gl.getAttribLocation(this.program.prog,n));
     const buffer=data=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);this.buffers.push(b);return b};
     let state=1729;const rnd=()=>{state=(Math.imul(state,1664525)+1013904223)|0;return (state>>>0)/4294967296};
-    const groups=[[],[],[]];
+    const groups=[[],[],[],[]],groves=[];
+    this.population={trees:0,saplings:0,shrubs:0,grass:0};
     const add=(x,z,h,type)=>{
       const y=hillsHeight(renderer.landNoise,x,z),d=Math.hypot(x,z);
       const slope=Math.hypot(hillsHeight(renderer.landNoise,x+.01,z)-y,hillsHeight(renderer.landNoise,x,z+.01)-y)/.01;
       if(slope>.55)return;
       const a=rnd()*Math.PI*2;
-      groups[type===2?2:d<.6?0:1].push(x,y-.0003,z,h,Math.cos(a),Math.sin(a),rnd(),0);
+      const group=type===3?3:type===2?2:type===4?1:d<.6?0:1;
+      this.population[type===3?'shrubs':type===4?'saplings':type===2?'grass':'trees']++;
+      groups[group].push(x,y-.0003,z,h,Math.cos(a),Math.sin(a),rnd(),0);
     };
+    // Oddzielny, trwały strumień dla każdego istniejącego zagajnika.
+    const groveSeeds=[1729,4220762703,3205973357,907561883,1804883033,2375133991,3945873285,3748758771,3642381041,2089403647,3327793821,773363531,2659541641,3172231127];
     for(let g=0;g<14;g++){
+      state=groveSeeds[g];
       const jitter=rnd(),range=rnd(),az=g*Math.PI*2/14+(jitter-.5)*.24,d=.27+range*1.25,cx=Math.sin(az)*d,cz=Math.cos(az)*d;
       const axis=jitter*Math.PI*2,ca=Math.cos(axis),sa=Math.sin(axis),aspect=.4+.5*range;
-      for(let t=0;t<14;t++){
-        const a=rnd()*Math.PI*2,edge=Math.sqrt(rnd()),reach=.025+rnd()*.035;
+      groves.push({cx,cz,ca,sa,aspect,jitter});
+      for(let t=0;t<20;t++){
+        const a=rnd()*Math.PI*2,edge=Math.sqrt(rnd())*(t<14?1:.6),reach=.025+rnd()*.035;
         let x=Math.sin(a)*edge*reach,z=Math.cos(a)*edge*reach*aspect;
         x+=.18*reach*Math.sin(z/reach*4+jitter*7);
         const h=(.012+rnd()*.013)*(1-.18*edge*edge);
         add(cx+ca*x-sa*z,cz+sa*x+ca*z,h,0);
       }
     }
+    state=992651;
+    // Piętro pośrednie na tej samej granicy zagajnika; nie zasiewamy otwartych polan.
+    for(const {cx,cz,ca,sa,aspect,jitter} of groves)for(let t=0;t<18;t++){
+      const a=rnd()*Math.PI*2,edge=.55+rnd()*.75,reach=.045;
+      let x=Math.sin(a)*edge*reach,z=Math.cos(a)*edge*reach*aspect;
+      x+=.18*reach*Math.sin(z/reach*4+jitter*7);
+      const shrub=t<12,h=shrub?.0015+rnd()*.0025:.0035+rnd()*.0045;
+      add(cx+ca*x-sa*z,cz+sa*x+ca*z,h,shrub?3:4);
+    }
+    state=4238816949; // niezależny układ dotychczasowej trawy
     for(let t=0;t<180;t++){const a=rnd()*Math.PI*2,d=.18+rnd()*.15;add(Math.sin(a)*d,Math.cos(a)*d,.0006+rnd()*.0006,2)}
-    for(let i=0;i<3;i++){const vertices=geometry(i===1,i===2),instances=new Float32Array(groups[i]);this.meshes.push({vertices:buffer(vertices),instances:buffer(instances),count:vertices.length/7,n:instances.length/8,all:instances,visible:new Float32Array(instances.length)});}
+    for(let i=0;i<4;i++){const vertices=geometry(i===1,i===2,i===3),instances=new Float32Array(groups[i]);this.meshes.push({vertices:buffer(vertices),instances:buffer(instances),count:vertices.length/7,n:instances.length/8,all:instances,visible:new Float32Array(instances.length)});}
     this.instances=this.meshes.map(m=>m.n);this.eye=hillsHeight(renderer.landNoise,0,0)+.035;
   }
   draw(s,v){
@@ -198,13 +219,14 @@ export class PhysicalPlants{
     const yaw=s.framing[0]+v.par[0]*.015,key=[yaw,v.hfov,r.canvas.height,v.hMin,v.hMax].join();
     if(this.viewKey!==key){
       this.viewKey=key;
-      for(const mesh of this.meshes){
+      for(const [index,mesh] of this.meshes.entries()){
         let count=0;
         for(let i=0;i<mesh.all.length;i+=8){
           const angle=Math.atan2(mesh.all[i],mesh.all[i+2])-yaw;
           if(Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle)))>v.hfov*.5+.15)continue;
           const d=Math.hypot(mesh.all[i],mesh.all[i+2]);
-          if(mesh.all[i+3]/d*r.canvas.height/(v.hMax-v.hMin)<.7)continue;
+          if(index===3&&d>.85)continue;
+          if(mesh.all[i+3]/d*r.canvas.height/(v.hMax-v.hMin)<(index===3?1.5:.7))continue;
           for(let j=0;j<8;j++)mesh.visible[count*8+j]=mesh.all[i+j];
           count++;
         }
