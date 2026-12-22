@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Physical Sky: poprawiono zgłoszony widok 203° — niższe i pełniejsze korony, cieńsze ciemniejsze pnie oraz gałęzie kończące się wewnątrz skupisk liści, także w modelu dalszym. Zawężono skrajne wysokości drzew na granicy lasu.
+- Przywrócono widoczne dalsze wzgórza: łagodne podniesienie terenu dopiero poza 1,7 km, z płynnym przejściem do 4,8 km, oraz dokładniejsze próbkowanie do około 18 km. Pierwszy plan, wysokość oka i stanowiska roślin pozostają bez podnoszenia. Sprawdzanie zasłaniania roślin korzysta z tego samego współczynnika kroku co teren. Bez zmian Classic, gór, main ani HA.
+
 - Physical Sky: korony z drobniejszych skupisk listowia i większą liczbą gałęzi, prześwity i przybliżone rozpraszanie światła przez liście; niższa roślinność na skraju lasu. Kępa trawy ma 24 cieńsze, wygięte źdźbła o różnych wysokościach. Zniknęło progowe przełączanie materiałów trawy i runa.
 - Dodano kierunkowe, miękkie cienie koron na podłożu, korzystające z lokalnej mapy obwiedni roślin. Mapa powstaje przed pierwszym rysowaniem gruntu, jest niezależna od kamery i zachowywana między zakładkami. Cień obejmuje bezpośrednią składową światła; nie zastępuje otoczenia czernią. Włączono żądanie wygładzania krawędzi MSAA dla WebGL. Priorytet realizmu; zwiększono koszt geometrii i pamięci, bez zmian Classic i HA.
 

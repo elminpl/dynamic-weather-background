@@ -296,3 +296,11 @@ Testy kontekstu, materiałów, pakietu i przejść obejmują teraz trzy tekstury
 Test-physical-plants raportuje rzeczywiście przyznane `antialias`, zamiast zakładać wsparcie MSAA. Opcja `--hour GODZINA` zmienia godzinę UTC kadru kontrolnego. Przykład pionowej kontroli wieczornej: `python3 scripts/test-physical-plants.py --quick --hour 17 --yaw 137 --portrait --capture KADR.png`. Zachowano 18 kamer kontroli geometrii nad niebem oraz referencje shaderów nieba; MSAA nie zmienia budżetów ani algorytmu chmur.
 
 Test cieni porównuje także bajtowo mapy dwóch nakładających się koron po odwróceniu kolejności wejścia. Łączenie musi być niezależne od kolejności; kwantyzacja wysokości dopiero po rasteryzacji całego pola zapobiega kumulowaniu błędów w obszarach nakładania.
+
+### Regresja wzgórz i koron przy 203°
+
+`python3 scripts/test-hills-background.py` używa znacznika odległości rzeczywistych trafień terenu. Przy 203°, medium, FOV 1,1 i obszarze CSS 504×951 (bufor 252×476 przy DPR 1) sprawdza w WebGL1/2, że nowy dalszy plan zwiększa liczbę widocznych trafień powyżej 3 km względem tej samej sceny z wyłączonym wyłącznie dalekim składnikiem wysokości. Przykładowe kolory obrazu nie zastępują tu pomiaru odległości. Roślinność jest wyłączona, by mierzyć sam teren.
+
+Test-hills-height obejmuje obecnie obszary 3,2 i 16 km, aby porównać CPU/GPU również poza lokalnymi stanowiskami roślin. Test-plants-clipping ma dodatkowy pionowy przypadek 203°, łącznie 20 kamer/kontekstów. Model geometryczny nadal musi spełniać testy normalnych i windingu; bliski/dalszy model ma teraz 888/382 trójkąty.
+
+Test-physical-plants ma opcje `--width` i `--height` dla poziomego kadru, zachowując domyślne 1440×900. Pozwalają sprawdzić pełne profile high/Cinema w mniejszym buforze funkcjonalnym. Taki przebieg nie jest porównaniem wydajności z dawnymi testami w innym rozmiarze; ocenę wyglądu wykonujemy osobno w rozdzielczości zgłoszenia.

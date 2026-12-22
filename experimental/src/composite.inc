@@ -408,6 +408,13 @@ float demHeight(vec2 p){
   vec2 q=clamp((p+16.0)*79.0/32.0,0.0,79.0),i=min(floor(q),vec2(78.0)),f=q-i;
   return mix(mix(demPoint(i),demPoint(i+vec2(1,0)),f.x),mix(demPoint(i+vec2(0,1)),demPoint(i+1.0),f.x),f.y);
 }
+// Dalekie, szerokie wzgórza; otoczenie obserwatora i stanowiska roślin bez zmian.
+float hillsBack(vec2 p){
+  float distance=length(p);
+  if(distance<=1.7)return 0.0;
+  float broad=.7*noise3(vec3(p*.42+vec2(13.2,7.6),6.8))+.3*noise3(vec3(p*.91+vec2(3.1,17.4),22.3));
+  return smoothstep(1.7,4.8,distance)*(.12+.32*broad);
+}
 float landHeight(vec2 p,float center,float origin){
   if(uScenery<1.5){
     if(length(p)>=3.8)return demHeight(p);
@@ -415,7 +422,7 @@ float landHeight(vec2 p,float center,float origin){
     return mix(near,demHeight(p),smoothstep(1.0,3.8,length(p)));
   }
   vec2 q=p*.85+vec2(4.3,3.8);
-  return .38*(.64*noise3(vec3(q,3.7))+.26*noise3(vec3(q*2.07,12.4))+.10*noise3(vec3(q*4.13,27.1)));
+  return .38*(.64*noise3(vec3(q,3.7))+.26*noise3(vec3(q*2.07,12.4))+.10*noise3(vec3(q*4.13,27.1)))+hillsBack(p);
 }
 vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   vec2 dir=worldXZ(safeNorm2(rd.xz));
@@ -444,9 +451,9 @@ vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   #define LAND_GROW 1.18
   #endif
   for(int i=0;i<LAND_STEPS;i++){
-    if(i>=22&&mountain<.5)break;
+    if(i>=40&&mountain<.5)break;
     if(eye+hh*far<landHeight(dir*far,center,origin)){hit=true;break;}
-    near=far;far*=mix(1.35,LAND_GROW,mountain);
+    near=far;far*=mix(1.25,LAND_GROW,mountain);
   }
   if(!hit)return sky;
   for(int i=0;i<7;i++){

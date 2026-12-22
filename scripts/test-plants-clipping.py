@@ -16,7 +16,7 @@ with sync_playwright() as pw:
       const load=s=>import(URL.createObjectURL(new Blob([s],{type:'text/javascript'})));
       const {geometry}=await load(plants);const {SkyRenderer,buildSkyTarget}=await load(sky);
       const rows=[];let capture;
-      const cases=quick?[[504,951,137,1.1]]:[[504,951,137,1.1],[400,800,136,1.1],[400,800,138,1.1],[800,400,137,2.2],[600,400,0,1.65],[400,800,1,1.1],[400,800,180,1.1],[400,800,359,1.1],[400,800,360,1.1]];
+      const cases=quick?[[504,951,137,1.1]]:[[504,951,203,1.1],[504,951,137,1.1],[400,800,136,1.1],[400,800,138,1.1],[800,400,137,2.2],[600,400,0,1.65],[400,800,1,1.1],[400,800,180,1.1],[400,800,359,1.1],[400,800,360,1.1]];
       for(const webgl2 of quick?[true]:[false,true]){
         const canvas=document.createElement('canvas'),r=new SkyRenderer(canvas,{webgl2});r.setQuality('medium');
         const models=[geometry(),geometry(true),geometry(false,true),geometry(false,false,true)].map(a=>{let top=0,radius=0;for(let i=0;i<a.length;i+=7){top=Math.max(top,a[i+1]);radius=Math.max(radius,Math.hypot(a[i],a[i+2]))}return {top,radius:radius*1.3+top*.15}});

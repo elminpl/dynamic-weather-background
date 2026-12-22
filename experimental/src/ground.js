@@ -98,7 +98,7 @@ if(groundImages)globalThis.DWBPhysicalGround=renderer=>{
           const q=((ix+.5)*metres-1.8-x)**2+((iz+.5)*metres-1.8-z)**2,r=q/(radius*radius);
           if(r>=1)continue;
           const coverage=Math.min(1,(1-r)*4),vertical=Math.sqrt(1-r),i=(iz*size+ix)*3;
-          const top=(y+h*(.66+.48*vertical))/.5,bottom=(y+h*(.66-.34*vertical))/.5;
+          const top=(y+h*(.62+.42*vertical))/.5,bottom=(y+h*(.62-.38*vertical))/.5;
           const old=field[i+2];
           field[i]=Math.max(top,field[i]);
           field[i+1]=old?Math.min(bottom,field[i+1]):bottom;

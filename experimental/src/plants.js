@@ -64,10 +64,10 @@ void main(){
   if(vTint>.5&&vTint<1.5&&rawLeaf<.35*detail)discard;
   float leafNoise=mix(.5,rawLeaf,detail);
   float t=.035;
-  for(int i=0;i<22;i++){
+  for(int i=0;i<40;i++){
     if(t>=distance)break;
     if(uEye+slope*t<landHeight(dir*t,0.0,0.0))discard;
-    t*=1.35;
+    t*=1.25;
   }
   if(vPoint.y<landHeight(vPoint.xz,0.0,0.0)-.0001)discard;
   vec3 n=normalize(vNormal);
@@ -79,7 +79,7 @@ void main(){
   vec3 leaves=mix(vec3(.16,.14,.055),summer,uLand.x);
   leaves=mix(leaves,vec3(.25,.095,.025),uLand.y);
   leaves=mix(leaves,vec3(.67,.72,.75),uLand.z*max(0.0,n.y)*.8);
-  vec3 bark=mix(vec3(.075,.070,.055),vec3(.12,.095,.065),vSeed);
+  vec3 bark=mix(vec3(.040,.030,.020),vec3(.075,.055,.035),vSeed);
   vec3 albedo=mix(bark,leaves,step(.5,vTint));
   albedo*=mix(1.0,.64+.64*leafNoise,step(.5,vTint));
   float ao=mix(1.0,.56+.44*smoothstep(.35,1.0,vLocal),step(.5,vTint));
@@ -110,7 +110,12 @@ export function terrainNoise(atlas,x,y,z){
 export function hillsHeight(atlas,x,z){
   const n=(x,y,z)=>terrainNoise(atlas,x,y,z);
   const qx=x*.85+4.3,qz=z*.85+3.8;
-  return .38*(.64*n(qx,qz,3.7)+.26*n(qx*2.07,qz*2.07,12.4)+.10*n(qx*4.13,qz*4.13,27.1));
+  const base=.38*(.64*n(qx,qz,3.7)+.26*n(qx*2.07,qz*2.07,12.4)+.10*n(qx*4.13,qz*4.13,27.1));
+  const distance=Math.hypot(x,z);
+  if(distance<=1.7)return base;
+  const broad=.7*n(x*.42+13.2,z*.42+7.6,6.8)+.3*n(x*.91+3.1,z*.91+17.4,22.3);
+  const t=Math.max(0,Math.min(1,(distance-1.7)/3.1));
+  return base+t*t*(3-2*t)*(.12+.32*broad);
 }
 function geometry(far=false,grass=false,shrub=false){
   const data=[];
@@ -146,13 +151,13 @@ function geometry(far=false,grass=false,shrub=false){
     // Mniejsze skupiska na końcach rozgałęzień zamiast sześciu dużych brył.
     const lobes=[];
     for(let arm=0;arm<6;arm++){
-      const a=arm*2.399,r=.23+.06*Math.sin(arm*8.3),y=.56+.07*(arm%3);
+      const a=arm*2.399,r=.23+.06*Math.sin(arm*8.3),y=.43+.075*(arm%3);
       for(let j=0;j<(far?2:3);j++){
         const b=a+j*1.9;
-        lobes.push([Math.sin(a)*r+Math.sin(b)*.09,y+j*.10,Math.cos(a)*r+Math.cos(b)*.09,.15+.025*Math.sin(arm*3+j)]);
+        lobes.push([Math.sin(a)*r+Math.sin(b)*.09,y+j*.13,Math.cos(a)*r+Math.cos(b)*.09,.17+.025*Math.sin(arm*3+j)]);
       }
     }
-    lobes.push([.015,.91,-.03,.15]);
+    lobes.push([.015,.83,-.03,.15],[0,.58,0,.20]);
     lobes.forEach((v,i)=>sphere(...v,i*1.7));
     const branch=(a,b,r0,r1,sides)=>{
       const d=b.map((v,i)=>v-a[i]),len=Math.hypot(...d),axis=d.map(v=>v/len);
@@ -163,15 +168,11 @@ function geometry(far=false,grass=false,shrub=false){
         return {p:a.map((v,i)=>v+d[i]*y+radial[i]*r),n:n.map(v=>v/l)};};
       for(let j=0;j<sides;j++)for(const [k,y] of [[j,0],[j,1],[j+1,1],[j,0],[j+1,1],[j+1,0]]){const v=point(k,y);vertex(v.p,v.n,0)}
     };
-    branch([0,0,0],[.025,.55,-.015],.027,.012,far?5:6);
-    if(!far){
-      branch([.015,.30,-.01],[-.28,.58,.04],.014,.006,4);
-      branch([.019,.37,-.012],[.27,.65,-.05],.012,.005,4);
-      branch([.02,.43,-.014],[-.06,.80,-.20],.010,.004,4);
-      for(let arm=0;arm<6;arm++){
-        const a=arm*2.399;
-        branch([.02,.36,-.01],[Math.sin(a)*.29,.57+.07*(arm%3),Math.cos(a)*.29],.010,.002,3);
-      }
+    branch([0,0,0],[.025,.55,-.015],.018,.006,far?5:6);
+    // Każda gałąź kończy się wewnątrz rzeczywistego dolnego skupiska liści.
+    for(let arm=0;arm<6;arm++){
+      const tip=lobes[arm*(far?2:3)];
+      branch([.01,.22+arm*.018,-.01],tip.slice(0,3),.007,.0015,3);
     }
   }
   return new Float32Array(data);
@@ -210,7 +211,7 @@ export class PhysicalPlants{
         const px=x+rnd()*.018,pz=z+rnd()*.018,d=Math.hypot(px,pz),woods=cover(px,pz);
         if(d<.08||d>1.6||rnd()>woods*woods*.92)continue;
         const young=rnd()<.12+.32*(1-woods);
-        add(px,pz,(young?.004+rnd()*.006:.012+rnd()*.014)*(.65+.35*woods),young?4:0);
+        add(px,pz,(young?.005+rnd()*.004:.012+rnd()*.009)*(.65+.35*woods),young?4:0);
       }
       for(let i=0;i<2800;i++){
         const az=rnd()*Math.PI*2,d=.06+Math.sqrt(rnd())*.85,x=Math.sin(az)*d,z=Math.cos(az)*d,c=cover(x,z);

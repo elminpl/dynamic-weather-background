@@ -7,20 +7,22 @@ parser.add_argument('--capture',type=Path)
 parser.add_argument('--quick',action='store_true')
 parser.add_argument('--yaw',type=float,default=0)
 parser.add_argument('--portrait',action='store_true')
+parser.add_argument('--width',type=int,default=1440)
+parser.add_argument('--height',type=int,default=900)
 parser.add_argument('--hour',type=int,choices=range(24),default=12)
 args=parser.parse_args()
 root=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     page=browser.new_page()
-    result=page.evaluate('''async ([plants,sky,quick,yaw,portrait,hour])=>{
+    result=page.evaluate('''async ([plants,sky,quick,yaw,portrait,hour,width,height])=>{
       const load=s=>import(URL.createObjectURL(new Blob([s],{type:'text/javascript'})));
       await load(plants);const {SkyRenderer,buildSkyTarget}=await load(sky);
       const rows=[];let capture;
       for(const webgl2 of quick?[true]:[false,true])for(const quality of quick?['high']:['high','cinema']){
         const c=document.createElement('canvas'),r=new SkyRenderer(c,{webgl2});
         if(webgl2&&quality==='cinema')r.cinemaOK=!!r.gl.getExtension('EXT_color_buffer_float');
-        r.setQuality(quality);r.resize(portrait?600:1440,portrait?1100:900);
+        r.setQuality(quality);r.resize(portrait?600:width,portrait?1100:height);
         const hfov=portrait?1.1:1.9;
         const s=buildSkyTarget({t:Date.UTC(2026,5,21,hour),lat:50,lon:0,hfov,yaw:yaw*Math.PI/180,physical:true,cond:'sunny'});
         const images=[];
@@ -41,7 +43,7 @@ with sync_playwright() as pw:
         const plants=r.plants;r.dispose();if(plants.buffers.length||plants.program)throw Error('Dispose roślinności');
       }
       return {rows,capture};
-    }''',[(root/'experimental/dwb-plants.js').read_text(),(root/'experimental/ha-cielo-lab.js').read_text(),args.quick,args.yaw,args.portrait,args.hour])
+    }''',[(root/'experimental/dwb-plants.js').read_text(),(root/'experimental/ha-cielo-lab.js').read_text(),args.quick,args.yaw,args.portrait,args.hour,args.width,args.height])
     print(json.dumps(result['rows']))
     if args.capture:
         from PIL import Image
