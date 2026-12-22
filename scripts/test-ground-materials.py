@@ -16,7 +16,7 @@ with sync_playwright() as pw:
       for(const webgl2 of [false,true]){
         const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
         const r=new SkyRenderer(canvas,{webgl2}),gl=r.gl;
-        if(r.ground?.textures.length!==2||!r.ground.textures.every(t=>gl.isTexture(t)))throw Error('Brak materiałów');
+        if(r.ground?.textures.length!==3||!r.ground.textures.every(t=>gl.isTexture(t)))throw Error('Brak materiałów');
         const p=r._program('attribute vec2 aPos;void main(){gl_Position=vec4(aPos,0.,1.);}',
           SKY_PRECISION+SKY_COMMON+groundGLSL+'uniform vec2 uPoint;void main(){gl_FragColor=vec4(groundCover(uPoint),0.,0.,1.);}');
         if(!p)throw Error('Shader pola pokrycia');

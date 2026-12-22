@@ -857,7 +857,7 @@ _setup() {
 const opts = {
 alpha: true,
 premultipliedAlpha: true,
-antialias: false,
+antialias: true,
 depth: true,
 stencil: false,
 preserveDrawingBuffer: this.retainFrame,
@@ -1255,6 +1255,7 @@ const h = this.canvas.height;
 if (this.cloud && this._drawClouds(s, v, w, h) === false) {
 if (this.failed || !this.program) return;
 }
+if(s.physical>.5&&v.scenery>1.5)this.plants??=globalThis.DWBPhysicalPlants?.(this,SKY_PRECISION+SKY_COMMON,SKY_FRAG);
 gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 gl.viewport(0, 0, w, h);
 gl.useProgram(this.program);
@@ -1278,7 +1279,6 @@ this.ground?.bind(u,s,v);
 v.gpu?.begin('sky');
 gl.drawArrays(gl.TRIANGLES, 0, 3);
 if(s.physical>.5&&v.scenery>1.5&&v.plants!==false){
-this.plants??=globalThis.DWBPhysicalPlants?.(this,SKY_PRECISION+SKY_COMMON,SKY_FRAG);
 this.plants?.draw(s,v);
 }
 v.gpu?.end();

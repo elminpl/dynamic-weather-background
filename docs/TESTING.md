@@ -286,3 +286,13 @@ Porównanie z wcześniejszym modułem powinno używać dwóch klas roślinności
 Nowa kompozycja zastępuje układ 712 instancji: limit ochronny testu to 44000 instancji całego świata (wynika z maksymalnej liczby kandydatów), nadal cztery wywołania instancingu i cztery modele. Nie wymagamy już zachowania pozycji dawnych 196 drzew. Zachowujemy testy normalnych/winding, widoczności poszczególnych grup i braku artefaktów nad granicą siatek we wszystkich 18 kamerach WebGL1/2. Testy software nie potwierdzają płynności fizycznego telefonu.
 
 Test-webgl-tabs zachowuje teraz także tożsamość obiektu materiałów i obu tekstur przez sześć kolejnych przejść; nie wystarcza już zachowanie samego programu i płótna.
+
+### Cienie koron i wygładzanie geometrii
+
+`python3 scripts/test-canopy-shadows.py` tworzy kontrolowaną pojedynczą koronę. W WebGL1/2 sprawdza przeniesienie cienia na drugą stronę po odwróceniu kierunku światła, brak cienia po stronie nasłonecznionej, przypadek światła pionowego, światła pod horyzontem i wyłączonej roślinności. Sprawdza też gotowość mapy i aktywnego uniformu już przy pierwszej klatce rzeczywistej sceny. Nie wykonuje żądań HTTP.
+
+Testy kontekstu, materiałów, pakietu i przejść obejmują teraz trzy tekstury podłoża. Test przejść zachowuje ich tożsamość. Budżety modeli w teście normalnych i windingu zostały zwiększone dla świadomie gęstszej geometrii (rzeczywiste liczby: bliski 870, dalszy 322, trawa 144, krzew 168 trójkątów). Limit liczby instancji pozostaje 44000; nie zwiększamy populacji całego świata na potrzeby gęstszych źdźbeł w jednej kępie.
+
+Test-physical-plants raportuje rzeczywiście przyznane `antialias`, zamiast zakładać wsparcie MSAA. Opcja `--hour GODZINA` zmienia godzinę UTC kadru kontrolnego. Przykład pionowej kontroli wieczornej: `python3 scripts/test-physical-plants.py --quick --hour 17 --yaw 137 --portrait --capture KADR.png`. Zachowano 18 kamer kontroli geometrii nad niebem oraz referencje shaderów nieba; MSAA nie zmienia budżetów ani algorytmu chmur.
+
+Test cieni porównuje także bajtowo mapy dwóch nakładających się koron po odwróceniu kolejności wejścia. Łączenie musi być niezależne od kolejności; kwantyzacja wysokości dopiero po rasteryzacji całego pola zapobiega kumulowaniu błędów w obszarach nakładania.

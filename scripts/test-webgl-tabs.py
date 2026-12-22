@@ -69,7 +69,7 @@ with sync_playwright() as pw:
       card.$('scale').value='12';
       card.$('dir').value='90';card.$('az').value='90';
       const r=card.renderer,gl=r.gl,canvas=card.canvas,program=r.program,plants=r.plants,ground=r.ground,textures=[...r.ground.textures];
-      if(!plants?.program||ground?.textures.length!==2)throw Error('Brak roślinności/materiałów');
+      if(!plants?.program||ground?.textures.length!==3)throw Error('Brak roślinności/materiałów');
       for(const i of [1,2,1,0,2,0]){
         const t=card.t;
         await mount(i);

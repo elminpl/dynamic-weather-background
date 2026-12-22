@@ -199,7 +199,7 @@ class SkyRenderer {
     const opts = {
       alpha: true,
       premultipliedAlpha: true,
-      antialias: false,
+      antialias: true,
       depth: true,
       stencil: false,
       preserveDrawingBuffer: this.retainFrame,
@@ -633,6 +633,7 @@ class SkyRenderer {
     if (this.cloud && this._drawClouds(s, v, w, h) === false) {
       if (this.failed || !this.program) return;
     }
+    if(s.physical>.5&&v.scenery>1.5)this.plants??=globalThis.DWBPhysicalPlants?.(this,SKY_PRECISION+SKY_COMMON,SKY_FRAG);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
     gl.useProgram(this.program);
@@ -657,7 +658,6 @@ class SkyRenderer {
     // Pełnoekranowy trójkąt zapisuje każde RGBA; blending/depth/scissor są wyłączone.
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if(s.physical>.5&&v.scenery>1.5&&v.plants!==false){
-      this.plants??=globalThis.DWBPhysicalPlants?.(this,SKY_PRECISION+SKY_COMMON,SKY_FRAG);
       this.plants?.draw(s,v);
     }
     v.gpu?.end();

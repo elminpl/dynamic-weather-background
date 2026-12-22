@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Physical Sky: korony z drobniejszych skupisk listowia i większą liczbą gałęzi, prześwity i przybliżone rozpraszanie światła przez liście; niższa roślinność na skraju lasu. Kępa trawy ma 24 cieńsze, wygięte źdźbła o różnych wysokościach. Zniknęło progowe przełączanie materiałów trawy i runa.
+- Dodano kierunkowe, miękkie cienie koron na podłożu, korzystające z lokalnej mapy obwiedni roślin. Mapa powstaje przed pierwszym rysowaniem gruntu, jest niezależna od kamery i zachowywana między zakładkami. Cień obejmuje bezpośrednią składową światła; nie zastępuje otoczenia czernią. Włączono żądanie wygładzania krawędzi MSAA dla WebGL. Priorytet realizmu; zwiększono koszt geometrii i pamięci, bez zmian Classic i HA.
+
 - Physical Sky / wzgórza i łąki: lokalne materiały CC0 trawy, runa, ziemi i ściółki (ambientCG / Poly Haven), normalne i szorstkość, dwie skale detalu, reakcja na sezon, śnieg i deszcz. Jedno pole pokrycia terenu steruje materiałem lasu i rozmieszczeniem roślin. Obserwator około 2,2 m nad gruntem; roślinność zajmuje ciągłe obszary zamiast 14 osobnych wysp. Priorytet realizmu; zwiększono populację, bez gwarancji wydajności telefonu. Bez zmian Classic, main i HA. Atrybucja i odtwarzanie atlasów: experimental/assets/ground/README.md.
 
 - Physical Sky: zagęszczono wnętrza istniejących zagajników do 280 dużych drzew (wcześniej 196) oraz dodano 84 młode drzewa i 168 krzewów na obrzeżach. Zachowano otwarte polany, dotychczasowe drzewa i trawę na tych samych miejscach. Układ zagajników jest niezależny od liczby roślin.
