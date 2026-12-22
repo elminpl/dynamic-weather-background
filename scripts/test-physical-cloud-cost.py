@@ -8,13 +8,14 @@ mode=parser.add_mutually_exclusive_group()
 mode.add_argument('--save',type=Path)
 mode.add_argument('--compare',type=Path)
 parser.add_argument('--report',type=Path)
+parser.add_argument('--tiers',nargs='+',choices=['lite','low','medium','high','cinema'])
 args=parser.parse_args()
 root=Path(__file__).resolve().parents[1]
 source=(args.source or root/'experimental/ha-cielo-lab.js').read_text()
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     page=browser.new_page()
-    result=page.evaluate("""async source=>{
+    result=page.evaluate("""async ([source,tiers])=>{
       const {SkyRenderer,buildSkyTarget}=await import(URL.createObjectURL(new Blob([source],{type:'text/javascript'})));
       const frames={},cost={},cases=[
         {cond:'partlycloudy',cover:45,hour:12,time:1,wind:[0,0]},
@@ -27,6 +28,7 @@ with sync_playwright() as pw:
         const canvas=document.createElement('canvas'),r=new SkyRenderer(canvas,{webgl2}),gl=r.gl;
         if(webgl2&&r.software)r.cinemaOK=!!gl.getExtension('EXT_color_buffer_float');
         for(const tier of webgl2?['lite','low','medium','high','cinema']:['lite','low','medium','high']){
+          if(tiers&&!tiers.includes(tier))continue;
           r.setQuality(tier);r.resize(192,120);
           if(r.quality!==tier)throw Error('Profil niedostępny '+tier);
           for(let index=0;index<cases.length;index++){
@@ -44,7 +46,7 @@ with sync_playwright() as pw:
         r.dispose();
       }
       return {frames,cost};
-    }""",source)
+    }""",[source,args.tiers])
     browser.close()
 if args.save:
     args.save.mkdir(parents=True,exist_ok=True)
@@ -58,6 +60,8 @@ if args.compare:
     old=json.loads((args.compare/'cost.json').read_text())
     for tier in ['lite','low','medium','high','cinema']:
         keys=[key for key in old if key.split('-')[1]==tier and not key.endswith('-4')]
+        keys=[key for key in keys if key in result['cost']]
+        if not keys:continue
         a=statistics.median(statistics.median(old[key]) for key in keys);b=statistics.median(statistics.median(result['cost'][key]) for key in keys)
         print(f'{tier}: {a:.2f} → {b:.2f} ms; {100*(1-b/a):.1f}% mniej' if a else tier+': poniżej rozdzielczości zegara')
 else:print('Zestaw kadrów:',len(result['frames']))

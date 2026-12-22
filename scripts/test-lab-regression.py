@@ -42,8 +42,8 @@ with sync_playwright() as pw:
     page=browser.new_page(viewport={'width':600,'height':420})
     def serve(r):
         name=r.request.url.split('/')[-1] or 'index.html'
-        if name in ('ha-lab-ui.js','ha-cielo-lab.js','index.html'):
-            r.fulfill(path=base/name)
+        if name in ('ha-lab-ui.js','ha-cielo-lab.js','preview-timing.js','index.html'):
+            r.fulfill(path=base/name,content_type='text/javascript' if name.endswith('.js') else 'text/html')
         else:
             r.abort()
     page.route('http://lab.test/**',serve)
@@ -99,5 +99,14 @@ with sync_playwright() as pw:
     azimuth(360)
     assert north!=east and north==terrain(),[north,east,terrain()]
     print('OK: azymut podglądu WebGL i Classic 0/90/360°, ciągłość renderera')
+    page.locator('#motion').check()
+    page.wait_for_function("document.querySelector('#status').textContent.includes('kl./s zleceń')",timeout=10000)
+    status=page.locator('#status').text_content()
+    assert 'Canvas 2D' in status and 'limit 20 kl./s' in status and 'czas GPU: niemierzony' in status,status
+    page.locator('#engine').select_option('physical')
+    page.wait_for_function("document.querySelector('#status').textContent.includes('zastępczy Classic (wybrano medium)')",timeout=10000)
+    assert page.locator('#physical').evaluate("el=>getComputedStyle(el).visibility")=='hidden'
+    assert page.locator('#classic').evaluate("el=>getComputedStyle(el).visibility")=='visible'
+    print('OK: licznik zleceń, limit Classic i jawny fallback programowego WebGL')
     assert not errors,errors
     browser.close()

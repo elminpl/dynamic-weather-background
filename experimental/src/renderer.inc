@@ -489,9 +489,16 @@ class SkyRenderer {
 
   _uniforms(u, s, v, w, h) {
     const gl = this.gl;
-    const f1 = (name, x) => u[name] && gl.uniform1f(u[name], x);
-    const f2 = (name, x, y) => u[name] && gl.uniform2f(u[name], x, y);
-    const f3 = (name, a) => u[name] && gl.uniform3f(u[name], a[0], a[1], a[2]);
+    // Cache należy do konkretnego programu, także po odtworzeniu kontekstu.
+    const cache=u.values??={};
+    const changed=(n,x,y,z)=>{
+      const a=cache[n]??=[];
+      if(a.length&&Object.is(a[0],x)&&Object.is(a[1],y)&&Object.is(a[2],z))return false;
+      a[0]=x;a[1]=y;a[2]=z;return true;
+    };
+    const f1 = (n, x) => u[n] && !Object.is(cache[n],x) && (cache[n]=x,gl.uniform1f(u[n], x));
+    const f2 = (name, x, y) => u[name] && changed(name,x,y) && gl.uniform2f(u[name], x, y);
+    const f3 = (name, a) => u[name] && changed(name,a[0],a[1],a[2]) && gl.uniform3f(u[name], a[0], a[1], a[2]);
     f2("uRes", w, h);
     f1("uCssHeight",this.cssH||h);
     f1("uTime", v.time);

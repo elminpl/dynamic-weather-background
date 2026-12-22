@@ -15,3 +15,7 @@ Open http://localhost:8787/experimental/ in a browser. For LAN testing use the t
 Compare both engines at identical settings, with cards visible and hidden, and on mobile devices. FPS counts draw calls, not GPU completion. Check browser console, WebGL context loss, reduced motion and CPU/GPU usage. The classic renderer is the fallback. No live dashboard changes are included.
 
 Cielo rendering modules: Fabio Scarparo, 2026, MIT. Licencja i identyfikatory źródeł są w ha-cielo-lab.js. Osobny silnik Cielo został usunięty. Source: https://github.com/fabioscarparo/cielo-weather-card
+
+## Odczytywanie wydajności
+
+„kl./s zleceń” oznacza tempo wywoływania renderera, nie liczbę potwierdzonych prezentacji ani czas GPU. Obok widnieją P95 odstępu i limit aktywnego silnika. Harmonogram zachowuje fazę na ekranach 60/90/120 Hz. Przy programowym WebGL i animacji status jawnie wskazuje zastępczy Classic — zmiana wybranego profilu WebGL nie jest wtedy porównaniem jego sprzętowej wydajności. Wyłączenie animacji umożliwia statyczny podgląd WebGL. Porównanie kosztu zakończonych klatek wykonuje osobny test, z odczytem bufora i opisanymi ograniczeniami SwiftShadera.

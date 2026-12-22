@@ -33,3 +33,6 @@ Drugi etap optymalizacji zachowuje pola szumu chmur Classic między zmianami pog
 
 
 Kolejny etap optymalizacji chmur Physical Sky dodaje zachowawczy filtr pewnego zera bazowego pola gęstości, bez zmiany jakości. Kontrolujemy 45 kadrów wszystkich profili oraz ponad pół miliona surowych próbek. Największy zmierzony zysk dotyczy lite/low/medium w SwiftShaderze; high/Cinema i fizyczne GPU nie mają potwierdzonego dodatkowego przyspieszenia. Nie zmieniono Cinema ani budżetów próbek.
+
+
+Dla high i Cinema ograniczono teraz powtarzane przesyłanie parametrów shaderów, bez zmian obrazu i liczby próbek. Podgląd rozróżnia tempo zlecania klatek od czasu GPU oraz pokazuje aktywny fallback. Pomiar sprzętowych FPS i dalsza optymalizacja kosztu samych chmur high/Cinema pozostają do weryfikacji na urządzeniach; mikrotest CPU nie zastępuje tego kroku.

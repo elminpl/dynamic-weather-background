@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Physical Sky: ograniczono wysyłanie niezmienionych parametrów shaderów, również w high i obu przebiegach Cinema. Osobny cache programu uwzględnia zmiany składowych wektorów i odtworzenie kontekstu; chmury i budżety jakości pozostają bez zmian.
+- Podgląd: poprawiono harmonogram klatek, aby nie gubił tempa na granicy odświeżania. Licznik pokazuje tempo zleceń, limit i P95, a tryb zastępczy Classic jest jawny. Wynik nie jest pomiarem czasu GPU ani prezentacji ekranu.
+
 ## 2.1.0 (2026-12-20)
 
 ![First-run setup](https://raw.githubusercontent.com/elminpl/dynamic-weather-background/v2.1.0/docs/screenshots/v2-setup-en.png)
