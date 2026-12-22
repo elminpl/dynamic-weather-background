@@ -10,6 +10,7 @@ views=json.loads((root/'examples/weather-lab-transitions.json').read_text())
 assert len(set(v['path'] for v in views))==len(views)==3
 configs=[v['sections'][0]['cards'][0] for v in views]
 assert all(c==configs[0] and c['engine']=='physical' for c in configs)
+for c in configs:c['landscape']='hills'
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',
         args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
@@ -67,15 +68,16 @@ with sync_playwright() as pw:
       await mount(0);
       card.$('scale').value='12';
       card.$('dir').value='90';card.$('az').value='90';
-      const r=card.renderer,gl=r.gl,canvas=card.canvas,program=r.program;
+      const r=card.renderer,gl=r.gl,canvas=card.canvas,program=r.program,plants=r.plants;
+      if(!plants?.program)throw Error('Brak zagajnika');
       for(const i of [1,2,1,0,2,0]){
         const t=card.t;
         await mount(i);
         if(card.$('scale').value!=='12'||card.$('az').value!=='90')throw Error('reset sceny');
-        if(card.renderer!==r||r.gl!==gl||card.canvas!==canvas||r.program!==program||
+        if(card.renderer!==r||r.gl!==gl||card.canvas!==canvas||r.program!==program||r.plants!==plants||
            gl.isContextLost()||gl.getError()||!(card.t>t))throw Error('restart '+i);
       }
-    }""",[views,[(root/'experimental'/f).read_text() for f in ['ha-lab-ui.js','ha-cielo-lab.js']]])
+    }""",[views,[(root/'experimental'/f).read_text() for f in ['ha-lab-ui.js','dwb-plants.js','ha-cielo-lab.js']]])
     page.locator('#dwb-transition-log summary').click()
     page.wait_for_function("document.querySelector('textarea').value.length>0",timeout=3000)
     report=page.locator('textarea').input_value()

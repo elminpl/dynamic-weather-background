@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Physical Sky: prototyp rzeczywistej roślinności 3D na wzgórzach i łąkach. Wspólne modele koron, pni i kęp trawy, instancing, zagajniki, LOD według odległości, zasłanianie przez teren i selekcja poza kadrem. Wspólne światło, sezon, śnieg, mgła i efekty opadów. Bez zmian Classic i chmur.
+- Dodano lokalny moduł `dwb-plants.js` oraz porównanie włącz/wyłącz w podglądzie. Pakiet rozwojowy zawiera cztery pliki JS; nadal rejestruje się tylko jeden zasób wejściowy. Rozwiązanie inspirowane ProceduralTerrains (ZyFou, MIT), bez Three.js i bez CDN. Katalog gwiazd jest pakowany bezstratnie.
+
 - Wzgórza i łąki w Physical Sky i Classic: drobna faktura trawy, nieregularne zagajniki, polany i zróżnicowane korony. Granica lasu wykorzystuje kilka skal istniejących pól terenu, a szczegóły zanikają wraz z odległością i rozmiarem piksela. Zachowano sezonowość, śnieg, azymut i buforowanie Classic; bez nowych modeli, tekstur i próbek szumu.
 
 - Auto odróżnia potwierdzony koszt GPU od opóźnień poza rendererem. Przy rozpoznanym obciążeniu UI chroni jakość chmur i wstrzymuje awans; rzeczywiste przeciążenie GPU nadal ma pierwszeństwo. Wykorzystuje Long Tasks z odjęciem własnego draw/submit, krótką ochronę nawigacji i dostępny zapas GPU.

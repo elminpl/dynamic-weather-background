@@ -58,7 +58,12 @@ for name in parts.split():
         catalog = (base / "assets/hyg.bin").read_bytes()
         if len(catalog) != 1637 * 5:
             raise SystemExit("Niezgodny katalog HYG")
-        data = data.replace(b"@HYG@", base64.b64encode(catalog))
+        # Delta w pięciu płaszczyznach bajtów; odtwarzamy identyczny katalog HYG.
+        plane=bytes(catalog[i] for j in range(5) for i in range(j,len(catalog),5))
+        delta=bytes((v-(plane[i-1] if i%1637 else 0))%256 for i,v in enumerate(plane))
+        packed=base64.b64encode(zlib.compress(delta,9))
+        loader=b'const starBytes=new Uint8Array(await skyInflate("'+packed+b'").arrayBuffer()),starRaw=new Uint8Array(8185);for(let j=0;j<5;j++)for(let i=0,v=0;i<1637;i++){v=(v+starBytes[j*1637+i])&255;starRaw[i*5+j]=v}const starData=String.fromCharCode(...starRaw);'
+        data=data.replace(b'const starData = atob("@HYG@");',loader)
     # Pomijamy samodzielne komentarze liniowe w zasobie HA, zachowujemy licencje.
     # Limit inline HA wynosi 128 000 bajtów. Usuń wcięcia poza literałami GLSL.
     trim = name in ("utils", "astronomy", "stars", "weather", "camera", "renderer", "panel", "adapter")
@@ -137,7 +142,7 @@ else:
     ui_file.write_bytes(ui)
 print('Edytor i Classic',len(ui),hashlib.sha256(ui).hexdigest())
 
-# HACS pobiera wszystkie pliki JS z dist. Jeden zasób wejściowy importuje dwa moduły.
+# HACS pobiera wszystkie pliki JS z dist. Jeden zasób wejściowy importuje moduły towarzyszące.
 for name, content in (("dwb-physical-sky.js", bundle), ("dwb-settings.js", ui)):
     path = base.parent / "dist" / name
     if args.check:
@@ -145,3 +150,12 @@ for name, content in (("dwb-physical-sky.js", bundle), ("dwb-settings.js", ui)):
             raise SystemExit(f"Przebuduj plik dystrybucyjny {name}")
     else:
         path.write_bytes(content)
+
+# Samodzielny moduł roślinności: brak zależności sieciowych i osobny limit HA.
+plants=(base/'src/plants.js').read_bytes()
+if len(plants)>LIMIT:raise SystemExit('Przekroczony limit roślinności')
+for path in [base/'dwb-plants.js',base.parent/'dist/dwb-plants.js']:
+    if args.check:
+        if not path.exists() or path.read_bytes()!=plants:raise SystemExit('Przebuduj roślinność')
+    else:path.write_bytes(plants)
+print('Roślinność',len(plants),hashlib.sha256(plants).hexdigest())

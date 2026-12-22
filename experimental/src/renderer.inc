@@ -200,7 +200,7 @@ class SkyRenderer {
       alpha: true,
       premultipliedAlpha: true,
       antialias: false,
-      depth: false,
+      depth: true,
       stencil: false,
       preserveDrawingBuffer: this.retainFrame,
       powerPreference: "low-power",
@@ -236,6 +236,7 @@ class SkyRenderer {
     this.gl2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
     // Cinema renders its history in RGBA16F, which needs a float/half-float color buffer extension.
     this.cinemaOK = this.gl2 && !this.software && !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
+    this.plants = null;
     this.program = null;
     this.cloud = null;
     this.shapeTex = this.detailTex = null;
@@ -258,6 +259,7 @@ class SkyRenderer {
     const rnd = mulberry32(20261215);
     const r = new Uint8Array(size * size);
     for (let i = 0; i < r.length; i++) r[i] = (rnd() * 256) | 0;
+    this.landNoise=r;
     const data = new Uint8Array(size * size * 4);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
@@ -652,12 +654,17 @@ class SkyRenderer {
     v.gpu?.begin('sky');
     // Pełnoekranowy trójkąt zapisuje każde RGBA; blending/depth/scissor są wyłączone.
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if(s.physical>.5&&v.scenery>1.5&&v.plants!==false){
+      this.plants??=globalThis.DWBPhysicalPlants?.(this,SKY_PRECISION+SKY_COMMON,SKY_FRAG);
+      this.plants?.draw(s,v);
+    }
     v.gpu?.end();
     this.clearFence();
     if(v.trackGPU && this.gl2)this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
   }
 
   dispose() {
+    this.plants?.dispose();
     this.autoGpu?.dispose();
     this.canvas.removeEventListener("webglcontextlost", this._onLost);
     this.canvas.removeEventListener("webglcontextrestored", this._onRestored);

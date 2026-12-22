@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     page=browser.new_page(viewport={'width':600,'height':420})
     def serve(r):
         name=r.request.url.split('/')[-1] or 'index.html'
-        if name in ('ha-lab-ui.js','ha-cielo-lab.js','preview-timing.js','index.html'):
+        if name in ('ha-lab-ui.js','ha-cielo-lab.js','dwb-plants.js','preview-timing.js','index.html'):
             r.fulfill(path=base/name,content_type='text/javascript' if name.endswith('.js') else 'text/html')
         else:
             r.abort()
@@ -89,6 +89,15 @@ with sync_playwright() as pw:
     assert page.evaluate('previewFrames.at(-1).hash')!=winter_hash
     preview_input('#snowDepth',0)
     assert page.evaluate('previewFrames.at(-1).hash')==winter_hash
+    page.evaluate('window.grove=previewFrames.at(-1).renderer.plants;window.groveCalls=grove.calls')
+    n=page.evaluate('previewFrames.length')
+    page.locator('#plants').uncheck()
+    page.wait_for_function('n=>previewFrames.length>n',arg=n)
+    assert page.evaluate('grove.calls===groveCalls&&previewFrames.at(-1).renderer.plants===grove')
+    page.locator('#plants').check()
+    page.wait_for_function('grove.calls>groveCalls')
+    assert page.evaluate('previewFrames.at(-1).renderer.plants===grove')
+    print('OK: porównanie roślinności 3D włącz/wyłącz bez restartu zasobów')
     page.locator('#engine').select_option('classic')
     page.wait_for_function("document.querySelector('#status').textContent.includes('Canvas 2D')",timeout=5000)
     def terrain():

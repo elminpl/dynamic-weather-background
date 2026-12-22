@@ -244,3 +244,14 @@ Timer może zwracać obiekt callbacków również bez aktywnego zapytania GPU, a
 `python3 scripts/test-landscape.py` wymaga obecności polan, przejść i gęstych zagajników, zmiennej faktury trawy, skończonych danych oraz zachowania rozmiaru i ponownego użycia cache. Testy land-state oraz lab-regression sprawdzają pory roku, śnieg i azymut obu silników.
 
 Porównanie z wcześniejszym buildem: zapisz baseline przez `test-render-cost.py --save KATALOG`, a następnie uruchom `test-render-cost.py --compare KATALOG --hills-change`. Ten tryb dopuszcza i wymaga zmian łąk, ale wymaga identycznego nieba oraz wszystkich kadrów gór. Obejmuje 36 obrazów WebGL1/2 i Classic, dzień, świt, noc, śnieg i różne azymuty. Bez `--hills-change` nadal obowiązuje pełna identyczność RGBA. Mediany obejmują synchronizację odczytem; SwiftShader nie jest sprzętowym pomiarem GPU.
+
+
+### Siatki roślinności Physical Sky
+
+`python3 scripts/test-physical-plants.py` renderuje rzeczywiste siatki w WebGL1/2, porównuje osobno wyłączenie drzew i trawy, sprawdza poprawność GL oraz zwolnienie programów i buforów. `--capture PLIK.png` zapisuje kadr WebGL2 high; `--quick` ogranicza test do tego wariantu. W teście WebGL2 wymuszane jest Cinema, jeśli SwiftShader obsługuje bufor float; wynik pokazuje profil faktyczny. WebGL1 poprawnie przechodzi z Cinema na high. To walidacja oprogramowania, nie test fizycznej karty GPU.
+
+`python3 scripts/test-hills-height.py` porównuje wysokości CPU z kodowanym 24-bitowo wynikiem GPU w 4096 punktach, osobno WebGL1/2. Test-context wymaga odtworzenia siatek i identycznej klatki po utracie kontekstu. Test-webgl-tabs używa wzgórz i wymaga zachowania także tego samego obiektu roślinności przez sześć przełączeń. Test-lab-regression sprawdza kamerę 0/90/360 oraz wyłączanie/włączanie roślinności bez tworzenia nowych zasobów.
+
+`test-render-cost.py --compare KATALOG --physical-hills-change` dopuszcza wyłącznie zmiany łąk WebGL. Wszystkie obrazy Classic, góry i górna połowa kadru muszą pozostać identyczne. Test pakietu wymaga czterech plików JS i lokalnego załadowania fabryki roślinności przez jeden zasób wejściowy. Test-packed-orbit sprawdza teraz również każdy bajt HYG po nowym pakowaniu. Zachowaj test-sky z 12 referencyjnymi skrótami, build --check, node --check i diff --check.
+
+W podglądzie do oceny sprzętowej wybierz stały profil, pogodę, godzinę i rozdzielczość; porównuj „Roślinność 3D (Physical)” przy włączonym pomiarze GPU. Nie porównuj różnych poziomów Auto ani rozdzielczości. Pierwszą kompilację i rozgrzewkę pomiń; podaj renderer, profil, rozmiar i liczbę próbek. Brak rozszerzenia pomiarowego lub wynik SwiftShadera nie potwierdza kosztu sprzętowego.

@@ -4,6 +4,7 @@ import argparse,base64,json,statistics
 from playwright.sync_api import sync_playwright
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--save',type=Path)
+parser.add_argument('--physical-hills-change',action='store_true',help='dopuść zmiany łąk tylko WebGL; Classic ma być identyczny')
 parser.add_argument('--hills-change',action='store_true',help='dopuść zmieniony obraz łąk; wymagaj niezmienionych gór i nieba')
 parser.add_argument('--compare',type=Path)
 parser.add_argument('--source-dir',type=Path)
@@ -16,8 +17,9 @@ files=['sky-before.js','ui-before.js'] if args.source_dir else ['ha-cielo-lab.js
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     page=browser.new_page()
-    result=page.evaluate("""async ([sky,ui,onlyClassic])=>{
+    result=page.evaluate("""async ([sky,ui,plants,onlyClassic])=>{
       const load=s=>import(URL.createObjectURL(new Blob([s],{type:'text/javascript'})));
+      await load(plants);
       const {SkyRenderer,buildSkyTarget,landState}=await load(sky);
       const {classicHills,classicLandGeometry,classicLandCache}=await load(ui+'\\nexport {classicHills,classicLandGeometry,classicLandCache};');
       const frames={},cost={};
@@ -49,7 +51,7 @@ with sync_playwright() as pw:
         }
       }
       return {frames,cost};
-    }""",[(folder/f).read_text() for f in files]+[args.classic_only])
+    }""",[(folder/f).read_text() for f in files]+[(root/'experimental/dwb-plants.js').read_text(),args.classic_only])
     browser.close()
 if args.save:
     args.save.mkdir(parents=True,exist_ok=True)
@@ -59,7 +61,7 @@ if args.compare:
     for key,value in result['frames'].items():
         p=base64.b64decode(value);q=(args.compare/(key+'.rgba')).read_bytes()
         hills=key.startswith('classic-false-') or key.startswith('gl-') and key.split('-')[2]=='2'
-        if args.hills_change and hills:
+        if hills and (args.hills_change or args.physical_hills_change and key.startswith('gl-')):
             width,height=(640,400) if key.startswith('classic') else (192,120)
             row=width*4
             # Bufor GL ma początek na dole, Canvas na górze.
@@ -69,7 +71,7 @@ if args.compare:
         else:assert p==q,(key,sum(a!=b for a,b in zip(p,q)))
     before=json.loads((args.compare/'cost.json').read_text())
     groups={'Classic geometry':lambda k:k.endswith('-geometry'),'Classic repaint':lambda k:k.endswith('-paint'),'Classic cached':lambda k:k.endswith('-cached'),'WebGL mountains':lambda k:k.startswith('gl-') and k.split('-')[2]=='1','WebGL hills':lambda k:k.startswith('gl-') and k.split('-')[2]=='2'}
-    print('Sprawdzone bufory (góry/niebo bez zmian, łąki celowo zmienione):' if args.hills_change else 'RGBA zgodne bajt w bajt:',len(result['frames']))
+    print('Sprawdzone bufory (góry/niebo bez zmian, łąki celowo zmienione):' if args.hills_change or args.physical_hills_change else 'RGBA zgodne bajt w bajt:',len(result['frames']))
     for name,predicate in groups.items():
         keys=[k for k in before if predicate(k) and k in result["cost"]]
         if not keys:continue

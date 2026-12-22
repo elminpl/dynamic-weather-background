@@ -48,3 +48,6 @@ Auto chroni teraz jakość przy rozpoznanym obciążeniu interfejsu, z priorytet
 
 
 Dodano powierzchniową roślinność wzgórz i łąk w obu silnikach: trawę, zagajniki, polany i nieregularną granicę lasu. Bez dodatkowych próbek szumu i modeli drzew; szczegóły są filtrowane z odległością. Ocena kosztu na fizycznych GPU nadal wymaga pomiaru sprzętowego.
+
+
+Prototyp roślinności 3D Physical Sky zastępuje eksperyment płaskich sylwetek: prawdziwe siatki, instancing, zagajniki i LOD z inspiracją ProceduralTerrains (MIT). Podgląd ma porównanie włącz/wyłącz. Classic i góry nie zmienione. Następne kroki: ocena wyglądu przez użytkownika, sprzętowy koszt GPU/P30 oraz ewentualne dopracowanie modeli i cieni rzucanych na teren. Nie uznano etapu fotorealizmu za zamknięty.

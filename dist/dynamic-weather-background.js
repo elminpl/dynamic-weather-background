@@ -1174,5 +1174,6 @@ if (/^https?:/.test(import.meta.url)) {
     return import(url.href);
   };
   await companion("dwb-settings.js");
+  await companion("dwb-plants.js");
   await companion("dwb-physical-sky.js");
 }

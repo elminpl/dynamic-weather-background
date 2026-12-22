@@ -15,13 +15,16 @@ Work on the WebGL version started from [Cielo Weather Card](https://github.com/f
 
 ## Installation
 
-In HACS / Marketplace add `https://github.com/elminpl/dynamic-weather-background` as a custom **Dashboard** repository. Download Dynamic Weather Background and reload the browser. HACS downloads all three JavaScript files from the release. Register only `dynamic-weather-background.js` as a module.
+In HACS / Marketplace add `https://github.com/elminpl/dynamic-weather-background` as a custom **Dashboard** repository. Download Dynamic Weather Background and reload the browser. HACS downloads all required JavaScript files from the release. Register only `dynamic-weather-background.js` as a module.
 
-For manual installation, copy **all three files** from `dist` or the release assets into the same directory under `/config/www/dynamic-weather-background/`.
+For manual installation, copy **all files** from `dist` or the release assets into the same directory under `/config/www/dynamic-weather-background/`.
 
 - `dynamic-weather-background.js` — entry module and legacy Classic compatibility
 - `dwb-settings.js` — settings, profiles, Classic and transitions
 - `dwb-physical-sky.js` — Physical Sky renderer
+- `dwb-plants.js` — roślinność 3D Physical Sky (gałąź rozwojowa)
+
+**Gałąź rozwojowa:** prototyp roślinności wymaga czterech lokalnych modułów z `dist/`; kopiuj cały katalog. Moduł roślinności nie był częścią opublikowanego 2.1.0. Nie dodawaj go jako drugiego zasobu wejściowego — ładuje go główny moduł.
 
 Add `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.1.0` as a JavaScript module resource. Companion modules load from that same directory. Remove previous inline copies before installing the file package, following [migration](docs/MIGRATION.md).
 
@@ -89,7 +92,7 @@ Rzeczywisty renderer i ustawienia 2.0, lokalny podgląd z przykładowymi danymi 
 - [Physical Sky model and limitations](docs/PHYSICAL-SKY.md)
 - [Changelog](CHANGELOG.md) and [asset attribution](experimental/assets/README.md)
 
-Build using `python3 scripts/build-sky.py`, verify using `python3 scripts/build-sky.py --check` and `python3 scripts/test-release-package.py`. No runtime CDN, telemetry or external data downloads are used. MIT notices from Fabio Scarparo and all asset attribution remain in the distribution. The release workflow publishes the three modules only from `main`.
+Build using `python3 scripts/build-sky.py`, verify using `python3 scripts/build-sky.py --check` and `python3 scripts/test-release-package.py`. No runtime CDN, telemetry or external data downloads are used. MIT notices from Fabio Scarparo and all asset attribution remain in the distribution. The release workflow publishes the modules only from `main`.
 
 ---
 
