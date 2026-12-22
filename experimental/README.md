@@ -19,3 +19,7 @@ Cielo rendering modules: Fabio Scarparo, 2026, MIT. Licencja i identyfikatory ź
 ## Odczytywanie wydajności
 
 „kl./s zleceń” oznacza tempo wywoływania renderera, nie liczbę potwierdzonych prezentacji ani czas GPU. Obok widnieją P95 odstępu i limit aktywnego silnika. Harmonogram zachowuje fazę na ekranach 60/90/120 Hz. Przy programowym WebGL i animacji status jawnie wskazuje zastępczy Classic — zmiana wybranego profilu WebGL nie jest wtedy porównaniem jego sprzętowej wydajności. Wyłączenie animacji umożliwia statyczny podgląd WebGL. Porównanie kosztu zakończonych klatek wykonuje osobny test, z odczytem bufora i opisanymi ograniczeniami SwiftShadera.
+
+## Pomiar GPU
+
+Zaznacz „Pomiar GPU”, wybierz Physical Sky i high albo Cinema. Obok licznika zleceń zobaczysz medianę/P95 czasu GPU oraz liczbę próbek. Cinema rozdziela chmury i kompozycję. Pomiar raz na sekundę jest asynchroniczny; wyniki przychodzą z opóźnieniem. Zmiana ustawień zeruje zestaw. Brak rozszerzenia i zaburzone wyniki mają jawny opis. Przy aktywnym Classic lub fallback nie pokazujemy czasu GPU. Timer WebGL programowego jest oznaczony i nie zastępuje testu na telefonie/komputerze. Snapshot Cinema wykonuje osiem przebiegów chmur, animacja jeden — porównuj ten sam tryb. Czas GPU nie jest czasem prezentacji ekranu.

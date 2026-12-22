@@ -497,8 +497,8 @@ class SkyRenderer {
       a[0]=x;a[1]=y;a[2]=z;return true;
     };
     const f1 = (n, x) => u[n] && !Object.is(cache[n],x) && (cache[n]=x,gl.uniform1f(u[n], x));
-    const f2 = (name, x, y) => u[name] && changed(name,x,y) && gl.uniform2f(u[name], x, y);
-    const f3 = (name, a) => u[name] && changed(name,a[0],a[1],a[2]) && gl.uniform3f(u[name], a[0], a[1], a[2]);
+    const f2 = (n, x, y) => u[n] && changed(n,x,y) && gl.uniform2f(u[n], x, y);
+    const f3 = (n, a) => u[n] && changed(n,a[0],a[1],a[2]) && gl.uniform3f(u[n], a[0], a[1], a[2]);
     f2("uRes", w, h);
     f1("uCssHeight",this.cssH||h);
     f1("uTime", v.time);
@@ -579,6 +579,7 @@ class SkyRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, cw, ch);
     const passes = v.snap ? 8 : 1;
+    v.gpu?.begin('clouds');
     for (let i = 0; i < passes; i++) {
       const src = this.hist[this.histIdx];
       const dst = this.hist[1 - this.histIdx];
@@ -599,6 +600,7 @@ class SkyRenderer {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       this.histIdx = 1 - this.histIdx;
     }
+    v.gpu?.end();
     this._reset = false;
     this._prevPar = [v.par[0], v.par[1]];
     this._prevWind = [v.wind[0], v.wind[1]];
@@ -634,9 +636,10 @@ class SkyRenderer {
       gl.uniform1i(u.uClouds, 3);
     }
     this._uniforms(u, s, v, w, h);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    v.gpu?.begin('sky');
+    // Pełnoekranowy trójkąt zapisuje każde RGBA; blending/depth/scissor są wyłączone.
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    v.gpu?.end();
     this.clearFence();
     if(v.trackGPU && this.gl2)this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
   }

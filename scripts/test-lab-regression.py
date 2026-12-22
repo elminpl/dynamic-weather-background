@@ -102,11 +102,14 @@ with sync_playwright() as pw:
     page.locator('#motion').check()
     page.wait_for_function("document.querySelector('#status').textContent.includes('kl./s zleceń')",timeout=10000)
     status=page.locator('#status').text_content()
-    assert 'Canvas 2D' in status and 'limit 20 kl./s' in status and 'czas GPU: niemierzony' in status,status
+    assert 'Canvas 2D' in status and 'limit 20 kl./s' in status,status
+    assert 'Classic — brak pomiaru' in page.locator('#gpuStatus').text_content()
     page.locator('#engine').select_option('physical')
     page.wait_for_function("document.querySelector('#status').textContent.includes('zastępczy Classic (wybrano medium)')",timeout=10000)
     assert page.locator('#physical').evaluate("el=>getComputedStyle(el).visibility")=='hidden'
     assert page.locator('#classic').evaluate("el=>getComputedStyle(el).visibility")=='visible'
+    page.locator('#gpu').uncheck()
+    page.wait_for_function("document.querySelector('#gpuStatus').textContent==='GPU: wyłączony'")
     print('OK: licznik zleceń, limit Classic i jawny fallback programowego WebGL')
     assert not errors,errors
     browser.close()

@@ -36,3 +36,6 @@ Kolejny etap optymalizacji chmur Physical Sky dodaje zachowawczy filtr pewnego z
 
 
 Dla high i Cinema ograniczono teraz powtarzane przesyłanie parametrów shaderów, bez zmian obrazu i liczby próbek. Podgląd rozróżnia tempo zlecania klatek od czasu GPU oraz pokazuje aktywny fallback. Pomiar sprzętowych FPS i dalsza optymalizacja kosztu samych chmur high/Cinema pozostają do weryfikacji na urządzeniach; mikrotest CPU nie zastępuje tego kroku.
+
+
+Pomiar czasu GPU high/Cinema jest dostępny w podglądzie i uruchomionej diagnostyce, z jawnym brakiem wsparcia i odrzucaniem disjoint. Usunięto zbędne czyszczenie głównego bufora, bez zmiany shaderów. Przyspieszenia samych shaderów high/Cinema nadal nie potwierdzono; następny krok to wyniki sprzętowe poszczególnych przebiegów. Nie obniżono jakości, liczby próbek ani rozdzielczości.

@@ -52,7 +52,7 @@ for name in parts.split():
     trim = name in ("utils", "astronomy", "stars", "weather", "camera", "renderer", "adapter")
     bundle.extend(b"".join((line.lstrip(b" ") if trim else line)
                            for line in data[len(header):].splitlines(True)
-                           if not line.lstrip().startswith(b"//")))
+                           if not line.lstrip().startswith(b"//") and (line.strip() or not trim or name == "camera")))
     if name == "utils":
         bundle.extend(shared)
     if name == "cinema":
@@ -108,7 +108,7 @@ core = (core[:start] + "    if (c.clouds && coverage>0 && (route().startsWith('/
 core += (base/'src/classic-clouds.inc').read_text()
 core += shared.decode()
 core += (base/'src/classic-landscape.inc').read_text()
-ui = ('/*\n'+(base.parent/'LICENSE').read_text()+'*/\n'+core+(base/'src/lab-ui.inc').read_text()+(base/'src/onboarding.inc').read_text()).encode()
+ui = ('/*\n'+(base.parent/'LICENSE').read_text()+'*/\n'+core+(base/'src/gpu-timing.inc').read_text()+(base/'src/lab-ui.inc').read_text()+(base/'src/onboarding.inc').read_text()).encode()
 ui_file = base/'ha-lab-ui.js'
 if len(ui)>LIMIT:
     raise SystemExit("Przekroczony limit edytora")

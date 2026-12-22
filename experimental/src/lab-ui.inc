@@ -371,6 +371,7 @@ function diagnostics(card){
   let run,timer;
   function stop(message){
     clearTimeout(timer);
+    card.gpu?.dispose();card.gpu=null;
     run=null;target.disabled=false;button.textContent=t('Uruchom test','Run test');
     if(message)out.textContent=message;
   }
@@ -384,6 +385,7 @@ function diagnostics(card){
       stop(t('Włącz animację i sprawdź akcelerację GPU lub wybierz Classic.','Enable animation and check GPU acceleration or choose Classic.'));return;
     }
     const now=performance.now();
+    if(engine!=='classic')card.gpu=new GpuTiming(card.renderer.gl);
     run={start:now+2000,next:now+500,gaps:[],busy:0,levels:new Set(),target:+target.value};
     target.disabled=true;button.textContent=t('Zatrzymaj','Stop');
     out.textContent=t('Rozgrzewka…','Warming up…');
@@ -398,6 +400,8 @@ function diagnostics(card){
       else if(++card.labSkipped===1)traceTab('WebGL busy renderer='+objectId(card.renderer));
     }
     if(!run||now<run.start)return;
+    if(!run.gpuStarted){card.gpu?.clear();run.gpuStarted=true}
+    card.gpu?.poll();
     if(busy){run.busy++;return}
     const flat=card.$('engine').value==='classic',r=flat?card.flat:card.renderer;
     const label=(flat?'Classic':r.quality)+' '+r.canvas.width+'×'+r.canvas.height;
@@ -409,13 +413,14 @@ function diagnostics(card){
     if(now<run.next&&elapsed<15000)return;
     run.next=now+1000;
     if(elapsed<15000){
-      out.textContent=label+' · '+Math.floor(elapsed/1000)+' / 15 s';return;
+      out.textContent=label+' · '+Math.floor(elapsed/1000)+' / 15 s'+(card.gpu?'\n'+card.gpu.report(en):'');return;
     }
     if(run.gaps.length<3){stop(t('Za mało klatek','Not enough frames'));return}
     const a=frameReport(run.gaps,run.target);
     stop([card.$('engine').value+' · '+card.$('cond').value+' · '+[...run.levels].join(' → '),
       a.fps.toFixed(1)+' / '+run.target+' FPS · '+t('mediana','median')+' '+a.median.toFixed(1)+' ms · P95 '+a.p95.toFixed(1)+' ms · max '+Math.round(a.max)+' ms',
-      t('Opóźnione odstępy','Slow intervals')+' '+a.slow+'/'+a.count+' · '+t('pominięcia GPU','GPU skips')+' '+run.busy].join('\n'));
+      t('Opóźnione odstępy','Slow intervals')+' '+a.slow+'/'+a.count+' · '+t('pominięcia GPU','GPU skips')+' '+run.busy,
+      card.gpu?.report(en)||t('GPU: Classic — brak pomiaru','GPU: Classic — not measured')].join('\n'));
   };
 }
 

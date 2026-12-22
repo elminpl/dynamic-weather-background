@@ -209,3 +209,13 @@ Zapisz wersję odniesienia poleceniem git show a7beded:experimental/ha-cielo-lab
 Polecenie node scripts/test-preview-timing.mjs kontroluje 15 kombinacji ekranów 60/90/120 Hz i limitów 12/20/24/30/60, spóźnione klatki i reset statystyki. Jest to test sterowanego zegara, nie pomiar sprzętu. Test-lab-regression otwiera rzeczywisty podgląd, sprawdza jego licznik, limit Classic i jawne przejście na ten silnik przy software WebGL. Test-context sprawdza odtworzenie identycznej klatki po utracie WebGL1/2.
 
 Opcja --tiers high cinema testu test-physical-cloud-cost.py pozwala ograniczyć porównanie obrazów i kosztu do tych profili. Pełny test nadal obejmuje 45 kadrów. Nie interpretuj wahań czasu SwiftShadera jako gwarancji zmiany FPS fizycznego GPU; kod shaderów tego etapu pozostaje identyczny.
+
+### Timer GPU i pełny zapis obrazu
+
+Uruchom `node scripts/test-gpu-timing.mjs`. Kontrolowany backend WebGL1/2 sprawdza niedostępne i gotowe wyniki, brak odczytu przed gotowością, disjoint przed/po odczycie, limit ośmiu zapytań i 32 próbek, zmianę rozmiaru/programu, utratę/odtworzenie kontekstu, cudze aktywne zapytanie, zwalnianie zasobów i brak rozszerzenia. To test protokołu, nie pomiar sprzętu.
+
+`python3 scripts/test-gpu-renderer.py` używa rzeczywistego WebGL1/2 w Chromium. Sprawdza kolejność sekcji high/Cinema i identyczny bufor RGBA z włączonym i wyłączonym timerem. Jeśli rozszerzenie jest dostępne, wymaga prawdziwego wyniku zapytania; w przeciwnym razie kontroluje jawny brak wsparcia bez wymyślonych milisekund. Zwraca oznaczenie software, które nie jest wynikiem pomiaru fizycznego GPU.
+
+`python3 scripts/test-render-overwrite.py` sprawdza 10 kadrów high/Cinema, WebGL1/2, z zachowaniem i bez zachowania bufora, przy różnych nieparzystych rozmiarach. Wypełnia bufor kolorem kontrolnym, renderuje bez clear i wymaga zgodności każdego bajtu z kadrem odniesienia. Liczy też brak czyszczeń domyślnego framebufferu. Inicjalizacja historii Cinema pozostaje obowiązkowa.
+
+Pełne 45 obrazów porównaj przez test-physical-cloud-cost z modułem odniesienia ea41d51. Test-lab-regression obejmuje przełącznik pomiaru GPU oraz opis braku pomiaru w Classic/fallback. Test-diagnostics obejmuje wynik GPU w raporcie panelu; napisy timera PL/EN sprawdza test protokołu. Uruchomienie z argumentem P30 symuluje jego ekran i cel, nie jego sprzęt. Nie wykonuj pomiarów wydajności równolegle. Do wniosków o FPS telefonu i komputera potrzebne są ich lokalne wyniki z tym samym profilem, rozmiarem i trybem animacji.

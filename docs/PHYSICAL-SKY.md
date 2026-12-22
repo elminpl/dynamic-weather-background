@@ -221,3 +221,15 @@ Wspólne wysyłanie uniformów zachowuje ostatnie wartości osobno przy obiekcie
 To optymalizacja CPU i liczby wywołań WebGL. Shadery, liczba próbek, erozja, rozdzielczość i historia chmur są niezmienione. Przy stabilnej pogodzie pozostają m.in. aktualizacje czasu i wiatru; podczas interpolowania pogody trzeba przesyłać zmieniające się wartości, a sam cache ma niewielki dodatkowy koszt. Wyniku mikrotestu uniformów nie należy przeliczać na FPS całej sceny.
 
 Podgląd samodzielny korzysta z zegara zachowującego fazę zamiast liczenia odstępu od ostatniej narysowanej klatki. Eliminuje to pomijanie terminów wskutek zaokrągleń na ekranach 60/90/120 Hz. Statystyka pokazuje rzeczywiste odstępy między zleceniami renderowania oraz P95 i limit aktywnego silnika. Nie potwierdza ukończenia GPU ani prezentacji klatki. Przy programowym WebGL i włączonej animacji działa zastępczy Classic, opisany w statusie; zmiana jakości nie jest wtedy sprzętowym testem profili WebGL.
+
+### Asynchroniczny czas GPU
+
+Osobny pomiar korzysta z EXT_disjoint_timer_query_webgl2 albo EXT_disjoint_timer_query. Nie używa zegara CPU jako zamiennika. Próbkuje najwyżej jedną klatkę na sekundę, utrzymuje najwyżej osiem zapytań i odczytuje czas dopiero po sygnale dostępności. Nie wywołuje finish ani readPixels. Sprawdza GPU_DISJOINT_EXT przed i po odczycie; po zaburzeniu odrzuca cały zestaw. Zmiana programu, jakości lub rozmiaru usuwa poprzednie próbki, a utrata/odtworzenie kontekstu ponownie inicjalizuje rozszerzenie. Wyłączenie pomiaru i zakończenie testu usuwają zapytania i obserwatory.
+
+Raport zawiera medianę i P95 z ostatnich maksymalnie 32 próbek oraz ich liczbę. W high czas nieba obejmuje także chmury w tym samym shaderze. Cinema pokazuje oddzielnie chmury i niebo/kompozycję. Snapshot obejmuje wszystkie osiem przebiegów chmur, animacja jeden; porównuj ten sam tryb. Nie sumujemy median i P95 oddzielnych przebiegów jako czasu całej klatki. Timer nie mierzy czasu prezentacji ekranu, kompilacji shaderów ani przygotowania danych na CPU. Brak rozszerzenia, oczekiwanie i disjoint mają jawne opisy; Classic nie dostaje sztucznego czasu GPU. SwiftShader jest oznaczony jako WebGL programowy.
+
+Pomiar działa po zaznaczeniu „Pomiar GPU” w podglądzie oraz podczas uruchomionego testu diagnostycznego w panelu. Diagnostyka odrzuca także próbki GPU z dwusekundowej rozgrzewki. W zwykłym działaniu tła diagnostyczne zapytania nie są tworzone.
+
+### Usunięcie zbędnego czyszczenia
+
+Główny przebieg zapisuje wszystkie RGBA pełnoekranowym trójkątem, bez blendingu, testu głębokości, scissora i discard w shaderze. Wcześniejsze clearColor/clear były zbędne i zostały usunięte. Nadal zerujemy oba bufory historii przy ich tworzeniu. Nie zmieniono shaderów ani treści chmur. To ograniczenie pracy i dwóch wywołań WebGL na klatkę, bez deklaracji wzrostu sprzętowych FPS. Próby skracania cieni chmur i stałych FBO Cinema nie potwierdziły stabilnej korzyści i nie trafiły do kodu końcowego.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Dodano asynchroniczny pomiar czasu GPU przez EXT_disjoint_timer_query (WebGL1/2), osobno dla nieba/kompozycji i chmur Cinema. Podgląd ma przełącznik pomiaru, a diagnostyka PL/EN pokazuje medianę, P95, liczbę próbek i brak wsparcia. Wyniki disjoint są odrzucane; software WebGL jest oznaczony.
+- Usunięto zbędne czyszczenie bufora przed pełnoekranowym rysowaniem. Zachowano inicjalizację historii Cinema oraz wszystkie shadery, szczegóły chmur i budżety jakości. Build pomija puste linie wybranych sekcji JS, mieszcząc pomiar w trzech modułach HA.
+
 - Physical Sky: ograniczono wysyłanie niezmienionych parametrów shaderów, również w high i obu przebiegach Cinema. Osobny cache programu uwzględnia zmiany składowych wektorów i odtworzenie kontekstu; chmury i budżety jakości pozostają bez zmian.
 - Podgląd: poprawiono harmonogram klatek, aby nie gubił tempa na granicy odświeżania. Licznik pokazuje tempo zleceń, limit i P95, a tryb zastępczy Classic jest jawny. Wynik nie jest pomiarem czasu GPU ani prezentacji ekranu.
 
