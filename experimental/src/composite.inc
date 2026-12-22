@@ -210,10 +210,6 @@ vec4 moonDisc(vec2 uv) {
 #ifndef CLOUD_TEX
 // Volumetric clouds
 
-float cloudField(vec3 q) {
-  return noise3(q) * 0.52 + noise3(q * 2.07 + vec3(3.1, 1.7, 8.3)) * 0.3 + noise3(q * 4.33 + vec3(7.2, 4.1, 2.9)) * 0.18;
-}
-
 float density(vec3 p, float detail) {
   float h = (p.y - CB) / (CT - CB);
   if (h <= 0.0 || h >= 1.0) return 0.0;
@@ -224,10 +220,20 @@ float density(vec3 p, float detail) {
     // Ścinanie z wysokością i drobne zaburzenia brzegu cumulusów.
     q.xz+=uPhysical*(h*h*vec2(0.31,-0.16)+0.13*(noise3(q*3.1)-0.5));
   }
-  float n = cloudField(q);
   float thr = mix(0.8, 0.27, uCover);
   float top = mix(0.6, 1.0, uCover * uCover);
   float prof = smoothstep(0.0, 0.14, h) * (1.0 - smoothstep(top * 0.45, top, h));
+  float a=noise3(q);
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  float limit=thr+(1.0-prof)*.3-.00001;
+  bool bounded=uPhysical>.5&&uCover<.75;
+  if(bounded&&a*.52+.48<limit)return 0.0;
+  #endif
+  float b=noise3(q*2.07+vec3(3.1,1.7,8.3));
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  if(bounded&&a*.52+b*.3+.18<limit)return 0.0;
+  #endif
+  float n=a*.52+b*.3+noise3(q*4.33+vec3(7.2,4.1,2.9))*.18;
   float d = n - thr - (1.0 - prof) * 0.3;
   if (d <= 0.0) return 0.0;
   if (detail > 0.5) {

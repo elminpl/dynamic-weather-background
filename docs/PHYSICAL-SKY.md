@@ -204,3 +204,12 @@ Proceduralne pola dwóch warstw chmur Classic zależą wyłącznie od stałego z
 W obu silnikach samocieniowanie gór przerywa pętlę po uzyskaniu dokładnie zerowego współczynnika światła. Kolejne próbki nie mogłyby już zmniejszyć tej wartości, więc nie zmienia się wynik, rozdzielczość ani maksymalny budżet próbek. Nie zastosowano przybliżonego progu przezroczystości.
 
 Słownik PL/EN w module ustawień jest pakowany przez stdlib zlib podczas buildu i odczytywany lokalnie przez DecompressionStream oraz JSON.parse. Nie korzysta z eval ani zapytań sieciowych. Teksty źródłowe pozostają czytelne w module wejściowym Classic; build sprawdza poprawność danych, a test przeglądarkowy porównuje cały słownik po odczycie. API DecompressionStream było już wymagane przez osadzone dane i shadery. Zysk dotyczy rozmiaru pakietu i zapasu pod limitem 128000 B, nie zmiany jakości renderowania.
+
+
+### Filtr pewnego zera w gęstości chmur Physical Sky
+
+Standardowe profile nadal korzystają z trzech oktaw bazowego szumu o wagach 0,52 / 0,30 / 0,18. Wynik każdej oktawy jest ograniczony zakresem znormalizowanej tekstury. Po pierwszym odczycie górna granica całego pola wynosi `0,52a + 0,48`, po drugim `0,52a + 0,30b + 0,18`. Jeśli ta granica jest poniżej progu, przy którym dotychczasowy kod zwracał zero przed erozją, można pominąć resztę odczytów.
+
+Filtr działa wyłącznie w wysokiej precyzji fragmentów, dla Physical Sky i zachmurzenia poniżej 75%. Odejmowany margines 0,00001 sprawia, że test jest bardziej zachowawczy wobec zaokrągleń; nie jest progiem obcinania cienkich chmur. Każda próbka, która może mieć dodatnią gęstość, zachowuje wszystkie oktawy, erozję i drobne strzępy. W niskiej precyzji, przy gęstszym zachmurzeniu i w trybie referencyjnym pełne pole jest nadal obliczane. Nie zmieniono liczby kroków promienia, próbek oświetlenia, rozdzielczości, warstw, animacji ani dotychczasowych progów przezroczystości.
+
+Cinema zachowuje dotychczasowy sampler 3D i algorytm marszu światła. Testy nie potwierdziły tu istotnego dodatkowego zysku, więc ta optymalizacja dotyczy standardowego samplera. Korzyści zależą od pogody, profilu i kompilatora GPU. Pomiary SwiftShadera nie określają FPS fizycznego urządzenia.

@@ -30,3 +30,6 @@ Pierwszy etap optymalizacji po przebudowie terenu usuwa powtarzane obliczenia, b
 
 
 Drugi etap optymalizacji zachowuje pola szumu chmur Classic między zmianami pogody i bezstratnie pakuje słownik tłumaczeń, odzyskując miejsce w module ustawień. Wprowadzono też dokładne zakończenie sprawdzania cienia po pełnym zasłonięciu. Obrazy porównujemy z wersją 3e0b4ec; pomiary sprzętowe pozostają oddzielnym krokiem.
+
+
+Kolejny etap optymalizacji chmur Physical Sky dodaje zachowawczy filtr pewnego zera bazowego pola gęstości, bez zmiany jakości. Kontrolujemy 45 kadrów wszystkich profili oraz ponad pół miliona surowych próbek. Największy zmierzony zysk dotyczy lite/low/medium w SwiftShaderze; high/Cinema i fizyczne GPU nie mają potwierdzonego dodatkowego przyspieszenia. Nie zmieniono Cinema ani budżetów próbek.

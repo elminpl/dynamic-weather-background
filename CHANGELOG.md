@@ -96,6 +96,9 @@ Earlier versions, including the internal 1.7.1, were development builds.
 
 ## Niewydane
 
+- Zoptymalizowano pustą przestrzeń dolnej warstwy chmur Physical Sky: w wysokiej precyzji shader pomija pozostałe odczyty szumu, gdy górna granica gęstości gwarantuje wynik zero. Zachowano wszystkie oktawy, szczegóły i budżety jakości dla próbek mogących zawierać chmurę.
+- Dodano porównanie obrazów i kosztu dla wszystkich profili WebGL1/2 oraz Cinema i test surowej gęstości, również przy granicy filtra i dla różnych przesunięć wiatru. Cinema pozostaje na dotychczasowym algorytmie.
+
 - Classic ponownie wykorzystuje stałe pola dwóch warstw chmur przy zmianie pogody i oświetlenia. Kolory i alfa pozostają identyczne; dodatkowy cache ma ograniczone 768 KiB.
 - Cieniowanie gór kończy dalsze sprawdzanie przesłonięcia po osiągnięciu dokładnie zerowego światła, bez przybliżeń i zmiany obrazu.
 - Bezstratnie spakowano słownik PL/EN używany przez Classic. Moduł ustawień jest o około 5,7 kB mniejszy niż w poprzednim etapie optymalizacji, z zachowaniem wszystkich tekstów.
