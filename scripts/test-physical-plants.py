@@ -28,10 +28,10 @@ with sync_playwright() as pw:
           if(r.plants)r.plants.mask=mask;
           const calls=r.plants?.calls||0;
           r.draw(s,v);
-          if(r.plants.calls-calls>4||r.plants.meshes.length!==4||r.plants.instances.reduce((a,b)=>a+b,0)>712)throw Error('Budżet roślinności');
+          if(r.plants.calls-calls>4||r.plants.meshes.length!==4||r.plants.instances.reduce((a,b)=>a+b,0)>44000)throw Error('Budżet roślinności');
           if(!r.plants?.program)throw Error('Brak siatek 3D');
           const p=new Uint8Array(c.width*c.height*4);r.gl.readPixels(0,0,c.width,c.height,r.gl.RGBA,r.gl.UNSIGNED_BYTE,p);
-          if(r.failed||r.gl.getError())throw Error('GL '+quality);
+          if(r.failed||r.gl.getError()||!r.u.uGroundColor||r.ground?.textures.length!==2)throw Error('GL/materiały '+quality);
           images.push(p);
           if(webgl2&&quality==='high'&&images.length===1){let raw='';for(const val of p)raw+=String.fromCharCode(val);capture={width:c.width,height:c.height,raw:btoa(raw)}}
         }

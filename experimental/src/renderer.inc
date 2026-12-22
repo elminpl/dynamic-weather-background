@@ -250,6 +250,7 @@ class SkyRenderer {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     this.texture = this._noiseTexture(gl);
     this.stars = starTexture(gl);
+    this.ground = globalThis.DWBPhysicalGround?.(this);
   }
 
   // Packs two z-shifted copies of deterministic 256x256 noise into R and G so the
@@ -299,7 +300,7 @@ class SkyRenderer {
     const q = QUALITY[name] || QUALITY.medium;
     let defines = `#define STEPS ${q.steps}\n#define LSTEPS ${q.light}\n`;
     if (q.cloud) defines += "#define CLOUD_TEX\n#define SHAFT_STEPS 16\n";
-    const main = this._program(SKY_VERT, defines + SKY_FRAG);
+    const main = this._program(SKY_VERT, defines + (this.ground?.shader(SKY_FRAG)||SKY_FRAG));
     let cloud = null;
     if (main && q.cloud) {
       cloud = this._program(SKY_VERT3, `#version 300 es\n${defines}${CLOUD_HEAD}${SKY_COMMON}${CLOUD_PASS}`);
@@ -651,6 +652,7 @@ class SkyRenderer {
       gl.uniform1i(u.uClouds, 3);
     }
     this._uniforms(u, s, v, w, h);
+    this.ground?.bind(u,s,v);
     v.gpu?.begin('sky');
     // Pełnoekranowy trójkąt zapisuje każde RGBA; blending/depth/scissor są wyłączone.
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -665,6 +667,7 @@ class SkyRenderer {
 
   dispose() {
     this.plants?.dispose();
+    this.ground?.dispose();
     this.autoGpu?.dispose();
     this.canvas.removeEventListener("webglcontextlost", this._onLost);
     this.canvas.removeEventListener("webglcontextrestored", this._onRestored);

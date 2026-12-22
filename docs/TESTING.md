@@ -278,3 +278,11 @@ Granica siatek w test-plants-clipping uwzględnia teraz maksymalne poszerzenie 1
 Test-plant-models obejmuje teraz również krzew: 72 trójkąty, normalne i winding. Test-physical-plants renderuje cztery warianty masek, aby osobno wykazać widoczność drzew, trawy i krzewów; sprawdza też populację, najwyżej 712 instancji całej sceny i najwyżej cztery wywołania instancingu. Test-plants-clipping wyznacza granicę nieba również z modelu krzewu. Context, lab-regression i webgl-tabs muszą objąć czwarty model i jego bufory bez restartowania kompozycji.
 
 Porównanie z wcześniejszym modułem powinno używać dwóch klas roślinności na identycznym głównym rendererze. Porównuj 8-elementowe rekordy instancji: wszystkie 196 starych drzew muszą wystąpić w nowym układzie, a rekordy 180 kęp trawy muszą być identyczne. Dopiero potem porównuj naprzemienne czasy z rozgrzewką, przy tym samym jawnym azymucie, FOV i rozmiarze. Mniejsza liczba trójkątów pojedynczego krzewu nie zastępuje pomiaru większej populacji.
+
+### Fotograficzne materiały i ciągłe pokrycie Physical Sky
+
+`python3 scripts/test-ground-materials.py` porównuje 256 punktów pola lasu CPU/GPU w WebGL1/2, sprawdza jego zakres, tekstury i fallback bez fabryki materiałów. Test nie pozwala na żądania HTTP. `test-context.py` sprawdza również utworzenie nowych tekstur po utracie kontekstu i ich zwolnienie. Dla filtrowanych mipmap dopuszcza najwyżej 1/255 różnicy kanału w mniej niż 0,1% bajtów, wyłącznie w dolnych 45% obrazu; alfa i niebo muszą być identyczne. Większa zmiana nadal powoduje błąd. W SwiftShader obserwowano różnice zaokrąglenia niewielu kanałów, dlatego nie należy deklarować zgodności całej klatki bajt w bajt.
+
+Nowa kompozycja zastępuje układ 712 instancji: limit ochronny testu to 44000 instancji całego świata (wynika z maksymalnej liczby kandydatów), nadal cztery wywołania instancingu i cztery modele. Nie wymagamy już zachowania pozycji dawnych 196 drzew. Zachowujemy testy normalnych/winding, widoczności poszczególnych grup i braku artefaktów nad granicą siatek we wszystkich 18 kamerach WebGL1/2. Testy software nie potwierdzają płynności fizycznego telefonu.
+
+Test-webgl-tabs zachowuje teraz także tożsamość obiektu materiałów i obu tekstur przez sześć kolejnych przejść; nie wystarcza już zachowanie samego programu i płótna.

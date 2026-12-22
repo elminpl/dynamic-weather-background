@@ -60,3 +60,5 @@ Dopracowano prototyp Physical Sky: szersze korony, rozwidlenia, indywidualne pro
 
 
 Dodano gęstsze wnętrza istniejących zagajników oraz piętro pośrednie krzewów i młodych drzew wyłącznie w Physical Sky. Zachowano dotychczasowe drzewa/trawę i polany. Instancing rozszerzono o jeden tani model krzewu, z filtrowaniem odległych detali. Ocena wyglądu i kosztu na urządzeniach nadal otwarta.
+
+Na życzenie użytkownika priorytetem dalszego krajobrazu Physical Sky jest realizm przed kosztem GPU. Dodano lokalne materiały CC0, wspólne pokrycie terenu i obserwację z wysokości człowieka. Gęstość roślinności znacząco wzrosła. Następne kroki: ocena wyglądu w podglądzie, lepsza struktura listowia i rzeczywiste cienie roślin na gruncie; następnie pomiary sprzętowe i optymalizacja. Nie zmieniano Classic ani HA. Nie uznano realizmu za etap zakończony.

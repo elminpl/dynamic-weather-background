@@ -905,6 +905,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 this.texture = this._noiseTexture(gl);
 this.stars = starTexture(gl);
+this.ground = globalThis.DWBPhysicalGround?.(this);
 }
 _noiseTexture(gl) {
 const size = 256;
@@ -948,7 +949,7 @@ if (!gl || gl.isContextLost()) return;
 const q = QUALITY[name] || QUALITY.medium;
 let defines = `#define STEPS ${q.steps}\n#define LSTEPS ${q.light}\n`;
 if (q.cloud) defines += "#define CLOUD_TEX\n#define SHAFT_STEPS 16\n";
-const main = this._program(SKY_VERT, defines + SKY_FRAG);
+const main = this._program(SKY_VERT, defines + (this.ground?.shader(SKY_FRAG)||SKY_FRAG));
 let cloud = null;
 if (main && q.cloud) {
 cloud = this._program(SKY_VERT3, `#version 300 es\n${defines}${CLOUD_HEAD}${SKY_COMMON}${CLOUD_PASS}`);
@@ -1273,6 +1274,7 @@ gl.bindTexture(gl.TEXTURE_2D, this.hist[this.histIdx]);
 gl.uniform1i(u.uClouds, 3);
 }
 this._uniforms(u, s, v, w, h);
+this.ground?.bind(u,s,v);
 v.gpu?.begin('sky');
 gl.drawArrays(gl.TRIANGLES, 0, 3);
 if(s.physical>.5&&v.scenery>1.5&&v.plants!==false){
@@ -1285,6 +1287,7 @@ if(v.trackGPU && this.gl2)this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,
 }
 dispose() {
 this.plants?.dispose();
+this.ground?.dispose();
 this.autoGpu?.dispose();
 this.canvas.removeEventListener("webglcontextlost", this._onLost);
 this.canvas.removeEventListener("webglcontextrestored", this._onRestored);

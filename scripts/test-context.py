@@ -1,4 +1,4 @@
-"""Start z zasobu inline i odzyskiwanie identycznej klatki po utracie WebGL."""
+"""Start inline, odzyskanie zasobów i zgodnej klatki po utracie WebGL."""
 import base64
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -44,7 +44,7 @@ with sync_playwright() as pw:
         }
         r.setQuality('medium');
         const before = frame();
-        const grove=r.plants;if(!grove?.program)throw Error('Brak roślinności przed utratą');
+        const grove=r.plants,ground=r.ground;if(!grove?.program||ground?.textures.length!==2)throw Error('Brak roślinności/materiałów przed utratą');
         const lost = event('webglcontextlost');
         ext.loseContext();
         await lost;
@@ -54,10 +54,20 @@ with sync_playwright() as pw:
         await restored;
         const after = frame();
         if(!r.plants?.program||r.plants===grove)throw Error('Nieodtworzona roślinność');
-        if (before.length!==after.length || before.some((v,i)=>v!==after[i]))
-          throw Error('Obraz po odtworzeniu różni się od oryginału');
-        result.push(webgl2?'WebGL2':'WebGL1');
-        r.dispose();
+        if(r.ground===ground||r.ground?.textures.length!==2)throw Error('Nieodtworzone materiały');
+        let differences=0;
+        if(before.length!==after.length)throw Error('Zmiana rozmiaru');
+        for(let i=0;i<before.length;i++)if(before[i]!==after[i]){
+          differences++;
+          // Mipmapy/filtracja normalnych mogą zaokrąglić kanał o 1/255.
+          // Nie dopuszczamy zmiany alfy, nieba ani większej różnicy.
+          if(i%4===3||i>=before.length*.45||Math.abs(before[i]-after[i])>1)
+            throw Error('Niezgodny obraz po odtworzeniu '+[i,before[i],after[i],before.length]);
+        }
+        if(differences>before.length*.001)throw Error('Niestabilne materiały');
+        result.push({context:webgl2?'WebGL2':'WebGL1',differences});
+        const textures=[...r.ground.textures];r.dispose();
+        if(r.ground.textures.length||textures.some(t=>gl.isTexture(t)))throw Error('Niezwolnione tekstury');
       }
       return result;
     }""",[url,'data:text/javascript;base64,'+base64.b64encode((Path(__file__).resolve().parents[1]/'experimental/dwb-plants.js').read_bytes()).decode()]))

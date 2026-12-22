@@ -75,7 +75,8 @@ void main(){
   vec2 sun=worldXZ(uLightDir.xz);
   float direct=max(0.0,dot(n,vec3(sun.x,uLightDir.y,sun.y)));
   vec3 summer=mix(vec3(.055,.105,.040),vec3(.09,.125,.043),vSeed);
-  vec3 leaves=mix(vec3(.11,.095,.045),summer,uLand.x);
+  summer=mix(summer,vec3(.16,.23,.055),step(1.5,vTint));
+  vec3 leaves=mix(vec3(.16,.14,.055),summer,uLand.x);
   leaves=mix(leaves,vec3(.25,.095,.025),uLand.y);
   leaves=mix(leaves,vec3(.67,.72,.75),uLand.z*max(0.0,n.y)*.8);
   vec3 bark=mix(vec3(.075,.070,.055),vec3(.12,.095,.065),vSeed);
@@ -90,20 +91,21 @@ void main(){
   vec3 hz=skyColor(normalize(vec3(rd.x,.03,rd.z)),0.0);
   col=mix(col,hz,min(.97,1.0-exp(-distance*(.10+uExtinction+uFog*.45+uRain*.08))));
 `;
+export function terrainNoise(atlas,x,y,z){
+  const mix=(a,b,f)=>a+(b-a)*f;
+  const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z);
+  const smooth=f=>f*f*(3-2*f),fx=smooth(x-ix),fy=smooth(y-iy),fz=smooth(z-iz);
+  const sample=(sx,sy)=>{
+    const a=atlas[(sy&255)*256+(sx&255)],b=atlas[(sy&255)*256+((sx+1)&255)];
+    const c=atlas[((sy+1)&255)*256+(sx&255)],d=atlas[((sy+1)&255)*256+((sx+1)&255)];
+    return mix(mix(a,b,fx),mix(c,d,fx),fy)/255;
+  };
+  const u=ix+37*iz,v=iy+17*iz;
+  return mix(sample(u-37,v-17),sample(u,v),fz);
+}
 // Ten sam atlas i interpolacja co shader wzgórz, bez odczytywania GPU w runtime.
 export function hillsHeight(atlas,x,z){
-  const mix=(a,b,f)=>a+(b-a)*f;
-  const n=(x,y,z)=>{
-    const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z);
-    const smooth=f=>f*f*(3-2*f),fx=smooth(x-ix),fy=smooth(y-iy),fz=smooth(z-iz);
-    const sample=(sx,sy)=>{
-      const a=atlas[(sy&255)*256+(sx&255)],b=atlas[(sy&255)*256+((sx+1)&255)];
-      const c=atlas[((sy+1)&255)*256+(sx&255)],d=atlas[((sy+1)&255)*256+((sx+1)&255)];
-      return mix(mix(a,b,fx),mix(c,d,fx),fy)/255;
-    };
-    const u=ix+37*iz,v=iy+17*iz;
-    return mix(sample(u-37,v-17),sample(u,v),fz);
-  };
+  const n=(x,y,z)=>terrainNoise(atlas,x,y,z);
   const qx=x*.85+4.3,qz=z*.85+3.8;
   return .38*(.64*n(qx,qz,3.7)+.26*n(qx*2.07,qz*2.07,12.4)+.10*n(qx*4.13,qz*4.13,27.1));
 }
@@ -164,7 +166,8 @@ export class PhysicalPlants{
     const land=sky.slice(sky.indexOf('float demPoint('),sky.indexOf('vec3 naturalLand('));
     const particles=sky.slice(sky.indexOf('float rainLayer('),sky.indexOf('float cloudRange('));
     const weather=sky.slice(sky.lastIndexOf('  vec3 fogc'),sky.lastIndexOf('  gl_FragColor'));
-    this.program=renderer._program(VERTEX,common+land+particles+MAIN+weather+'gl_FragColor=vec4(col,1.0); }');
+    const main=renderer.ground?MAIN.replace('float t=.035;','float t=.003;'):MAIN;
+    this.program=renderer._program(VERTEX,common+land+particles+main+weather+'gl_FragColor=vec4(col,1.0); }');
     if(!this.program)return;
     this.locations=['aPos','aNormal','aTint','aTree','aVariation'].map(n=>gl.getAttribLocation(this.program.prog,n));
     const buffer=data=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);this.buffers.push(b);return b};
@@ -180,6 +183,24 @@ export class PhysicalPlants{
       this.population[type===3?'shrubs':type===4?'saplings':type===2?'grass':'trees']++;
       groups[group].push(x,y-.0003,z,h,Math.cos(a),Math.sin(a),rnd(),0);
     };
+    if(renderer.ground){
+      // Wspólne pole z materiałem ściółki, bez ręcznie rozstawionych wysp.
+      const cover=(x,z)=>renderer.ground.cover(x,z);
+      for(let x=-1.6;x<1.6;x+=.018)for(let z=-1.6;z<1.6;z+=.018){
+        const px=x+rnd()*.018,pz=z+rnd()*.018,d=Math.hypot(px,pz),woods=cover(px,pz);
+        if(d<.08||d>1.6||rnd()>woods*woods*.92)continue;
+        const young=rnd()<.16;
+        add(px,pz,young?.004+rnd()*.006:.012+rnd()*.014,young?4:0);
+      }
+      for(let i=0;i<2800;i++){
+        const az=rnd()*Math.PI*2,d=.06+Math.sqrt(rnd())*.85,x=Math.sin(az)*d,z=Math.cos(az)*d,c=cover(x,z);
+        if(c>.2&&c<.82)add(x,z,.001+rnd()*.0025,3);
+      }
+      for(let i=0;i<9500;i++){
+        const az=rnd()*Math.PI*2,d=.005+Math.sqrt(rnd())*.075,x=Math.sin(az)*d,z=Math.cos(az)*d;
+        if(rnd()>cover(x,z)*.85)add(x,z,.0002+rnd()*.0004,2);
+      }
+    }else{
     // Oddzielny, trwały strumień dla każdego istniejącego zagajnika.
     const groveSeeds=[1729,4220762703,3205973357,907561883,1804883033,2375133991,3945873285,3748758771,3642381041,2089403647,3327793821,773363531,2659541641,3172231127];
     for(let g=0;g<14;g++){
@@ -206,8 +227,9 @@ export class PhysicalPlants{
     }
     state=4238816949; // niezależny układ dotychczasowej trawy
     for(let t=0;t<180;t++){const a=rnd()*Math.PI*2,d=.18+rnd()*.15;add(Math.sin(a)*d,Math.cos(a)*d,.0006+rnd()*.0006,2)}
+    }
     for(let i=0;i<4;i++){const vertices=geometry(i===1,i===2,i===3),instances=new Float32Array(groups[i]);this.meshes.push({vertices:buffer(vertices),instances:buffer(instances),count:vertices.length/7,n:instances.length/8,all:instances,visible:new Float32Array(instances.length)});}
-    this.instances=this.meshes.map(m=>m.n);this.eye=hillsHeight(renderer.landNoise,0,0)+.035;
+    this.instances=this.meshes.map(m=>m.n);this.eye=hillsHeight(renderer.landNoise,0,0)+(renderer.ground ? .0022 : .035);
   }
   draw(s,v){
     if(!this.program)return;

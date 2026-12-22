@@ -152,7 +152,10 @@ for name, content in (("dwb-physical-sky.js", bundle), ("dwb-settings.js", ui)):
         path.write_bytes(content)
 
 # Samodzielny moduł roślinności: brak zależności sieciowych i osobny limit HA.
-plants=(base/'src/plants.js').read_bytes()
+ground=(base/'src/ground.js').read_bytes()
+for name in ['color','props']:
+    ground=ground.replace(('@GROUND_'+name.upper()+'@').encode(),base64.b64encode((base/'assets/ground'/f'{name}.webp').read_bytes()))
+plants=(base/'src/plants.js').read_bytes()+b'\n'+ground
 if len(plants)>LIMIT:raise SystemExit('Przekroczony limit roślinności')
 for path in [base/'dwb-plants.js',base.parent/'dist/dwb-plants.js']:
     if args.check:

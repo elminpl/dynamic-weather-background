@@ -1,0 +1,55 @@
+[
+  {
+    "file": "grass1024.pbr",
+    "asset": "Grass004",
+    "authors": [
+      "Lennart Demes"
+    ],
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/a/Grass004",
+    "upstream": "https://github.com/ZyFou/ProceduralTerrains",
+    "commit": "c3c3920fde535384630402187562c27f38deb8e5",
+    "path": "public/textures/terrain/pbr/Grass004/1024.pbr",
+    "sha256": "ba81aa3d3d4657f08e5e29f8985e6e3b151e54bd71833cf6c085b928a661d4b4"
+  },
+  {
+    "file": "herbs512.pbr",
+    "asset": "Ground037",
+    "authors": [
+      "Lennart Demes"
+    ],
+    "license": "CC0-1.0",
+    "url": "https://ambientcg.com/a/Ground037",
+    "upstream": "https://github.com/ZyFou/ProceduralTerrains",
+    "commit": "c3c3920fde535384630402187562c27f38deb8e5",
+    "path": "public/textures/terrain/pbr/Ground037/512.pbr",
+    "sha256": "e104a3cda064afeaccf4940e12067f0ba7b5ab4ded6e45244f1917e03e033e94"
+  },
+  {
+    "file": "soil512.pbr",
+    "asset": "brown_mud_dry",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0-1.0",
+    "url": "https://polyhaven.com/a/brown_mud_dry",
+    "upstream": "https://github.com/ZyFou/ProceduralTerrains",
+    "commit": "c3c3920fde535384630402187562c27f38deb8e5",
+    "path": "public/textures/terrain/pbr/brown_mud_dry/512.pbr",
+    "sha256": "1d4a8fd67f6de49205a6e7f8e5d7f787960fc2c0c37361afd3bf75b739cbddb0"
+  },
+  {
+    "file": "forest512.pbr",
+    "asset": "forest_ground_04",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "license": "CC0-1.0",
+    "url": "https://polyhaven.com/a/forest_ground_04",
+    "upstream": "https://github.com/ZyFou/ProceduralTerrains",
+    "commit": "c3c3920fde535384630402187562c27f38deb8e5",
+    "path": "public/textures/terrain/pbr/forest_ground_04/512.pbr",
+    "sha256": "eeebf8c4f617bb4167741eecefcd43fe3891a2f3e7b832c4124478cf4ea6e260"
+  }
+]
