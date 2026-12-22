@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Physical Sky: naprawiono ukośne pasy geometrii nad krajobrazem przy obrocie kamery, m.in. w pionowym widoku 137°. Trójkąty roślinności są teraz przycinane przez GPU bez przenoszenia pojedynczych wierzchołków poza kadr. Dodano regresję dla krawędzi kadru i azymutu 0/360 w WebGL1/2. Modele nadal pozostają prototypem do dalszego dopracowania.
+
 - Physical Sky: prototyp rzeczywistej roślinności 3D na wzgórzach i łąkach. Wspólne modele koron, pni i kęp trawy, instancing, zagajniki, LOD według odległości, zasłanianie przez teren i selekcja poza kadrem. Wspólne światło, sezon, śnieg, mgła i efekty opadów. Bez zmian Classic i chmur.
 - Dodano lokalny moduł `dwb-plants.js` oraz porównanie włącz/wyłącz w podglądzie. Pakiet rozwojowy zawiera cztery pliki JS; nadal rejestruje się tylko jeden zasób wejściowy. Rozwiązanie inspirowane ProceduralTerrains (ZyFou, MIT), bez Three.js i bez CDN. Katalog gwiazd jest pakowany bezstratnie.
 

@@ -45,7 +45,7 @@ void main(){
   float d=length(view),az=atan(view.x,view.y)-uPar.x*.015;
   float hh=(vPoint.y-uEye)/d-uPar.y*.012;
   gl_Position=vec4(2.0*az/uHfov,(2.0*(hh-uHMin)/(uHMax-uHMin)-1.0),2.0*d/(d+1.0)-1.0,1.0)*d;
-  if(abs(az)>uHfov*.6)gl_Position=vec4(2.0,2.0,2.0,1.0);
+  // Krawędzie trójkątów przycina GPU; nie przenosimy pojedynczych wierzchołków.
 }`;
 const MAIN=`
 uniform float uEye;

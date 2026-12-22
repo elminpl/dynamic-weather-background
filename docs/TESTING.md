@@ -255,3 +255,10 @@ Porównanie z wcześniejszym buildem: zapisz baseline przez `test-render-cost.py
 `test-render-cost.py --compare KATALOG --physical-hills-change` dopuszcza wyłącznie zmiany łąk WebGL. Wszystkie obrazy Classic, góry i górna połowa kadru muszą pozostać identyczne. Test pakietu wymaga czterech plików JS i lokalnego załadowania fabryki roślinności przez jeden zasób wejściowy. Test-packed-orbit sprawdza teraz również każdy bajt HYG po nowym pakowaniu. Zachowaj test-sky z 12 referencyjnymi skrótami, build --check, node --check i diff --check.
 
 W podglądzie do oceny sprzętowej wybierz stały profil, pogodę, godzinę i rozdzielczość; porównuj „Roślinność 3D (Physical)” przy włączonym pomiarze GPU. Nie porównuj różnych poziomów Auto ani rozdzielczości. Pierwszą kompilację i rozgrzewkę pomiń; podaj renderer, profil, rozmiar i liczbę próbek. Brak rozszerzenia pomiarowego lub wynik SwiftShadera nie potwierdza kosztu sprzętowego.
+
+
+### Przycinanie siatek przy krawędzi kadru
+
+`python3 scripts/test-plants-clipping.py` renderuje medium WebGL1/2 w dziewięciu ustawieniach: pionowe 137° oraz sąsiednie 136°/138°, poziome 137°, 0°/1°/180°/359°/360°. Rozmiary podane do resize są skalowane zgodnie z rzeczywistym profilem medium. Test porównuje roślinność włączoną/wyłączoną przy identycznym czasie i pogodzie. Na podstawie rzeczywistych wierzchołków modeli oraz wszystkich instancji wyznacza konserwatywną maksymalną wysokość ekranową roślinności. Powyżej tej granicy nie może zmienić się ani jeden piksel nieba; siatki muszą jednocześnie pozostawać widoczne w dolnej części kadru.
+
+`--quick` odtwarza tylko pionowe 137° na WebGL2; `--capture PLIK.png` zapisuje kadr. `--source PLIK.js` umożliwia kontrolę wcześniejszego modułu bez zmieniania bieżącego buildu. Wersja z 2be0a3f odtwarza ukośny pas i zmienia 3487 pikseli powyżej granicy siatek w kadrze 252×476. Jest to test natywnego renderowania SwiftShaderem, a nie fizycznego telefonu. Po zmianie przycinania uruchom również physical-plants, context, lab-regression i release-package.

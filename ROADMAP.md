@@ -51,3 +51,6 @@ Dodano powierzchniową roślinność wzgórz i łąk w obu silnikach: trawę, za
 
 
 Prototyp roślinności 3D Physical Sky zastępuje eksperyment płaskich sylwetek: prawdziwe siatki, instancing, zagajniki i LOD z inspiracją ProceduralTerrains (MIT). Podgląd ma porównanie włącz/wyłącz. Classic i góry nie zmienione. Następne kroki: ocena wyglądu przez użytkownika, sprzętowy koszt GPU/P30 oraz ewentualne dopracowanie modeli i cieni rzucanych na teren. Nie uznano etapu fotorealizmu za zamknięty.
+
+
+Naprawiono rozciąganie geometrii roślinności przez niebo przy brzegu pionowego kadru (m.in. 137°). Regresja obejmuje 18 kamer/kontekstów. Ocena i dopracowanie wyglądu zagajników pozostają otwarte; naprawa artefaktu nie oznacza zatwierdzenia prototypu.
