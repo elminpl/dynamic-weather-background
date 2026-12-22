@@ -245,3 +245,17 @@ Do decyzji GPU potrzeba co najmniej czterech próbek młodszych niż pięć seku
 Timer należy do renderera i jest współdzielony z testem diagnostycznym. Zakończenie testu nie wyłącza pomiaru potrzebnego przez Auto. Ręczny profil, Classic, wyłączone tło lub usunięcie renderera kończą automatyczny timer. Podgląd używa tej samej klasy SkyPacing, pokazuje źródło decyzji i pozwala wybrać Auto. Wyłączenie „Pomiar GPU” w podglądzie pozostawia sterowanie na podstawie klatek/fence.
 
 Tablice 48 wyrazów efemeryd są bezstratnie pakowane jako JSON podczas buildu; czytelne źródło pozostaje w astronomy.inc. Dekoder deflate jest wspólny dla danych i GLSL, bez eval i nowych żądań. Dane DEM i wszystkie shadery pozostają identyczne; istniejące ustawienia nie wymagają migracji.
+
+### Opóźnienia interfejsu a koszt GPU
+
+Auto agreguje dowody z całego okna, zamiast uznawać każdy spadek FPS za zbyt ciężkie chmury. Świeży koszt GPU przekraczający 115% okresu klatki ma pierwszeństwo i pozwala obniżyć poziom nawet przy jednoczesnym obciążeniu UI. Przy prawdopodobnym koszcie poza rendererem okno nie zwiększa licznika przeciążenia i nie pozwala awansować.
+
+Monitor Long Tasks odejmuje zapisane przedziały własnego draw/submit od czasu zadania. Co najmniej 40 ms pozostałej pracy w długim zadaniu chroni jakość przez trzy sekundy od jego końca. Location-changed i popstate dają podobną ochronę podczas nawigacji HA. Flaga jest zachowywana do końca dwusekundowego okna. Monitor przechowuje najwyżej 240 przedziałów i jest zwalniany razem z timerem.
+
+Jeśli GPU mieści się w 80% okresu, a własny submit zajmuje mniej niż połowę okresu, same wolne klatki są traktowane jako prawdopodobne obciążenie poza rendererem. Płynne klatki nadal mogą prowadzić do awansu. Wolny własny submit nie dostaje tej ochrony. To rozpoznanie oparte na sygnałach, nie dokładne przypisanie każdego kosztu do konkretnej karty HA. Bez timerów/Long Tasks i bez sygnału nawigacji pozostaje dotychczasowa ostrożna histereza dla nieznanego, trwałego przeciążenia.
+
+Powód okna w statystyce Auto: GPU oznacza przekroczony pomiar, UI — ochronę interfejsu/pracy poza rendererem, klatki — przeciążenie bez takiego dowodu, OK — brak przeciążenia. Monitor CPU działa również bez rozszerzenia timerów. Wyłączenie „Pomiar GPU” w podglądzie usuwa zapytania GPU, lecz Auto nadal może obserwować pracę głównego wątku. Ręczne profile nie są automatycznie obniżane.
+
+### Burza w podglądzie
+
+Podgląd Physical Sky używa tego samego stormPulse co karta: pierwszy impuls po około 1,2 s animacji, pojedynczy zanikający błysk i kanał, kolejne wyładowania co około 6–13 s. Kierunek kanału pozostaje związany ze sceną podczas obrotu. Classic korzysta z istniejącego generatora błyskawic i ograniczeń swojego profilu. Efekty są aktywne tylko dla burzy z włączoną animacją, bez reduced motion. Inna pogoda, pauza i ograniczenie ruchu wyłączają impuls. Nie dodano przełącznika piorunów ani nie zmieniono shaderów.

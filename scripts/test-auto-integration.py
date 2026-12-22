@@ -46,8 +46,17 @@ with sync_playwright() as pw:
       if(card.pacing.level>=3)throw Error('Nie wykorzystano odczytów GPU');
       const gpuLevel=card.pacing.level;
       card.$('quality').value='high';tick(181000);
+      card.$('quality').value='auto';
+      r.autoGpu={poll(){},sample(){},reading:()=>null,hint:()=>2,dispose(){}};
+      for(let i=0;i<300;i++)tick(182000+i*100);
+      if(card.pacing.level!==3||card.pacing.cause!=='UI')throw Error('Obniżono jakość przy obciążeniu UI');
+      r.autoGpu.reading=()=>50;
+      let gpuWon=false;
+      for(let i=0;i<240;i++){tick(212000+i*100);gpuWon ||= card.pacing.cause==='GPU'}
+      if(!gpuWon||card.pacing.level>=3)throw Error('GPU nie ma pierwszeństwa');
+      card.$('quality').value='high';tick(237000);
       card.remove();
-      return {changes,frames,gpuLevel,sharedTimer:true,manualPreserved:true,backend:'software WebGL, kontrolowane draw/fence/GPU'};
+      return {changes,frames,gpuLevel,uiProtected:true,gpuWon,sharedTimer:true,manualPreserved:true,backend:'software WebGL, kontrolowane draw/fence/GPU'};
     }""",[(base/f).read_text() for f in ['ha-lab-ui.js','ha-cielo-lab.js']]))
     page.close()
     page=browser.new_page(viewport={'width':600,'height':420})
@@ -81,5 +90,14 @@ with sync_playwright() as pw:
     page.locator('#quality').select_option('high')
     page.wait_for_function("!document.querySelector('#status').textContent.includes('auto →')",timeout=5000)
     assert not errors,errors
+    native=page.evaluate("""async()=>{
+      if(!PerformanceObserver.supportedEntryTypes.includes('longtask'))return {supported:false};
+      const {GpuTiming}=await import('./ha-lab-ui.js'),probe=new GpuTiming(r.gl);
+      await new Promise(resolve=>setTimeout(()=>{const end=performance.now()+120;while(performance.now()<end){}resolve()},0));
+      await new Promise(resolve=>setTimeout(resolve,40));
+      const hint=probe.hint(33);probe.dispose();return {supported:true,hint};
+    }""")
+    assert not native['supported'] or native['hint']==2,native
+    print('Long Task w rzeczywistym Chromium:',native)
     print('OK: rzeczywisty podgląd ma Auto i jawny fallback bez timera; ręczny high zachowany (draw kontrolowane)')
     browser.close()

@@ -1,6 +1,6 @@
 # Weather Lab · Physical Sky i Classic
 
-Standalone browser comparison, not a Home Assistant release. No live HA data is read. The simulated location is Warsaw and the date is 21 June 2026 (summer time). Lightning flashes are intentionally disabled.
+Standalone browser comparison, not a Home Assistant release. No live HA data is read. The simulated location is Warsaw and the date is 21 June 2026 (summer time). Thunderstorm lightning is enabled while animation is running; reduced motion disables it.
 
 ## Uruchomienie
 
@@ -27,3 +27,9 @@ Zaznacz „Pomiar GPU”, wybierz Physical Sky i high albo Cinema. Obok licznika
 ## Stabilne Auto
 
 Wybierz Auto w polu Jakość. Kontroler potrzebuje około 30 sekund płynnej pracy i potwierdzonego zapasu GPU, a bez rozszerzenia pomiarowego około minuty, zanim spróbuje wyższego poziomu. Krótkie skoki są ignorowane. Po nieudanej próbie wraca niżej i blokuje ten poziom na pięć minut. Podgląd pokazuje „GPU + klatki/fence” albo „klatki/fence”. Wyłączenie „Pomiar GPU” pozostawia wariant oparty na klatkach. Ręczne high/Cinema nie są zmieniane przez Auto.
+
+## UI i burza
+
+Auto zachowuje szczegóły chmur przy rozpoznanych opóźnieniach UI. Powód ostatniego okna widać jako UI, GPU, klatki lub OK. Bez rozszerzenia GPU może korzystać z Long Tasks i sygnałów nawigacji; brak wszystkich tych sygnałów nie daje pewnej diagnozy przyczyny.
+
+Wybierz Burza i pozostaw Animację włączoną. Physical Sky pokazuje pierwszy impuls po około 1,2 s czasu animacji, a następne nieregularnie. Classic korzysta z dotychczasowych odstępów i zasad profilu. Pauza oraz systemowe ograniczenie ruchu wyłączają błyskawice. Dodatkowego przełącznika nie ma.

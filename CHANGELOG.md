@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Auto odróżnia potwierdzony koszt GPU od opóźnień poza rendererem. Przy rozpoznanym obciążeniu UI chroni jakość chmur i wstrzymuje awans; rzeczywiste przeciążenie GPU nadal ma pierwszeństwo. Wykorzystuje Long Tasks z odjęciem własnego draw/submit, krótką ochronę nawigacji i dostępny zapas GPU.
+- Przywrócono błyski i kanały piorunów w burzy samodzielnego podglądu Physical Sky oraz błyskawice Classic. Pauza animacji i reduced motion je wyłączają; dodatkowego przełącznika piorunów nie dodano.
+
 - Auto wymaga teraz dłuższego potwierdzenia płynności i zapasu wydajności, ignoruje rozgrzewkę oraz pojedyncze skoki. Nieudany poziom jest blokowany na pięć minut; obniżenie jakości ma osobny czas stabilizacji. Bez rozszerzenia GPU pozostają rzeczywiste odstępy klatek i sygnał zajętości WebGL2.
 - Auto wykorzystuje świeże próbki GPU i współdzieli timer z diagnostyką. Dodano ten sam kontroler do samodzielnego podglądu; ręczne high/Cinema pozostają ręczne. Bezstratne pakowanie tablic efemeryd i wspólny dekoder pozwalają zachować limit modułu bez zmiany danych ani shaderów.
 

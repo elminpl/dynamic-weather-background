@@ -155,7 +155,7 @@ class DwbCieloLab extends HTMLElement {
      if(pace&&moving){
        if(!pace.due(now))return;
        const busy=r.pending();
-       pace.sample(now,busy,meter?.reading?.());
+       pace.sample(now,busy,meter?.reading?.(),meter?.hint?.(pace.period));
        if(busy){this.measure?.(now,true);return}
      }else if(!this.dirty&&now-this.last<1000/(QUALITY[mode]?.fps||30)-.5)return;
      const dt=this.last?Math.min(.1,(now-this.last)/1000):0;

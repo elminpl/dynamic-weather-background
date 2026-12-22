@@ -42,3 +42,6 @@ Pomiar czasu GPU high/Cinema jest dostępny w podglądzie i uruchomionej diagnos
 
 
 Auto otrzymało dłuższe okna potwierdzenia, zapas GPU, osobne progi awansu/spadku i pięciominutową blokadę nieudanego poziomu. Brak rozszerzenia pomiarowego ma przetestowane sterowanie klatkami/fence. Podgląd używa tego samego kontrolera. Pozostaje ocena na fizycznych urządzeniach, szczególnie po dłuższej pracy i rozgrzaniu GPU; testy sterowanego zegara nie zastępują tej oceny.
+
+
+Auto chroni teraz jakość przy rozpoznanym obciążeniu interfejsu, z priorytetem potwierdzonego przeciążenia GPU. Monitor działa pasywnie w przeglądarce; docelowe HA nie było zmieniane. Podgląd otrzymał działające pioruny Physical Sky i Classic. Następny krok nadal obejmuje ocenę na urządzeniach i w rzeczywistym interfejsie po udostępnieniu HA; testy Chromium i zegara nie zastępują tej oceny.

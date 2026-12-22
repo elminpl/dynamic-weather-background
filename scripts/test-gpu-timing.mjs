@@ -35,7 +35,7 @@ for(const webgl2 of [false,true]){
   t.poll();assert.equal(gl.reads,1);assert(t.report().includes('17.00 ms'));
   assert.equal(t.reading(),null,'Pojedynczy wynik nie steruje jakością');
   assert(t.report(true).includes('sky/composite median 17.00 ms'));
-  assert.equal(t.sample(r,500),undefined);
+  assert.equal(t.sample(r,500),t);assert.equal(t.measuring,false);
   assert.equal(t.sample(r,1000),t);
   t.begin('clouds');t.end();t.begin('sky');t.end();
   gl.disjoint=true;t.poll();assert.equal(gl.queries.size,0);assert.equal(Object.keys(t.values).length,0);
@@ -78,9 +78,11 @@ for(const webgl2 of [false,true]){
   assert.equal(t.reading(),null,'Późno odebrane stare zapytania');
   r.software=true;t.sample(r,66000);assert(t.report(true).includes('software WebGL'));
   assert.equal(t.reading(),null);
+  t.enabled=false;t.sample(r,68000);t.begin('sky');t.end();
+  assert.equal(t.measuring,false);assert.equal(gl.queries.size,0);
   t.dispose();assert.equal(gl.queries.size,0);
   for(const supported of [false]){
-    const f=fake(webgl2,supported);assert.equal(f.t.sample(f.r,0),undefined);
+    const f=fake(webgl2,supported);assert.equal(f.t.sample(f.r,0),f.t);assert.equal(f.t.measuring,false);
     assert(f.t.report().includes('brak rozszerzenia'));assert(f.t.report(true).includes('timer extension unavailable'));f.t.dispose();
   }
 }

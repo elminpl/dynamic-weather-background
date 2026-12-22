@@ -3,13 +3,13 @@ globalThis.HTMLElement=class {};
 globalThis.window={};
 globalThis.customElements={get:()=>true};
 const {SkyPacing}=await import(new URL('../experimental/ha-cielo-lab.js',import.meta.url));
-function run(p,start,end,{hz=120,gpu=null,busy=()=>false}={}){
+function run(p,start,end,{hz=120,gpu=null,busy=()=>false,ui=0}={}){
   const changes=[];
   for(let i=0;i<=(end-start)*hz/1000;i++){
     const now=start+i*1000/hz;
     if(!p.due(now))continue;
     const before=p.level;
-    p.sample(now,busy(p,now),typeof gpu==='function'?gpu(p,now):gpu);
+    p.sample(now,busy(p,now),typeof gpu==='function'?gpu(p,now):gpu,ui);
     if(before!==p.level)changes.push({at:Math.round(now),from:before,to:p.level});
   }
   return changes;
@@ -40,6 +40,16 @@ const retry=run(failing,lock-1000,lock+8000);
 assert(retry.some(c=>c.to===4));
 const webgl1=new SkyPacing('auto',false);
 assert(run(webgl1,0,24000,{hz:10}).length>=3);assert.equal(webgl1.level,0);
+const external=new SkyPacing('auto',false);
+assert.deepEqual(run(external,0,120000,{hz:10,ui:2}),[]);assert.equal(external.cause,'UI');
+assert(run(external,120000,150000,{hz:10}).length>0,'Trwałe nieznane przeciążenie nadal obniża jakość');
+const healthy=new SkyPacing('auto',false);
+assert.deepEqual(run(healthy,0,60000,{hz:10,gpu:5,ui:1}),[]);
+assert.equal(healthy.cause,'UI');
+const both=new SkyPacing('auto',false);
+assert(run(both,0,24000,{hz:10,gpu:50,ui:2}).length>0,'GPU ma pierwszeństwo przed ochroną UI');
+const smoothBackend=new SkyPacing('auto',false);
+assert.equal(run(smoothBackend,0,50000,{gpu:5,ui:1}).length,1,'Zdrowy GPU nie blokuje awansu przy płynnych klatkach');
 for(const [mode,touch,ceiling] of [['auto',true,3],['p30',true,2]]){
   const p=new SkyPacing(mode,touch);
   run(p,0,240000,{gpu:1});

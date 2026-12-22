@@ -229,3 +229,11 @@ Pełne 45 obrazów porównaj przez test-physical-cloud-cost z modułem odniesien
 `node scripts/test-gpu-timing.mjs` sprawdza także minimum próbek i świeżość liczoną od zlecenia, w tym stary wynik odebrany dopiero teraz. `python3 scripts/test-packed-orbit.py` porównuje wszystkie wyrazy tablic i 6400 bajtów DEM po rzeczywistym rozpakowaniu w przeglądarce. `python3 scripts/test-moon.py` (PyEphem) kontroluje efemerydy i librację. W teście Node występują jawne atrapy HTMLElement/window/customElements, bez emulowania rendererów.
 
 Po zmianach Auto uruchom też pacing, sky, context, lab-regression, release-package i webgl-tabs. Kontroluj zachowanie 12 dotychczasowych skrótów obrazów i dokładność źródeł shaderów. Pakowanie GLSL rozumie również poprzedni format modułu, aby porównania z wcześniejszymi wersjami pozostały możliwe.
+
+### Ochrona UI i pioruny podglądu
+
+`node scripts/test-ui-load.mjs` kontroluje Long Tasks, odjęcie własnego renderowania, zapas GPU, nawigację, brak API i zwalnianie obserwatorów. Rozszerzony test-auto-stability sprawdza słabe FPS przy zdrowym GPU, znane obciążenie UI bez timera, brak awansu podczas interakcji i pierwszeństwo rzeczywistego GPU. Test-auto-integration sprawdza połączenie tych wejść w karcie oraz rzeczywisty wpis Long Task w Chromium po kontrolowanym zadaniu CPU; nie jest to pomiar produkcyjnego HA.
+
+`python3 scripts/test-storm-preview.py` otwiera rzeczywistą stronę, steruje zegarem i kontroluje parametry wysyłane do WebGL/Classic. Sprawdza burzę, inną pogodę, pauzę i reduced motion. Draw jest tam kontrolowane. `python3 scripts/test-storm-pixels.py` renderuje natywne bufory Chromium/SwiftShadera: WebGL1/2, Cinema w dzień i noc oraz Classic. Wymaga zauważalnego wzrostu jasności pikseli po impulsie i kanale. Nie oznacza to walidacji fizyki piorunów ani FPS telefonu.
+
+Timer może zwracać obiekt callbacków również bez aktywnego zapytania GPU, aby mierzyć przedział własnego submit. Test-gpu-timing sprawdza wtedy brak nowych zapytań i brak wymyślonych wyników. Odczyty zapytań nadal czekają na dostępność i odrzucają disjoint.

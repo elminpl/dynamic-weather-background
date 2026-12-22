@@ -6,17 +6,18 @@
 <main id="dashboard"><article>Salon<br><strong>22,4 °C</strong><p>Temperatura · dane przykładowe</p></article><article>Wilgotność<br><strong>48%</strong></article><article>Oświetlenie<br><strong>Włączone</strong></article></main>
 <script type="module">
 import {SkyRenderer as Classic,deriveScene,normalizeConfig,quality as classicQuality,GpuTiming} from './ha-lab-ui.js';
-import {SkyRenderer as PhysicalSky,buildSkyTarget,QUALITY,SkyPacing,landState,skyClock} from './ha-cielo-lab.js';
+import {SkyRenderer as PhysicalSky,buildSkyTarget,QUALITY,SkyPacing,landState,skyClock,stormPulse} from './ha-cielo-lab.js';
 import {PreviewTiming} from './preview-timing.js';
 const timing=new PreviewTiming();
 const $=id=>document.getElementById(id);
 const wantPhysical=()=>$('engine').value==='physical';
 let gpu=null,pace=null;
+const storm={t:0};
 let classic=new Classic($('classic')), physical=null, last=0, elapsed=0, wind=[0,0], dirty=true, target, key='', actual='classic', size='';
 const clock=skyClock('Europe/Warsaw');
 $('gpu').addEventListener('change',()=>{gpu?.dispose();gpu=null;reset()});
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-function reset(){dirty=true;key='';size='';timing.reset();pace?.reset();gpu?.clear()}
+function reset(){if($('engine').value!=='physical'||!$('gpu').checked&&$('quality').value!=='auto'){gpu?.dispose();gpu=null}dirty=true;key='';size='';timing.reset();pace?.reset();gpu?.clear()}
 for(const id of ['engine','weather','hour','quality','motion','landscape','azimuth','date','snowDepth']) $(id).addEventListener('input',reset);
 $('cards').addEventListener('change',()=>{$('dashboard').hidden=!$('cards').checked;$('dashboard').style.display=$('cards').checked?'grid':'none';});
 addEventListener('pagehide',()=>{gpu?.dispose();gpu=null});
@@ -38,7 +39,7 @@ function frame(now){
  if(adaptive){
    if(!dirty&&!pace.due(now))return;
    const busy=physical?.pending()||false;
-   pace.sample(now,busy,gpu?.reading());
+   pace.sample(now,busy,gpu?.reading(),gpu?.hint(pace.period));
    limit=1000/pace.period;
    if(busy)return;
  }else if(!timing.due(now,limit,dirty))return;
@@ -47,7 +48,7 @@ function frame(now){
  const snowCm=Math.max(0,Math.min(100,Number($('snowDepth').value)||0)),groundSnow=1-Math.exp(-snowCm/2.5);
  const time=hour<6||hour>=21?'night':hour<8?'dawn':hour>=18?'dusk':'day';
  const cover=({sunny:5,'clear-night':5,partlycloudy:47,cloudy:95})[cond]??95;
- const cfg=normalizeConfig({entity:'weather.demo',land_state:landState(+date,52.23,groundSnow),landscape_azimuth:azimuth,landscape:$('landscape').value,preview_weather:cond,preview_time:time,preview_cloud_coverage:cover,lightning:false,performance,animation:moving?'auto':'off'});
+ const cfg=normalizeConfig({entity:'weather.demo',land_state:landState(+date,52.23,groundSnow),landscape_azimuth:azimuth,landscape:$('landscape').value,preview_weather:cond,preview_time:time,preview_cloud_coverage:cover,lightning:moving&&cond==='lightning-rainy',performance,animation:moving?'auto':'off'});
  const scene=deriveScene(cfg,{});
  if(want==='physical'){
   try{
@@ -60,9 +61,11 @@ function frame(now){
    const nextKey=[cond,hour,hfov,azimuth,dateValue,snowCm].join(',');
    if(key!==nextKey){target=buildSkyTarget({physical:true,t:+date,groundSnow,lat:52.23,lon:21.01,yaw:azimuth*Math.PI/180,hfov,cond,cloud:cover,windMs:4,bearing:270,tempC:cond==='snowy'?-3:15});key=nextKey}
    if(moving){wind=wind.map((v,i)=>(v+target.windDir[i]*target.windSpeed*dt)%4096)}
-   const flash=0; // No flashing effects in the initial comparison.
-   if($('gpu').checked&&!gpu)gpu=new GpuTiming(physical.gl);
-   physical.draw(target,{trackGPU:!!adaptive,gpu:$('gpu').checked?gpu?.sample(physical):undefined,time:elapsed,wind,flash,flashAz:0,bolt:0,boltSeed:0,hfov,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery:$('landscape').value==='mountains'?1:2,snap:!moving});
+   storm.t=elapsed;
+   const pulse=stormPulse(storm,target,hfov,moving&&target.lightning);
+   if(($('gpu').checked||pace)&&!gpu)gpu=new GpuTiming(physical.gl);
+   if(gpu)gpu.enabled=$('gpu').checked;
+   physical.draw(target,{trackGPU:!!adaptive,gpu:gpu?.sample(physical),time:elapsed,wind,...pulse,hfov,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery:$('landscape').value==='mountains'?1:2,snap:!moving});
    if(physical.failed)throw Error('Błąd renderera');
    actual='physical';
   }catch(e){fallback=e.message;actual='classic'}
@@ -70,7 +73,7 @@ function frame(now){
  if(actual==='classic'){const k='classic:'+w+','+h+','+q.dpr;if(size!==k){classic.resize(w,h,q.dpr);size=k}classic.draw(scene,cfg,q,elapsed)}
  $('classic').style.visibility=actual==='classic'?'visible':'hidden';$('physical').style.visibility=actual==='physical'?'visible':'hidden';
  const rate=timing.record(now);
- $('status').textContent=(actual==='physical'?'WebGL '+(physical.gl2?'2':'1')+' / '+(pace?'auto → ':'')+physical.quality:'Canvas 2D')+' · '+(moving?rate+' · limit '+limit+' kl./s':'statycznie')+(adaptive&&actual==='physical'?' · Auto: '+(gpu?.reading()!=null?'GPU + klatki/fence':'klatki/fence'):'')+(fallback?' · '+fallback+' — zastępczy Classic (wybrano '+tier+')':'');dirty=false;
+ $('status').textContent=(actual==='physical'?'WebGL '+(physical.gl2?'2':'1')+' / '+(pace?'auto → ':'')+physical.quality:'Canvas 2D')+' · '+(moving?rate+' · limit '+limit+' kl./s':'statycznie')+(adaptive&&actual==='physical'?' · Auto: '+(gpu?.reading()!=null?'GPU + klatki/fence':'klatki/fence')+(pace.cause?' · '+pace.cause:''):'')+(fallback?' · '+fallback+' — zastępczy Classic (wybrano '+tier+')':'');dirty=false;
 }
 requestAnimationFrame(frame);
 </script></html>
