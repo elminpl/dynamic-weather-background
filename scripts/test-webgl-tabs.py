@@ -68,13 +68,13 @@ with sync_playwright() as pw:
       await mount(0);
       card.$('scale').value='12';
       card.$('dir').value='90';card.$('az').value='90';
-      const r=card.renderer,gl=r.gl,canvas=card.canvas,program=r.program,plants=r.plants,ground=r.ground,textures=[...r.ground.textures];
+      const r=card.renderer,gl=r.gl,canvas=card.canvas,program=r.program,plants=r.plants,ground=r.ground,textures=[...r.ground.textures],cloudShadow=r.cloudShadow,cloudMap=r.cloudShadow.texture;
       if(!plants?.program||ground?.textures.length!==3)throw Error('Brak roślinności/materiałów');
       for(const i of [1,2,1,0,2,0]){
         const t=card.t;
         await mount(i);
         if(card.$('scale').value!=='12'||card.$('az').value!=='90')throw Error('reset sceny');
-        if(card.renderer!==r||r.gl!==gl||card.canvas!==canvas||r.program!==program||r.plants!==plants||r.ground!==ground||textures.some((t,i)=>ground.textures[i]!==t)||
+        if(card.renderer!==r||r.gl!==gl||card.canvas!==canvas||r.program!==program||r.plants!==plants||r.ground!==ground||r.cloudShadow!==cloudShadow||cloudShadow.texture!==cloudMap||textures.some((t,i)=>ground.textures[i]!==t)||
            gl.isContextLost()||gl.getError()||!(card.t>t))throw Error('restart '+i);
       }
     }""",[views,[(root/'experimental'/f).read_text() for f in ['ha-lab-ui.js','dwb-plants.js','ha-cielo-lab.js']]])

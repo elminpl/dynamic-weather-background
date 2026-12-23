@@ -499,10 +499,12 @@ vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
   }
   trees*=.72+.65*crown;
   vec3 albedo=mix(grass,trees,forest)*(.87+.22*detail*exp(-far*.3));
+  float cloudVisibility=movingCloudShadow(vec3(p.x,h,p.y));
   float snowMask=smoothstep(patch*.85,patch*.85+.15,uLand.z)
     *smoothstep(.45,.94,normal.y)*(1.0-.45*forest);
   vec3 snowColor=mix(vec3(.64,.70,.74),vec3(.85,.89,.92),detail);
   albedo=mix(albedo,snowColor,snowMask);
+  direct*=cloudVisibility;
   vec3 color=albedo*(uAmbBot*.58+uAmbTop*.16+uLightCol*(.17+.95*direct));
   float mist=1.0-exp(-far*(mix(.10,.045,mountain)+uExtinction+uFog*.45+uRain*.08));
   return mix(color,hz,min(.97,mist));

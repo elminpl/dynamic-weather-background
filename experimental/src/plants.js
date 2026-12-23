@@ -84,7 +84,9 @@ void main(){
   albedo*=mix(1.0,.64+.64*leafNoise,step(.5,vTint));
   float ao=mix(1.0,.56+.44*smoothstep(.35,1.0,vLocal),step(.5,vTint));
   float foliage=step(.5,vTint),back=max(0.,dot(-n,vec3(sun.x,uLightDir.y,sun.y)));
-  float transmission=foliage*.25*back*back;
+  float visibility=movingCloudShadow(vPoint);
+  direct*=visibility;
+  float transmission=foliage*.25*back*back*visibility;
   albedo*=mix(1.,.88+.20*fract(vTint*7.31),foliage);
   vec3 col=albedo*(uAmbBot*.36+uAmbTop*(.20+.18*max(0.,n.y))+uLightCol*(.12+.95*direct+transmission)*ao+uFlash*.22);
   vec2 uv=gl_FragCoord.xy/uRes;

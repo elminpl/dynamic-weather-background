@@ -125,6 +125,7 @@ uniform float uScenery;
 const float CB = 1.0;
 const float CT = 2.6;
 const float TMAX = 44.0;
+float movingCloudShadow(vec3 p){return 1.;}
 
 float hash11(float p) {
   p = fract(p * 0.1031);

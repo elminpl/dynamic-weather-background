@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Physical Sky: dodano ruchome cienie chmur na wzgórza, góry oraz roślinność. Transmisja pochodzi z tych samych funkcji gęstości i warstw co niebo; Cinema używa własnych istniejących tekstur chmur 3D. Cienie uwzględniają kierunek dominującego światła, wiatr, rozwój chmur i wysokość powierzchni. Przygaszają światło bezpośrednie i przeświecanie liści, zachowując rozproszone światło nieba.
+- Mapa cieni jest wspólna dla terenu i roślin, niezależna od kamery, zachowywana między zakładkami i odtwarzana po utracie WebGL. Pauza przy niezmienionych danych pomija jej ponowne liczenie; bezchmurne niebo wyłącza efekt. Zachowano algorytmy i szczegółowość chmur na niebie, cztery moduły pakietu oraz Classic. Bez wdrożenia do HA i zmian main.
+
 - Physical Sky: poprawiono zgłoszony widok 203° — niższe i pełniejsze korony, cieńsze ciemniejsze pnie oraz gałęzie kończące się wewnątrz skupisk liści, także w modelu dalszym. Zawężono skrajne wysokości drzew na granicy lasu.
 - Przywrócono widoczne dalsze wzgórza: łagodne podniesienie terenu dopiero poza 1,7 km, z płynnym przejściem do 4,8 km, oraz dokładniejsze próbkowanie do około 18 km. Pierwszy plan, wysokość oka i stanowiska roślin pozostają bez podnoszenia. Sprawdzanie zasłaniania roślin korzysta z tego samego współczynnika kroku co teren. Bez zmian Classic, gór, main ani HA.
 

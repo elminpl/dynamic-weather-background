@@ -304,3 +304,15 @@ Test cieni porównuje także bajtowo mapy dwóch nakładających się koron po o
 Test-hills-height obejmuje obecnie obszary 3,2 i 16 km, aby porównać CPU/GPU również poza lokalnymi stanowiskami roślin. Test-plants-clipping ma dodatkowy pionowy przypadek 203°, łącznie 20 kamer/kontekstów. Model geometryczny nadal musi spełniać testy normalnych i windingu; bliski/dalszy model ma teraz 888/382 trójkąty.
 
 Test-physical-plants ma opcje `--width` i `--height` dla poziomego kadru, zachowując domyślne 1440×900. Pozwalają sprawdzić pełne profile high/Cinema w mniejszym buforze funkcjonalnym. Taki przebieg nie jest porównaniem wydajności z dawnymi testami w innym rozmiarze; ocenę wyglądu wykonujemy osobno w rozdzielczości zgłoszenia.
+
+### Regresje ruchomych cieni chmur
+
+`python3 scripts/test-cloud-shadows.py` sprawdza medium/high w WebGL1/2 oraz rzeczywisty wymuszony Cinema WebGL2. Test kontroluje zakres transmisji, ruch osobno od wiatru i rozwoju w czasie, brak ponownego liczenia przy pauzie, identyczną mapę podczas obrotu oraz zgodność po ponownym jej wyliczeniu dla innej kamery. Punkty na jednym promieniu do światła muszą otrzymywać tę samą transmisję poniżej chmur; wyższy punkt wewnątrz warstwy nie może mieć mniejszej transmisji, a punkt nad wszystkimi piętrami ma być oświetlony. Sprawdzane są też góry, brak cienia niskiej warstwy przy pokryciu 0,005 i wyłączenie efektu przy bezchmurnym niebie.
+
+W maksymalnie sześciu częściowo zacienionych punktach obu obszarów mapy wynik 32 próbek jest porównywany z 256 próbkami tych samych pól. To kontrola numeryczna wybranych promieni, nie globalna granica błędu ani fizyczna walidacja modelu. Test odtwarza mapę po utracie kontekstu medium w obu wersjach WebGL (najwyżej 1/255 różnicy kanału) i sprawdza zwolnienie tekstury, FBO i programu.
+
+Testy kontekstu i przejść obejmują nowy obiekt cieni chmur oraz tożsamość jego tekstury. Test-physical-plants ma dodatkową opcję `--weather partlycloudy` do aktywnego sprawdzenia cieni na roślinności, z zachowaniem domyślnego `sunny`. Kontrole w mniejszych buforach nadal nie służą do porównywania sprzętowego FPS. Native porównanie włącz/wyłącz musi zachować identyczne piksele nieba i zmieniać jedynie powierzchnie.
+
+`python3 scripts/test-gpu-renderer.py --cloud-shadows` wymusza ponowne liczenie mapy w każdym sprawdzanym przebiegu i potwierdza, że odbywa się ono wewnątrz pomiaru „sky”. Weryfikuje kolejność clouds/end/sky/end w Cinema, brak fikcyjnych czasów oraz identyczność pełnej mapy transmisji i kadru skierowanego nad grunt. Scena ma aktywny krajobraz, więc przebieg cieni rzeczywiście jest wykonywany, mimo kierunku kadru. Test bez tej opcji zachowuje wcześniejszy wariant.
+
+Przy pierwszej próbie bardzo małego kadru 46×35 z widocznym teksturowanym gruntem odnotowano kilka różnic kanałów do 3/255 w pierwszym wierszu. Nie zwiększano tolerancji testu timera; oddzielono kontrolę jego danych i nieba od tego wrażliwego przypadku brzegowego. Przyczyny tej zmienności nie przesądzono. Pełne renderowanie PBR jest sprawdzane osobno przez testy kontekstu, sceny i natywne kadry.

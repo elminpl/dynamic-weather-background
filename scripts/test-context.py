@@ -44,7 +44,7 @@ with sync_playwright() as pw:
         }
         r.setQuality('medium');
         const before = frame();
-        const grove=r.plants,ground=r.ground;if(!grove?.program||ground?.textures.length!==3)throw Error('Brak roślinności/materiałów przed utratą');
+        const grove=r.plants,ground=r.ground,cloudShadow=r.cloudShadow;if(!grove?.program||ground?.textures.length!==3)throw Error('Brak roślinności/materiałów przed utratą');
         const lost = event('webglcontextlost');
         ext.loseContext();
         await lost;
@@ -54,7 +54,7 @@ with sync_playwright() as pw:
         await restored;
         const after = frame();
         if(!r.plants?.program||r.plants===grove)throw Error('Nieodtworzona roślinność');
-        if(r.ground===ground||r.ground?.textures.length!==3)throw Error('Nieodtworzone materiały');
+        if(r.cloudShadow===cloudShadow||!r.cloudShadow.program||r.ground===ground||r.ground?.textures.length!==3)throw Error('Nieodtworzone materiały');
         let differences=0;
         if(before.length!==after.length)throw Error('Zmiana rozmiaru');
         for(let i=0;i<before.length;i++)if(before[i]!==after[i]){
@@ -66,7 +66,8 @@ with sync_playwright() as pw:
         }
         if(differences>before.length*.001)throw Error('Niestabilne materiały');
         result.push({context:webgl2?'WebGL2':'WebGL1',differences});
-        const textures=[...r.ground.textures];r.dispose();
+        const textures=[...r.ground.textures],cloudMap=r.cloudShadow.texture,cloudFbo=r.cloudShadow.fbo;r.dispose();
+        if(r.cloudShadow.texture||r.cloudShadow.fbo||r.cloudShadow.program||gl.isTexture(cloudMap)||gl.isFramebuffer(cloudFbo))throw Error('Niezwolniona mapa chmur');
         if(r.ground.textures.length||textures.some(t=>gl.isTexture(t)))throw Error('Niezwolnione tekstury');
       }
       return result;

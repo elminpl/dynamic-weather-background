@@ -60,7 +60,7 @@ vec3 groundMaterial(vec2 p,float far,float pixel,float height,vec3 n,inout float
   albedo*=mix(1.,.52,woods)*(1.-uRain*.24);
   float rough=max(.3,props.b),wet=uRain*(1.-woods)*detail;
   vec3 halfVector=normalize(normalize(vec3(light.x,uLightDir.y,light.y))+normalize(vec3(-p.x,.0022,-p.y)));
-  albedo+=uLightCol*pow(max(0.,dot(normal,halfVector)),mix(48.,12.,rough))*wet*.035;
+  albedo+=uLightCol*pow(max(0.,dot(normal,halfVector)),mix(48.,12.,rough))*wet*.035*movingCloudShadow(vec3(p.x,height,p.y));
   return albedo;
 }
 `;

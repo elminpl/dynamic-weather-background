@@ -251,6 +251,7 @@ class SkyRenderer {
     this.texture = this._noiseTexture(gl);
     this.stars = starTexture(gl);
     this.ground = globalThis.DWBPhysicalGround?.(this);
+    this.cloudShadow=globalThis.DWBPhysicalCloudShadow?.(this,SKY_PRECISION+SKY_COMMON,SKY_FRAG,CLOUD_PASS,mountainHeight(0,0)+.035);
   }
 
   // Packs two z-shifted copies of deterministic 256x256 noise into R and G so the
@@ -300,7 +301,8 @@ class SkyRenderer {
     const q = QUALITY[name] || QUALITY.medium;
     let defines = `#define STEPS ${q.steps}\n#define LSTEPS ${q.light}\n`;
     if (q.cloud) defines += "#define CLOUD_TEX\n#define SHAFT_STEPS 16\n";
-    const main = this._program(SKY_VERT, defines + (this.ground?.shader(SKY_FRAG)||SKY_FRAG));
+    const frag=this.cloudShadow?.extend(SKY_FRAG)||SKY_FRAG;
+    const main = this._program(SKY_VERT, defines + (this.ground?.shader(frag)||frag));
     let cloud = null;
     if (main && q.cloud) {
       cloud = this._program(SKY_VERT3, `#version 300 es\n${defines}${CLOUD_HEAD}${SKY_COMMON}${CLOUD_PASS}`);
@@ -323,6 +325,7 @@ class SkyRenderer {
     this.program = main.prog;
     this.u = main.u;
     this.cloud = cloud;
+    this.cloudShadow?.configure(q);
     this._reset = true;
     if (!cloud) this._dropHistory();
   }
@@ -536,6 +539,7 @@ class SkyRenderer {
     f1("uFront", v.front);
     f2("uPar", v.par[0], v.par[1]);
     f1("uScenery", v.scenery);
+    this.cloudShadow?.bind(u);
   }
 
   // Cinema cloud pass. Static snapshots (v.snap) average eight Halton-jittered passes for
@@ -633,7 +637,9 @@ class SkyRenderer {
     if (this.cloud && this._drawClouds(s, v, w, h) === false) {
       if (this.failed || !this.program) return;
     }
-    if(s.physical>.5&&v.scenery>1.5)this.plants??=globalThis.DWBPhysicalPlants?.(this,SKY_PRECISION+SKY_COMMON,SKY_FRAG);
+    if(s.physical>.5&&v.scenery>1.5)this.plants??=globalThis.DWBPhysicalPlants?.(this,this.cloudShadow?.extend(SKY_PRECISION+SKY_COMMON)||(SKY_PRECISION+SKY_COMMON),SKY_FRAG);
+    v.gpu?.begin('sky');
+    if(s.physical>.5&&v.scenery>.5)this.cloudShadow?.update(s,v);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
     gl.useProgram(this.program);
@@ -654,7 +660,6 @@ class SkyRenderer {
     }
     this._uniforms(u, s, v, w, h);
     this.ground?.bind(u,s,v);
-    v.gpu?.begin('sky');
     // Pełnoekranowy trójkąt zapisuje każde RGBA; blending/depth/scissor są wyłączone.
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if(s.physical>.5&&v.scenery>1.5&&v.plants!==false){
@@ -668,6 +673,7 @@ class SkyRenderer {
   dispose() {
     this.plants?.dispose();
     this.ground?.dispose();
+    this.cloudShadow?.dispose();
     this.autoGpu?.dispose();
     this.canvas.removeEventListener("webglcontextlost", this._onLost);
     this.canvas.removeEventListener("webglcontextrestored", this._onRestored);
