@@ -353,3 +353,10 @@ Ograniczenia: są to cienie artystycznego modelu chmur, nie pomiar ich rzeczywis
 ## Pamięć obliczeń roślin przy obrocie kamery
 
 Kąty i odległości statycznych instancji roślin są obliczane raz ze współrzędnych Float32 i przechowywane jako Float64. Każdy obrót kamery zachowuje dotychczasowe progi oraz kolejność instancji; nie liczy ponownie stałego atan2/hypot. Koszt to dodatkowe 16 bajtów na instancję (około 286 KiB dla 18312 roślin), bez zmiany danych ani geometrii GPU. To optymalizacja CPU podczas zmiany kamery, nie obietnica wyższego FPS nieruchomej sceny.
+
+
+## Auto: potwierdzenie przeciążenia zamiast kaskady obniżeń
+
+Dobry odczyt GPU poniżej 80% budżetu przy słabym tempie callbacków chroni jakość chmur także bez rozpoznanego zdarzenia nawigacji/Long Task. Sam brak timera nie oznacza szybkiego GPU: nadal stosujemy ostrożne, dłuższe potwierdzenie problemów klatek. Trwałe przekroczenie 115% budżetu GPU ma pierwszeństwo przed sygnałem UI. Licznik kolejnych okien GPU jest niezależny od licznika opóźnień klatek, aby pojedynczy odczyt nie zastępował potwierdzenia.
+
+Rozgrzewka trwa 4 s. Decyzja o spadku wymaga trzech kolejnych okien GPU lub sześciu okien utrzymujących się problemów bez takiego dowodu. Między obniżeniami jest co najmniej 20 s; po awansie 10 s ochrony. Oznacza to wolniejsze dochodzenie do minimalnej jakości na rzeczywiście przeciążonym urządzeniu. Kontrola fence nadal pomija klatkę zamiast powiększać kolejkę GPU. Desktop najpierw przechodzi High/60 → High/30, zachowując jakość chmur. Auto nadal nie wybiera Cinema; ręczny profil Cinema pozostaje dostępny. W podglądzie timer Auto działa również przy ukrytym pomiarze diagnostycznym.

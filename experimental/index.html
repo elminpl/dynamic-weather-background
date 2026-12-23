@@ -65,7 +65,7 @@ function frame(now){
    storm.t=elapsed;
    const pulse=stormPulse(storm,target,hfov,moving&&target.lightning);
    if(($('gpu').checked||pace)&&!gpu)gpu=new GpuTiming(physical.gl);
-   if(gpu)gpu.enabled=$('gpu').checked;
+   if(gpu)gpu.enabled=$('gpu').checked||!!pace;
    physical.draw(target,{plants:$('plants').checked,trackGPU:!!adaptive,gpu:gpu?.sample(physical),time:elapsed,wind,...pulse,hfov,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery:$('landscape').value==='mountains'?1:2,snap:!moving});
    if(physical.failed)throw Error('Błąd renderera');
    actual='physical';

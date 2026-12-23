@@ -62,7 +62,7 @@ class SkyPacing {
   reset(){
     this.next=0;
     this.start=null;
-    this.stats='';this.bad=0;this.ui=0;this.cause='';
+    this.stats='';this.bad=this.gpuBad=0;this.ui=0;this.cause='';
     this.stable=0;
   }
   get budget(){return (this.desktop?DESKTOP_BUDGETS:SKY_BUDGETS)[this.level]}
@@ -75,7 +75,7 @@ class SkyPacing {
   }
   sample(t,b,g=null,ui=0){
     if(this.start===null || t-this.previous>5000){
-      this.bad=0;this.ui=0;this.previous=t;this.start=t+2000;this.drawn=null;
+      this.bad=this.gpuBad=0;this.ui=0;this.previous=t;this.start=t+4000;this.drawn=null;
       this.frames=this.blocked=0;this.gaps=[];
       this.stable=0;
       return;
@@ -100,25 +100,26 @@ class SkyPacing {
     const r=f*this.period/1000;
     const m=this.blocked/Math.max(1,this.frames+this.blocked);
     const F=r<.82||m>.18||(l>=3&&l>a.length*.12),G=g>this.period*1.15;
-    const U=this.ui===2||this.ui===1&&F;
+    const U=this.ui===2||F&&(this.ui===1||g>0&&g<this.period*.8);
     const o=G||F&&!U;
     this.cause=G?'GPU':U?'UI':F?'klatki':'OK';
     this.stats+=' · '+this.cause;
-    this.bad=o?this.bad+1:0;
+    this.bad=o?this.bad+1:0;this.gpuBad=G?this.gpuBad+1:0;
     const s=!U&&!o&&r>.97 && m<.02 && l<=1 && p<=this.period*1.5+.5;
     const n=(this.desktop?DESKTOP_BUDGETS:SKY_BUDGETS)[this.level+1];
     const h=!g||!n||g*n.pixels/this.budget.pixels*(n.tier===this.budget.tier?1:2.2)<800/(this.mode==='p30'?15:n.fps);
     this.stable=s&&h?this.stable+1:0;
-    if(this.bad>=(r<.6||m>.4?2:3) && this.level>0){
-      this.bad=0;
+    // Bez timera wymagamy 12 s dowodów; pojedynczy wolny start nie uruchamia kaskady.
+    if((this.gpuBad>=3||this.bad>=6) && t>=(this.downAt||0) && this.level>0){
+      this.bad=this.gpuBad=0;
       this.retry[this.level]=t+300000;
       this.level--;this.next=t+this.period;this.drawn=null;
-      this.hold=t+60000;this.start=t+2000;
+      this.downAt=t+20000;this.hold=t+60000;this.start=t+4000;
       this.stable=0;
     }else if(this.stable>=(g?15:30) && t>=this.hold && t>=(this.retry[this.level+1]||0) && this.level<this.ceiling){
       this.level++;this.next=t+this.period;this.drawn=null;
       this.stable=0;
-      this.hold=t+30000;this.start=t+2000;
+      this.downAt=t+10000;this.hold=t+30000;this.start=t+4000;
     }
 
     this.start=Math.max(this.start,t);

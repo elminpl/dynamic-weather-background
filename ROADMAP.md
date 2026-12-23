@@ -73,3 +73,6 @@ Do osobnego sprawdzenia pozostaje precyzja pierwszego wiersza bardzo małego buf
 
 
 Po akceptacji krajobrazu wykonano rozbicie kosztu na etapy oraz cache kątów/odległości roślin przy obrocie kamery. Selekcja CPU zachowuje identyczne instancje; kontrolowany mikrobenchmark wykazał około 33% krótszy czas jej wykonania, bez gwarancji wzrostu FPS. Próby skrótów GPU wycofano wobec dużego rozrzutu i braku rozstrzygającego zysku; shadery oraz zaakceptowany wygląd pozostają bez zmian. Przed kolejnymi zmianami GPU: rozpoznać drobne różnice PBR występujące także między identycznymi shaderami, zmierzyć sprzętowo koszt siatek i ich zasłaniania oraz szukać ograniczenia zbędnej pracy bez zmniejszania liczby roślin i jakości chmur. Classic, main i HA bez zmian.
+
+
+Auto po zgłoszeniu płynnego Cinema: usunięto szybką kaskadę kolejnych obniżeń, wydłużono rozgrzewkę i rozdzielono potwierdzenie GPU od opóźnień interfejsu. Szybki GPU chroni chmury także bez hintu UI, a timer podglądu nie zależy od widoczności diagnostyki. Regresje obejmują Cinema → Auto, pojedyncze skoki, brak timera, trwałe przeciążenie i zachowanie High przy przejściu 60 → 30 FPS. Pozostaje sprzętowe sprawdzenie decyzji Auto na urządzeniu użytkownika; nie podnoszono limitów mobilnych ani nie włączano automatycznego Cinema. Shadery, Classic, main i HA bez zmian.

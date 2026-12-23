@@ -54,16 +54,21 @@ with sync_playwright() as pw:
       let gpuWon=false;
       for(let i=0;i<240;i++){tick(212000+i*100);gpuWon ||= card.pacing.cause==='GPU'}
       if(!gpuWon||card.pacing.level>=3)throw Error('GPU nie ma pierwszeństwa');
-      card.$('quality').value='high';tick(237000);
+      card.$('quality').value='cinema';tick(237000);
+      if(card.pacing)throw Error('Ręczne Cinema zachowało kontroler Auto');
+      card.$('quality').value='auto';r.pending=()=>false;
+      r.autoGpu={poll(){},sample(){},reading:()=>5,dispose(){}};
+      for(let i=0;i<1200;i++)tick(238000+i*100);
+      if(card.pacing.level!==3||card.pacing.cause!=='UI')throw Error('Cinema → Auto z szybkim GPU obniżyło chmury');
       card.remove();
-      return {changes,frames,gpuLevel,uiProtected:true,gpuWon,sharedTimer:true,manualPreserved:true,backend:'software WebGL, kontrolowane draw/fence/GPU'};
+      return {changes,frames,gpuLevel,uiProtected:true,gpuWon,sharedTimer:true,manualPreserved:true,cinemaToAuto:true,healthyGpuWithoutHint:true,backend:'software WebGL, kontrolowane draw/fence/GPU'};
     }""",[(base/f).read_text() for f in ['ha-lab-ui.js','ha-cielo-lab.js']]))
     page.close()
     page=browser.new_page(viewport={'width':600,'height':420})
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     def serve(route):
         name=route.request.url.split('/')[-1] or 'index.html'
-        if name in ['index.html','ha-lab-ui.js','ha-cielo-lab.js','preview-timing.js']:
+        if name in ['index.html','ha-lab-ui.js','ha-cielo-lab.js','dwb-plants.js','preview-timing.js']:
             route.fulfill(path=base/name,content_type='text/html' if name.endswith('.html') else 'text/javascript')
         else:route.abort()
     page.route('http://auto.test/**',serve)
@@ -74,6 +79,8 @@ with sync_playwright() as pw:
     page.evaluate("""async()=>{
       const {SkyRenderer}=await import('./ha-cielo-lab.js');
       SkyRenderer.prototype.draw=function(){window.r=this};
+      const {GpuTiming}=await import('./ha-lab-ui.js'),sample=GpuTiming.prototype.sample;
+      GpuTiming.prototype.sample=function(...args){window.autoMeterEnabled=this.enabled;return sample.apply(this,args)};
     }""")
     page.locator('#quality').select_option('auto')
     page.wait_for_function('window.r')
@@ -82,8 +89,10 @@ with sync_playwright() as pw:
       const original=r.gl.getExtension.bind(r.gl);
       r.gl.getExtension=n=>n.startsWith('EXT_disjoint_timer_query')?null:original(n);
     }""")
-    page.locator('#gpu').check()
+    page.evaluate('window.autoMeterEnabled=false')
     page.locator('#motion').check()
+    page.wait_for_function('window.autoMeterEnabled===true',timeout=5000)
+    page.locator('#gpu').check()
     page.wait_for_function("document.querySelector('#status').textContent.includes('Auto: klatki/fence')",timeout=5000)
     page.wait_for_function("document.querySelector('#gpuStatus').textContent.includes('brak rozszerzenia')",timeout=5000)
     assert 'auto → high' in page.locator('#status').text_content()

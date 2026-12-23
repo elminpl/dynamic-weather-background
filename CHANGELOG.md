@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Physical Sky / Auto: ochrona jakości przy szybkim GPU i wolnym interfejsie również bez hintu UI, 4 s rozgrzewki, osobne potwierdzenie trwałego przeciążenia GPU i 20 s między kolejnymi obniżeniami. Usunięto możliwość szybkiej kaskady do niskich profili. Podgląd zbiera odczyty potrzebne Auto także przy odznaczonym pomiarze diagnostycznym. Rozszerzono regresje Cinema → Auto, braku timera, skoków obciążenia i redukcji 60 → 30 FPS z zachowaniem High. Bez zmian shaderów, roślinności i Classic.
+
 - Physical Sky: pamięć niezmiennych kątów i odległości roślin ogranicza koszt CPU podczas obrotu kamery. Bez zmiany selekcji, geometrii, shaderów i jakości chmur. Dodano porównania instancji dla 123 ustawień kamery oraz benchmark etapów High/Cinema, oddzielający pomiary programowego WebGL od sprzętowych. Classic bez zmian.
 
 - Physical Sky: dodano ruchome cienie chmur na wzgórza, góry oraz roślinność. Transmisja pochodzi z tych samych funkcji gęstości i warstw co niebo; Cinema używa własnych istniejących tekstur chmur 3D. Cienie uwzględniają kierunek dominującego światła, wiatr, rozwój chmur i wysokość powierzchni. Przygaszają światło bezpośrednie i przeświecanie liści, zachowując rozproszone światło nieba.
