@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     def serve(route):
         name=route.request.url.split('/')[-1] or 'index.html'
-        if name in ['index.html','ha-lab-ui.js','ha-cielo-lab.js','dwb-plants.js','preview-timing.js']:
+        if name in ['index.html','ha-lab-ui.js','ha-cielo-lab.js','dwb-plants.js','preview-timing.js','preview-auto.js']:
             route.fulfill(path=base/name,content_type='text/html' if name.endswith('.html') else 'text/javascript')
         else:route.abort()
     page.route('http://auto.test/**',serve)

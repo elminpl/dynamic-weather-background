@@ -76,3 +76,6 @@ Po akceptacji krajobrazu wykonano rozbicie kosztu na etapy oraz cache kątów/od
 
 
 Auto po zgłoszeniu płynnego Cinema: usunięto szybką kaskadę kolejnych obniżeń, wydłużono rozgrzewkę i rozdzielono potwierdzenie GPU od opóźnień interfejsu. Szybki GPU chroni chmury także bez hintu UI, a timer podglądu nie zależy od widoczności diagnostyki. Regresje obejmują Cinema → Auto, pojedyncze skoki, brak timera, trwałe przeciążenie i zachowanie High przy przejściu 60 → 30 FPS. Pozostaje sprzętowe sprawdzenie decyzji Auto na urządzeniu użytkownika; nie podnoszono limitów mobilnych ani nie włączano automatycznego Cinema. Shadery, Classic, main i HA bez zmian.
+
+
+Po ponownym zgłoszeniu Low dodano historię decyzji wyłącznie w samodzielnym podglądzie, bez dalszej zmiany progów. Raport odróżnia start od spadku i ujawnia heurystykę pointer:coarse, limit oraz metryki użyte przez Auto. Test potwierdził dotykowy start Low, ale przyczyna na urządzeniu użytkownika wymaga jego raportu. Kolejny krok: analiza tego raportu przed zmianą klasyfikacji lub limitów; nie zakładać, że wejście dotykowe określa wydajność GPU. Classic, main i HA bez zmian.

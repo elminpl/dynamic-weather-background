@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     page=browser.new_page(viewport={'width':600,'height':420})
     def serve(r):
         name=r.request.url.split('/')[-1] or 'index.html'
-        if name in ('ha-lab-ui.js','ha-cielo-lab.js','dwb-plants.js','preview-timing.js','index.html'):
+        if name in ('ha-lab-ui.js','ha-cielo-lab.js','dwb-plants.js','preview-timing.js','preview-auto.js','index.html'):
             r.fulfill(path=base/name,content_type='text/javascript' if name.endswith('.js') else 'text/html')
         else:
             r.abort()
