@@ -179,6 +179,52 @@ function geometry(far=false,grass=false,shrub=false){
   }
   return new Float32Array(data);
 }
+// Dolna granica pola wzgórz w prostokącie; dodatkowy relief jest nieujemny.
+// Dla bilinearnego szumu ze smoothstep ekstrema komórki są na jej rogach.
+class TerrainOcclusion{
+  constructor(atlas,eye,first){
+    this.eye=eye;this.samples=[];
+    for(let i=0,t=Math.fround(first);i<40;i++,t=Math.fround(t*1.25))this.samples.push(t);
+    this.planes=[3.7,12.4,27.1].map(z=>{
+      const iz=Math.floor(z),f=z-iz,w=f*f*(3-2*f),out=new Float32Array(65536),bits=new Uint32Array(out.buffer);
+      for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+        const u=x+37*iz,v=y+17*iz,a=atlas[((v-17)&255)*256+((u-37)&255)],b=atlas[(v&255)*256+(u&255)];
+        const value=(a+(b-a)*w)/255,index=y*256+x;out[index]=value;
+        if(out[index]>value)bits[index]--; // Granica zaokrąglana w dół, nie w górę.
+      }
+      return out;
+    });
+  }
+  minBox(plane,x,y,r){
+    // Zapas współrzędnych UV i 1/16 wagi filtracji; nie zakładamy idealnej interpolacji.
+    const loX=x-r-.001,hiX=x+r+.001,loY=y-r-.001,hiY=y+r+.001,smooth=f=>f*f*(3-2*f);
+    let min=1;
+    for(let ix=Math.floor(loX);ix<=Math.floor(hiX);ix++)for(let iy=Math.floor(loY);iy<=Math.floor(hiY);iy++){
+      const x0=Math.max(0,smooth(Math.max(0,loX-ix))-.0625),x1=Math.min(1,smooth(Math.min(1,hiX-ix))+.0625);
+      const y0=Math.max(0,smooth(Math.max(0,loY-iy))-.0625),y1=Math.min(1,smooth(Math.min(1,hiY-iy))+.0625);
+      const a=plane[(iy&255)*256+(ix&255)],b=plane[(iy&255)*256+((ix+1)&255)];
+      const c=plane[((iy+1)&255)*256+(ix&255)],d=plane[((iy+1)&255)*256+((ix+1)&255)];
+      const l0=a+(b-a)*x0,h0=a+(b-a)*x1,l1=c+(d-c)*x0,h1=c+(d-c)*x1;
+      min=Math.min(min,l0+(l1-l0)*y0,l0+(l1-l0)*y1,h0+(h1-h0)*y0,h0+(h1-h0)*y1);
+    }
+    return min;
+  }
+  lower(x,z,r){
+    const qx=x*.85+4.3,qz=z*.85+3.8,span=r*.85;
+    return .38*(.64*this.minBox(this.planes[0],qx,qz,span)+.26*this.minBox(this.planes[1],qx*2.07,qz*2.07,span*2.07)+.10*this.minBox(this.planes[2],qx*4.13,qz*4.13,span*4.13));
+  }
+  hidden(x,z,radius,top){
+    const d=Math.hypot(x,z),near=d-radius;
+    if(near<=0)return 0;
+    const slope=(top-this.eye)/(top>=this.eye?near:d+radius),cone=2*Math.sin(Math.asin(radius/d)*.5);
+    for(const t of this.samples){
+      if(t>=near)break;
+      // Każdy punkt siatki ma przed sobą tę samą próbkę marszu; zapas pionowy 2 m.
+      if(this.lower(t*x/d,t*z/d,t*cone+.00002)>this.eye+slope*t+.002)return t;
+    }
+    return 0;
+  }
+}
 export class PhysicalPlants{
   constructor(renderer,common,sky){
     this.r=renderer;this.gl=renderer.gl;this.meshes=[];this.buffers=[];this.calls=0;
@@ -252,15 +298,23 @@ export class PhysicalPlants{
     state=4238816949; // niezależny układ dotychczasowej trawy
     for(let t=0;t<180;t++){const a=rnd()*Math.PI*2,d=.18+rnd()*.15;add(Math.sin(a)*d,Math.cos(a)*d,.0006+rnd()*.0006,2)}
     }
-    renderer.ground?.canopy(groups);
+    renderer.ground?.canopy(groups); // Także zasłonięte drzewa nadal rzucają cień.
+    this.eye=hillsHeight(renderer.landNoise,0,0)+(renderer.ground ? .0022 : .035);
+    const precise=[gl.VERTEX_SHADER,gl.FRAGMENT_SHADER].every(stage=>gl.getShaderPrecisionFormat?.(stage,gl.HIGH_FLOAT)?.precision>=23);
+    const occlusion=precise?new TerrainOcclusion(renderer.landNoise,this.eye,renderer.ground?.003:.035):null;
     for(let i=0;i<4;i++){
       const vertices=geometry(i===1,i===2,i===3),instances=new Float32Array(groups[i]);
       // Niezmienne współrzędne liczymy z tych samych Float32 co selekcja widoku.
       const bearings=new Float64Array(instances.length/8),distances=new Float64Array(bearings.length);
       for(let j=0;j<bearings.length;j++){bearings[j]=Math.atan2(instances[j*8],instances[j*8+2]);distances[j]=Math.hypot(instances[j*8],instances[j*8+2])}
-      this.meshes.push({vertices:buffer(vertices),instances:buffer(instances),count:vertices.length/7,n:instances.length/8,all:instances,bearings,distances,visible:new Float32Array(instances.length)});
+      let radial=0,absY=0,top=0;
+      for(let j=0;j<vertices.length;j+=7){radial=Math.max(radial,Math.hypot(vertices[j],vertices[j+2]));absY=Math.max(absY,Math.abs(vertices[j+1]));top=Math.max(top,vertices[j+1])}
+      // Obwiednia całej geometrii po maksymalnej skali, pochyleniu i obrocie z VERTEX.
+      const envelope=(1.30001*radial+.14143*absY)*1.00001,hidden=new Float32Array(bearings.length);
+      if(occlusion&&i!==2)for(let j=0;j<hidden.length;j++){const h=instances[j*8+3];hidden[j]=occlusion.hidden(instances[j*8],instances[j*8+2],h*envelope+.00002,instances[j*8+1]+h*top+.00002)}
+      this.meshes.push({hidden,envelope,top,vertices:buffer(vertices),instances:buffer(instances),count:vertices.length/7,n:instances.length/8,all:instances,bearings,distances,visible:new Float32Array(instances.length)});
     }
-    this.instances=this.meshes.map(m=>m.n);this.eye=hillsHeight(renderer.landNoise,0,0)+(renderer.ground ? .0022 : .035);
+    this.instances=this.meshes.map(m=>m.n);
   }
   draw(s,v){
     if(!this.program)return;
@@ -275,6 +329,7 @@ export class PhysicalPlants{
       for(const [index,mesh] of this.meshes.entries()){
         let count=0;
         for(let i=0;i<mesh.all.length;i+=8){
+          if(mesh.hidden[i/8])continue;
           const angle=mesh.bearings[i/8]-yaw;
           if(Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle)))>v.hfov*.5+.15)continue;
           const d=mesh.distances[i/8];

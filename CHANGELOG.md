@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Physical Sky: konserwatywna selekcja całych roślin zasłoniętych przez wzgórza przed wysłaniem ich do GPU. Zachowano pełną populację, geometrię, widoczne rośliny i mapę cieni koron. Obwiednie uwzględniają całą koronę, skalę i pochylenie; brak wystarczającej precyzji wyłącza skrót. Bez zmian shaderów, chmur, Auto i Classic. Dodano testy granic, wierzchołków i ścisłe A/B WebGL1/2.
+
 - Auto: po osiągnięciu maksymalnego poziomu nie nalicza dalszych punktów awansu. Diagnostyka auto-trace-4 pokazuje „osiągnięto limit”, pomija nieistniejącą prognozę i blokady kolejnego awansu, zachowując kontrolę przeciążenia oraz spadku. Po obniżeniu profilu wraca zwykły licznik. Bez zmian progów, budżetów, P30, shaderów i Classic.
 
 - Physical Sky / Auto: drobne zakłócenia około docelowych 30 FPS nie zerują już całego postępu awansu. Dodano łagodny spadek punktacji, zachowując reset przy przeciążeniu, prognozę GPU i blokady. Awans wymaga dobrego bieżącego okna. Diagnostyka auto-trace-3 pokazuje postęp i prognozę; regresja agregatów raportu sprawdza awans Medium → High/30. P30 i shadery bez zmian.

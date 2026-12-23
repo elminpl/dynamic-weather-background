@@ -88,3 +88,6 @@ Raport Medium z ciągłym OK ujawnił zbyt restrykcyjną, zerowaną serię awans
 
 
 Po potwierdzonym awansie na urządzeniu użytkownika uporządkowano diagnostykę szczytu jakości: auto-trace-4 pokazuje osiągnięty limit zamiast zbierać dalsze punkty i prognozować nieistniejący profil. Zachowano monitorowanie przeciążenia oraz powrót licznika po spadku. Nie skracano czasu awansu ani nie zmieniano budżetów, P30, Classic, main i HA.
+
+
+Dodano konserwatywne pomijanie całych drzew/krzewów zasłoniętych przez wzgórza, bez zmiany widocznej roślinności i z pełną populacją mapy cieni. Walidacja obejmuje obwiednie, dolne granice, ponad 3 mln wierzchołków i 12 ścisłych natywnych A/B. W jednym widoku High etap roślinności był około 28,7% krótszy w programowym WebGL; nie jest to sprzętowy zysk FPS. Następny krok: obserwacja na telefonie, szczególnie obrót kamery i ewentualne brzegi koron, oraz sprzętowe pomiary, gdy będą dostępne. Zmiany geometrii/poruszania roślin, obserwatora lub marszu terenu wymagają przeglądu certyfikatu. Auto, Classic, main i HA bez zmian.
