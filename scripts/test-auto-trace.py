@@ -1,4 +1,4 @@
-"""Raport startu dotykowego Low, brak timera i kopiowanie w prawdziwym podglądzie."""
+"""Raport startu dotykowego Medium, brak timera i kopiowanie w prawdziwym podglądzie."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]/'experimental'
@@ -26,20 +26,20 @@ with sync_playwright() as pw:
     }""")
     page.locator('#quality').select_option('auto')
     page.locator('#autoTrace summary').click()
-    page.wait_for_function("document.querySelector('#autoTrace pre').textContent.includes('START 2:low/30fps')")
+    page.wait_for_function("document.querySelector('#autoTrace pre').textContent.includes('START 3:medium/30fps')")
     page.locator('#motion').check()
     page.wait_for_function("document.querySelector('#autoTrace pre').textContent.includes('aktywne Auto=true')")
     page.wait_for_function("document.querySelector('#autoTrace pre').textContent.includes('ROZGRZEWKA')")
     page.locator('#autoTrace button').click()
     page.wait_for_function('window.copiedAuto')
     report=page.evaluate('window.copiedAuto')
-    for value in ['auto-trace-1','pointer:coarse=true','limit=3:medium','timer=unsupported','enabled=true','odczyt=—ms','START 2:low']:
+    for value in ['auto-trace-2','pointer:coarse=true','limit=4:high/30fps','timer=unsupported','enabled=true','odczyt=—ms','START 3:medium']:
         assert value in report,(value,report)
     assert 'SPADEK' not in report,report
     page.locator('#quality').select_option('high')
     page.wait_for_function("document.querySelector('#autoTrace pre').textContent.includes('RĘCZNY high')")
     page.locator('#quality').select_option('auto')
-    page.wait_for_function("(document.querySelector('#autoTrace pre').textContent.match(/START 2:low/g)||[]).length>=3")
+    page.wait_for_function("(document.querySelector('#autoTrace pre').textContent.match(/START 3:medium/g)||[]).length>=3")
     assert not errors,errors
-    print('OK: pointer:coarse Low to start, nie spadek; limit Medium, brak timera bez fałszywego 0 ms, aktywny Auto, kopiowanie i ręczny High/Auto. Draw kontrolowane w SwiftShader.')
+    print('OK: pointer:coarse Medium to start, nie spadek; limit High, brak timera bez fałszywego 0 ms, aktywny Auto, kopiowanie i ręczny High/Auto. Draw kontrolowane w SwiftShader.')
     browser.close()

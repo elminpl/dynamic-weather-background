@@ -360,3 +360,8 @@ Kąty i odległości statycznych instancji roślin są obliczane raz ze współr
 Dobry odczyt GPU poniżej 80% budżetu przy słabym tempie callbacków chroni jakość chmur także bez rozpoznanego zdarzenia nawigacji/Long Task. Sam brak timera nie oznacza szybkiego GPU: nadal stosujemy ostrożne, dłuższe potwierdzenie problemów klatek. Trwałe przekroczenie 115% budżetu GPU ma pierwszeństwo przed sygnałem UI. Licznik kolejnych okien GPU jest niezależny od licznika opóźnień klatek, aby pojedynczy odczyt nie zastępował potwierdzenia.
 
 Rozgrzewka trwa 4 s. Decyzja o spadku wymaga trzech kolejnych okien GPU lub sześciu okien utrzymujących się problemów bez takiego dowodu. Między obniżeniami jest co najmniej 20 s; po awansie 10 s ochrony. Oznacza to wolniejsze dochodzenie do minimalnej jakości na rzeczywiście przeciążonym urządzeniu. Kontrola fence nadal pomija klatkę zamiast powiększać kolejkę GPU. Desktop najpierw przechodzi High/60 → High/30, zachowując jakość chmur. Auto nadal nie wybiera Cinema; ręczny profil Cinema pozostaje dostępny. W podglądzie timer Auto działa również przy ukrytym pomiarze diagnostycznym.
+
+
+### Start i limit dotykowego Auto
+
+Po raporcie użytkownika z START 2:low, pointer:coarse=true, brakiem timera i płynnymi około 30 FPS zmieniono budżety dotykowego Auto: start Medium, dopuszczony High z limitem 30 FPS. Nie rozpoznajemy mocy urządzenia wyłącznie po wskaźniku. Awans opiera się na tej samej stabilizacji i prognozie kosztu, lecz prognoza używa teraz właściwego docelowego budżetu 30 FPS. P30 i desktop pozostają osobne. Większy budżet początkowy może zwiększyć koszt na słabszym urządzeniu; trwałe przeciążenie nadal pozwala zejść do niższych poziomów. Nie zmieniono shaderów ani ręcznych profili.

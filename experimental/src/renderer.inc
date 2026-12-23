@@ -38,6 +38,9 @@ const SKY_BUDGETS=[
   {tier:'high',pixels:950000,fps:60}
 ];
 
+// Dotyk nie mierzy mocy GPU; Auto może wybrać High, zachowując 30 FPS.
+const TOUCH_BUDGETS=SKY_BUDGETS.map(b=>b.tier==='high'?{...b,fps:30}:b);
+
 // Na desktopie utrzymujemy czytelność obrazu także przy wolniejszym GPU.
 const DESKTOP_BUDGETS=[
   {tier:'low',pixels:720000,fps:15,cssScale:.72},
@@ -53,8 +56,8 @@ class SkyPacing {
   constructor(q,v){
     this.mode=q;
     this.desktop=q==='auto'&&!v;
-    this.ceiling=q==='p30'?2:v?3:4;
-    this.level=q==='p30'?1:v?2:3;
+    this.ceiling=q==='p30'?2:4;
+    this.level=q==='p30'?1:3;
     this.hold=0;
     this.retry=[];
     this.reset();
@@ -65,7 +68,8 @@ class SkyPacing {
     this.stats='';this.bad=this.gpuBad=0;this.ui=0;this.cause='';
     this.stable=0;
   }
-  get budget(){return (this.desktop?DESKTOP_BUDGETS:SKY_BUDGETS)[this.level]}
+  get budgets(){return this.desktop?DESKTOP_BUDGETS:this.mode==='auto'?TOUCH_BUDGETS:SKY_BUDGETS}
+  get budget(){return this.budgets[this.level]}
   get period(){return 1000/(this.mode==='p30'?15:this.budget.fps)}
   // Zachowaj fazę zegara na ekranach 60/90/120 Hz, bez nadrabiania zaległych klatek.
   due(t){
@@ -106,7 +110,7 @@ class SkyPacing {
     this.stats+=' · '+this.cause;
     this.bad=o?this.bad+1:0;this.gpuBad=G?this.gpuBad+1:0;
     const s=!U&&!o&&r>.97 && m<.02 && l<=1 && p<=this.period*1.5+.5;
-    const n=(this.desktop?DESKTOP_BUDGETS:SKY_BUDGETS)[this.level+1];
+    const n=this.budgets[this.level+1];
     const h=!g||!n||g*n.pixels/this.budget.pixels*(n.tier===this.budget.tier?1:2.2)<800/(this.mode==='p30'?15:n.fps);
     this.stable=s&&h?this.stable+1:0;
     // Bez timera wymagamy 12 s dowodów; pojedynczy wolny start nie uruchamia kaskady.

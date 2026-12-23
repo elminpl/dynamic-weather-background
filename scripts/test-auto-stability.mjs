@@ -72,9 +72,24 @@ const both=new SkyPacing('auto',false);
 assert(run(both,0,24000,{hz:10,gpu:50,ui:2}).length>0,'GPU ma pierwszeństwo przed ochroną UI');
 const smoothBackend=new SkyPacing('auto',false);
 assert.equal(run(smoothBackend,0,50000,{gpu:5,ui:1}).length,1,'Zdrowy GPU nie blokuje awansu przy płynnych klatkach');
-for(const [mode,touch,ceiling] of [['auto',true,3],['p30',true,2]]){
+for(const [mode,touch,ceiling] of [['auto',true,4],['p30',true,2]]){
   const p=new SkyPacing(mode,touch);
   run(p,0,240000,{gpu:1});
   assert.equal(p.level,ceiling);assert.notEqual(p.budget.tier,'cinema');
 }
 console.log('OK: 60 s bez timera, 30 s z zapasem GPU, graniczne obciążenie, rozgrzewka, awans/wycofanie i blokada 5 min, pauza, WebGL1 i limity mobilne.');
+
+const touch30=new SkyPacing('auto',true);
+assert.equal(touch30.budget.tier,'medium');assert.equal(touch30.ceiling,4);
+const touchRise=run(touch30,0,100000,{hz:30});
+assert.equal(touchRise.length,1);assert.equal(touch30.budget.tier,'high');assert.equal(touch30.budget.fps,30);
+assert.equal(touch30.budget.pixels,950000);
+const touchSlow=new SkyPacing('auto',true);
+assert(run(touchSlow,0,100000,{hz:10}).length>=3);assert.equal(touchSlow.level,0);
+const fixedP30=new SkyPacing('p30',true);
+assert.equal(fixedP30.level,1);assert.equal(fixedP30.ceiling,2);assert.equal(fixedP30.budget.pixels,148000);assert.equal(fixedP30.period,1000/15);
+console.log('OK: dotyk Auto startuje Medium, awansuje do High/30 bez timera, słaby sprzęt schodzi niżej; P30 bez zmian.');
+
+const touchMeasured=new SkyPacing('auto',true);
+assert.equal(run(touchMeasured,0,50000,{gpu:5}).length,1,'Prognoza awansu dotykowego musi używać budżetu 30 FPS, nie 60 FPS');
+assert.equal(touchMeasured.budget.tier,'high');

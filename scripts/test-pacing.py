@@ -34,9 +34,9 @@ with sync_playwright() as pw:
       check(checkBudget.level===0&&floor[0]>=1090&&target.quality==='low','dolna granica');
       const p=new SkyPacing('auto',true);
       for(let t=0;t<=18100;t+=100)p.sample(t,false);
-      check(p.level===1,'trwałe przeciążenie');
-      for(let i=1;i<=600;i++)p.sample(18100+i*1000/15,false);
-      check(p.level===1,'blokada szybkiego powrotu');
+      check(p.level===2,'trwałe przeciążenie');
+      for(let i=1;i<=600;i++)p.sample(18100+i*1000/30,false);
+      check(p.level===2,'blokada szybkiego powrotu');
       const card=document.createElement('dwb-cielo-lab');
       card.setConfig({entity:'weather.test',background:true});
       card.hass={config:{latitude:50,longitude:0,time_zone:'UTC'},states:{}};

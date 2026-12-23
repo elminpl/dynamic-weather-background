@@ -3,7 +3,7 @@ const fmt=v=>Number.isFinite(v)?v.toFixed(1):'—';
 const budget=p=>`${p.level}:${p.budget.tier}/${p.budget.fps}fps/${p.budget.pixels}px`;
 const ceiling=p=>{const probe=Object.create(p);probe.level=p.ceiling;return budget(probe)};
 export class AutoTrace {
-  constructor(){this.rows=[];this.mode=null;this.start='';this.version='auto-trace-1'}
+  constructor(){this.rows=[];this.mode=null;this.start='';this.version='auto-trace-2'}
   note(t,text){this.rows.push(`${Math.round(t)} ms · ${text}`);if(this.rows.length>80)this.rows.shift()}
   select(t,mode,p,input){
     this.mode=mode;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Physical Sky / Auto na urządzeniach dotykowych: start Medium zamiast Low oraz możliwość awansu do High przy limicie 30 FPS. Poprawiono również budżet używany do prognozy awansu. Dotychczasowy P30 i budżety desktopu pozostają bez zmian. Diagnostyka auto-trace-2 pokazuje nowe poziomy; testy obejmują awans bez timera i rzeczywiste przeciążenie.
+
 - Podgląd Physical Sky: lokalna „Diagnostyka Auto” z kopiowaniem historii decyzji, rozróżnieniem startowego Low i późniejszego spadku, rodzajem wejścia, limitem profilu, odczytem GPU, FPS/P95, busy i blokadami. Diagnostyka nie zmienia progów ani decyzji Auto; bez telemetrii, zmian Classic i pakietów HA.
 
 - Physical Sky / Auto: ochrona jakości przy szybkim GPU i wolnym interfejsie również bez hintu UI, 4 s rozgrzewki, osobne potwierdzenie trwałego przeciążenia GPU i 20 s między kolejnymi obniżeniami. Usunięto możliwość szybkiej kaskady do niskich profili. Podgląd zbiera odczyty potrzebne Auto także przy odznaczonym pomiarze diagnostycznym. Rozszerzono regresje Cinema → Auto, braku timera, skoków obciążenia i redukcji 60 → 30 FPS z zachowaniem High. Bez zmian shaderów, roślinności i Classic.

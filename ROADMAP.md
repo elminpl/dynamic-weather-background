@@ -79,3 +79,6 @@ Auto po zgłoszeniu płynnego Cinema: usunięto szybką kaskadę kolejnych obni�
 
 
 Po ponownym zgłoszeniu Low dodano historię decyzji wyłącznie w samodzielnym podglądzie, bez dalszej zmiany progów. Raport odróżnia start od spadku i ujawnia heurystykę pointer:coarse, limit oraz metryki użyte przez Auto. Test potwierdził dotykowy start Low, ale przyczyna na urządzeniu użytkownika wymaga jego raportu. Kolejny krok: analiza tego raportu przed zmianą klasyfikacji lub limitów; nie zakładać, że wejście dotykowe określa wydajność GPU. Classic, main i HA bez zmian.
+
+
+Raport użytkownika potwierdził dotykowy START Low przy braku timera, zamiast rzeczywistego spadku. Zmieniono dotykowe Auto na start Medium i możliwość High/30, z właściwą prognozą kosztu 30 FPS. P30 i desktop zachowano. Regresje obejmują awans bez timera, GPU=5 ms i słaby sprzęt; raport auto-trace-2 pozwala rozpoznać aktualną wersję. Pozostaje ocena stabilizacji na urządzeniu użytkownika — nie zastępujemy jej programowym benchmarkiem. Bez zmian shaderów, Classic, main i HA.
