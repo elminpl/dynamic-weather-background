@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Physical Sky / Auto: drobne zakłócenia około docelowych 30 FPS nie zerują już całego postępu awansu. Dodano łagodny spadek punktacji, zachowując reset przy przeciążeniu, prognozę GPU i blokady. Awans wymaga dobrego bieżącego okna. Diagnostyka auto-trace-3 pokazuje postęp i prognozę; regresja agregatów raportu sprawdza awans Medium → High/30. P30 i shadery bez zmian.
+
 - Physical Sky / Auto na urządzeniach dotykowych: start Medium zamiast Low oraz możliwość awansu do High przy limicie 30 FPS. Poprawiono również budżet używany do prognozy awansu. Dotychczasowy P30 i budżety desktopu pozostają bez zmian. Diagnostyka auto-trace-2 pokazuje nowe poziomy; testy obejmują awans bez timera i rzeczywiste przeciążenie.
 
 - Podgląd Physical Sky: lokalna „Diagnostyka Auto” z kopiowaniem historii decyzji, rozróżnieniem startowego Low i późniejszego spadku, rodzajem wejścia, limitem profilu, odczytem GPU, FPS/P95, busy i blokadami. Diagnostyka nie zmienia progów ani decyzji Auto; bez telemetrii, zmian Classic i pakietów HA.

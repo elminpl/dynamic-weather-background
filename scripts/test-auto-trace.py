@@ -30,10 +30,11 @@ with sync_playwright() as pw:
     page.locator('#motion').check()
     page.wait_for_function("document.querySelector('#autoTrace pre').textContent.includes('aktywne Auto=true')")
     page.wait_for_function("document.querySelector('#autoTrace pre').textContent.includes('ROZGRZEWKA')")
+    page.wait_for_function("document.querySelector('#autoTrace pre').textContent.includes('awans=')",timeout=12000)
     page.locator('#autoTrace button').click()
     page.wait_for_function('window.copiedAuto')
     report=page.evaluate('window.copiedAuto')
-    for value in ['auto-trace-2','pointer:coarse=true','limit=4:high/30fps','timer=unsupported','enabled=true','odczyt=—ms','START 3:medium']:
+    for value in ['auto-trace-3','pointer:coarse=true','limit=4:high/30fps','timer=unsupported','enabled=true','odczyt=—ms','START 3:medium','awans=','prognoza=brak timera']:
         assert value in report,(value,report)
     assert 'SPADEK' not in report,report
     page.locator('#quality').select_option('high')

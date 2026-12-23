@@ -17,6 +17,7 @@ for(const [touch,hz,g] of [[false,10,5],[false,120,120],[true,120,1],[false,10,n
  const report=trace.report('fixture');
  assert(report.includes('pointer:coarse='+touch));
  assert(report.includes('GPU='+ (g==null?'—':g.toFixed(1))+'ms'));
+ assert(report.includes('awans=')&&report.includes('prognoza='));
  assert(report.includes('FPS=')&&report.includes('P95=')&&report.includes('busy=')&&report.includes('limit='));
  if(touch){assert(report.includes('START 3:medium/30fps'));assert(report.includes('limit=4:high/30fps'));assert(!report.includes('SPADEK'))}
  if(g===120){assert(report.includes('SPADEK'));assert(report.includes('powód=GPU'))}

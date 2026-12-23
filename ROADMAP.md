@@ -82,3 +82,6 @@ Po ponownym zgłoszeniu Low dodano historię decyzji wyłącznie w samodzielnym 
 
 
 Raport użytkownika potwierdził dotykowy START Low przy braku timera, zamiast rzeczywistego spadku. Zmieniono dotykowe Auto na start Medium i możliwość High/30, z właściwą prognozą kosztu 30 FPS. P30 i desktop zachowano. Regresje obejmują awans bez timera, GPU=5 ms i słaby sprzęt; raport auto-trace-2 pozwala rozpoznać aktualną wersję. Pozostaje ocena stabilizacji na urządzeniu użytkownika — nie zastępujemy jej programowym benchmarkiem. Bez zmian shaderów, Classic, main i HA.
+
+
+Raport Medium z ciągłym OK ujawnił zbyt restrykcyjną, zerowaną serię awansu. Auto otrzymało tolerancję drobnych zakłóceń i łagodny spadek punktacji, zachowując reset przy przeciążeniu i prognozę kosztu. Rekonstrukcja pierwszych 30 agregatów raportu awansuje do High/30; nie jest to surowy replay GPU. Diagnostyka auto-trace-3 pokazuje postęp i prognozę. P30 zachowuje wcześniejszą ocenę stabilności; następny krok to ocena rzeczywistego awansu i ewentualnego cofnięcia na urządzeniu użytkownika. Classic, main i HA bez zmian.

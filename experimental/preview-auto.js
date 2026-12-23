@@ -3,7 +3,7 @@ const fmt=v=>Number.isFinite(v)?v.toFixed(1):'—';
 const budget=p=>`${p.level}:${p.budget.tier}/${p.budget.fps}fps/${p.budget.pixels}px`;
 const ceiling=p=>{const probe=Object.create(p);probe.level=p.ceiling;return budget(probe)};
 export class AutoTrace {
-  constructor(){this.rows=[];this.mode=null;this.start='';this.version='auto-trace-2'}
+  constructor(){this.rows=[];this.mode=null;this.start='';this.version='auto-trace-3'}
   note(t,text){this.rows.push(`${Math.round(t)} ms · ${text}`);if(this.rows.length>80)this.rows.shift()}
   select(t,mode,p,input){
     this.mode=mode;
@@ -13,7 +13,7 @@ export class AutoTrace {
     }else this.note(t,`RĘCZNY ${mode}`);
   }
   sample(p,t,b,g=null,ui=0){
-    const level=p.level,period=p.period,label=budget(p),start=p.start,bad=p.bad,gpuBad=p.gpuBad;
+    const level=p.level,period=p.period,label=budget(p),start=p.start,bad=p.bad,gpuBad=p.gpuBad,stable=p.stable;
     const resume=start===null||t-p.previous>5000;
     const due=!resume&&t-start>=2000;
     let metrics='';
@@ -28,7 +28,7 @@ export class AutoTrace {
     if(due){
       const action=p.level<level?'SPADEK':p.level>level?'AWANS':'BEZ ZMIANY';
       const wait=Math.max(0,(p.downAt||0)-t),hold=Math.max(0,p.hold-t),retry=Math.max(0,(p.retry[p.level+1]||0)-t);
-      this.note(t,`${action} ${label} → ${budget(p)} · powód=${p.cause} · ${metrics} · dowody=${bad}→${p.bad}/6 GPU=${gpuBad}→${p.gpuBad}/3 · blokada spadku=${Math.round(wait)}ms awansu=${Math.round(hold)}ms ponowienia=${Math.round(retry)}ms`);
+      this.note(t,`${action} ${label} → ${budget(p)} · powód=${p.cause} · ${metrics} · awans=${stable}→${p.stable}/${g?15:30} · prognoza=${g?(p.headroom?'zapas':'brak zapasu'):'brak timera'} · dowody=${bad}→${p.bad}/6 GPU=${gpuBad}→${p.gpuBad}/3 · blokada spadku=${Math.round(wait)}ms awansu=${Math.round(hold)}ms ponowienia=${Math.round(retry)}ms`);
     }
   }
   report(state=''){return `${this.version}\nCzas od otwarcia karty. GPU=—: brak użytecznego odczytu, nie 0 ms.\n${this.start}\n${state}\n\n${this.rows.join('\n')}`}

@@ -109,10 +109,12 @@ class SkyPacing {
     this.cause=G?'GPU':U?'UI':F?'klatki':'OK';
     this.stats+=' · '+this.cause;
     this.bad=o?this.bad+1:0;this.gpuBad=G?this.gpuBad+1:0;
-    const s=!U&&!o&&r>.97 && m<.02 && l<=1 && p<=this.period*1.5+.5;
+    const A=this.mode==='auto';
+    const s=!U&&!o&&(A?r>.94&&m<.08&&l<=Math.max(1,a.length*.08)&&p<=this.period*2+.5:r>.97&&m<.02&&l<=1&&p<=this.period*1.5+.5);
     const n=this.budgets[this.level+1];
     const h=!g||!n||g*n.pixels/this.budget.pixels*(n.tier===this.budget.tier?1:2.2)<800/(this.mode==='p30'?15:n.fps);
-    this.stable=s&&h?this.stable+1:0;
+    this.headroom=h;
+    this.stable=s&&h?this.stable+1:A&&!o&&h?Math.max(0,this.stable-.25):0;
     // Bez timera wymagamy 12 s dowodów; pojedynczy wolny start nie uruchamia kaskady.
     if((this.gpuBad>=3||this.bad>=6) && t>=(this.downAt||0) && this.level>0){
       this.bad=this.gpuBad=0;
@@ -120,7 +122,7 @@ class SkyPacing {
       this.level--;this.next=t+this.period;this.drawn=null;
       this.downAt=t+20000;this.hold=t+60000;this.start=t+4000;
       this.stable=0;
-    }else if(this.stable>=(g?15:30) && t>=this.hold && t>=(this.retry[this.level+1]||0) && this.level<this.ceiling){
+    }else if(s&&h&&this.stable>=(g?15:30) && t>=this.hold && t>=(this.retry[this.level+1]||0) && this.level<this.ceiling){
       this.level++;this.next=t+this.period;this.drawn=null;
       this.stable=0;
       this.downAt=t+10000;this.hold=t+30000;this.start=t+4000;
