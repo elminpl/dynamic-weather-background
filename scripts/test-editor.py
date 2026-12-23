@@ -27,7 +27,7 @@ with sync_playwright() as pw:
         }};
       for(const src of sources)await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
       const Card=customElements.get('dwb-cielo-lab'),ed=await Card.getConfigElement();
-      const cfg={type:'custom:dwb-cielo-lab',entity:'weather.test',engine:'classic',background:true,motion:false,other:23};
+      const cfg={type:'custom:dwb-cielo-lab',entity:'weather.test',engine:'classic',background:true,motion:false,landscape:'mountains',other:23};
       ed.hass=h;ed.setConfig(cfg);document.body.append(ed);
       const root=ed.shadowRoot;
       check(root.textContent.includes('Wygląd kart'),'PL');
@@ -36,10 +36,10 @@ with sync_playwright() as pw:
       function set(id,value){
         const el=root.getElementById(id);el.value=value;el.dispatchEvent(new Event('change'));
       }
-      check(root.getElementById('landscape').value==='hills','domyślny krajobraz');
-      set('landscape','mountains');set('snow_depth_entity','sensor.snow');
+      check(!root.getElementById('landscape')&&root.textContent.includes('Wzgórza i łąki'),'jeden krajobraz');
+      set('snow_depth_entity','sensor.snow');
       set('card_effect','glass');set('glass_blur',5);
-      check(config.snow_depth_entity==='sensor.snow'&&config.landscape==='mountains'&&config.other===23&&config.glass_blur===5&&config.engine==='classic','zapis');
+      check(config.snow_depth_entity==='sensor.snow'&&config.landscape==='hills'&&config.other===23&&config.glass_blur===5&&config.engine==='classic','zapis');
       ed.hass={...h,language:'en'};
       check(root.textContent.includes('Card appearance'),'EN');
       const card=new Card();card.setConfig(config);card.hass=h;view.append(card);

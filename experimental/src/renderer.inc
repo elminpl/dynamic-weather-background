@@ -258,7 +258,7 @@ class SkyRenderer {
     this.texture = this._noiseTexture(gl);
     this.stars = starTexture(gl);
     this.ground = globalThis.DWBPhysicalGround?.(this);
-    this.cloudShadow=globalThis.DWBPhysicalCloudShadow?.(this,SKY_PRECISION+SKY_COMMON,SKY_FRAG,CLOUD_PASS,mountainHeight(0,0)+(this.ground?.0022:.035));
+    this.cloudShadow=globalThis.DWBPhysicalCloudShadow?.(this,SKY_PRECISION+SKY_COMMON,SKY_FRAG,CLOUD_PASS);
   }
 
   // Packs two z-shifted copies of deterministic 256x256 noise into R and G so the
@@ -268,7 +268,7 @@ class SkyRenderer {
     const rnd = mulberry32(20261215);
     const r = new Uint8Array(size * size);
     for (let i = 0; i < r.length; i++) r[i] = (rnd() * 256) | 0;
-    this.landNoise=r;this.dem=mountainHeight;
+    this.landNoise=r;
     const data = new Uint8Array(size * size * 4);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
@@ -280,7 +280,6 @@ class SkyRenderer {
         data[i * 4 + 3] = lunarAtlas[(53248 + i) * 4];
       }
     }
-    for(let i=0;i<6400;i++)data[((208+(Math.floor(i/80)%40))*256+i%80+80*Math.floor(i/3200))*4+2]=mountainDEM[i];
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -644,7 +643,7 @@ class SkyRenderer {
     if (this.cloud && this._drawClouds(s, v, w, h) === false) {
       if (this.failed || !this.program) return;
     }
-    if(s.physical>.5&&v.scenery>.5&&(!this.plants||this.plants.mountain!==(v.scenery<1.5))){this.plants?.dispose();this.plants=globalThis.DWBPhysicalPlants?.(this,this.cloudShadow?.extend(SKY_PRECISION+SKY_COMMON)||(SKY_PRECISION+SKY_COMMON),SKY_FRAG,v.scenery<1.5);}
+    if(s.physical>.5&&v.scenery>.5)this.plants??=globalThis.DWBPhysicalPlants?.(this,this.cloudShadow?.extend(SKY_PRECISION+SKY_COMMON)||(SKY_PRECISION+SKY_COMMON),SKY_FRAG);
     v.gpu?.begin('sky');
     if(s.physical>.5&&v.scenery>.5)this.cloudShadow?.update(s,v);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);

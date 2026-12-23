@@ -38,15 +38,15 @@ with sync_playwright() as pw:
     a.evaluate("root.querySelector('details').open=true")
     a.wait_for_function("root.querySelectorAll('details input').length===3")
     a.evaluate("""async()=>{root.querySelectorAll('details input')[1].click();
-      change('engine','classic');change('landscape','mountains');change('snow_depth_entity','sensor.snow');change('card_effect','glass');await save()}""")
+      change('engine','classic');change('snow_depth_entity','sensor.snow');change('card_effect','glass');await save()}""")
     profile=a.evaluate('db')
-    assert profile['options']['landscape']=='mountains'
+    assert profile['options']['landscape']=='hills'
     assert profile['options']['snow_depth_entity']=='sensor.snow'
     assert profile['paths']==['/weather-lab/cielo']
     b.evaluate('v=>notify(v)',profile)
     assert b.evaluate("root.getElementById('engine').value")== 'classic'
     assert b.evaluate("root.getElementById('card_effect').value")=='glass'
-    assert b.evaluate("root.getElementById('landscape').value")=='mountains'
+    assert b.evaluate("!root.getElementById('landscape')&&root.textContent.includes('Wzgórza i łąki')")
     assert b.evaluate("root.getElementById('snow_depth_entity').value")=='sensor.snow'
     b.evaluate("change('quality','p30')")
     a.evaluate("async()=>{change('engine','physical');await save()}")

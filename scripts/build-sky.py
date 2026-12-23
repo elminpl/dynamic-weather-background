@@ -15,15 +15,9 @@ args = parser.parse_args()
 base = Path(__file__).resolve().parents[1] / "experimental"
 target = base / "ha-cielo-lab.js"
 parts = "utils astronomy stars weather sky atmosphere composite cinema renderer camera panel adapter"
-raw=(base/'assets/terrain.bin').read_bytes()
-if len(raw)!=6400:raise SystemExit('Błędny DEM')
-delta=bytearray()
-for i,v in enumerate(raw):
-    delta.append((v-(raw[i-1] if i%80 else 0)-(raw[i-80] if i>=80 else 0)+(raw[i-81] if i>=80 and i%80 else 0))%256)
-mountain=(base/'src/mountain-map.inc').read_bytes().replace(b'@TERRAIN@',base64.b64encode(zlib.compress(delta,9)))
 # Wspólny lokalny model danych, bez zapytań sieciowych w przeglądarce.
 state=(base/'src/landscape-state.inc').read_bytes()
-shared=b''.join(line.lstrip(b' ') for line in (state+mountain).splitlines(True) if not line.lstrip().startswith(b'//'))
+shared=b''.join(line.lstrip(b' ') for line in state.splitlines(True) if not line.lstrip().startswith(b'//'))
 bundle = bytearray()
 for name in parts.split():
     data = (base / "src" / f"{name}.inc").read_bytes()
@@ -71,11 +65,7 @@ for name in parts.split():
                            for line in data[len(header):].splitlines(True)
                            if not line.lstrip().startswith(b"//") and (line.strip() or not trim or name == "camera")))
     if name == "utils":
-        # Ten sam dekoder co GLSL i szeregi Księżyca; dane DEM bez zmian.
-        prefix=b"new Response(new Blob([Uint8Array.from(atob("
-        suffix=b"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate')))"
-        assert shared.count(prefix)==shared.count(suffix)==1
-        bundle.extend(shared.replace(prefix,b"skyInflate(").replace(suffix,b")"))
+        bundle.extend(shared)
     if name == "cinema":
         section = bytes(bundle[shader_start:])
         packed = pack_shaders(section)

@@ -99,3 +99,8 @@ W Physical Sky góry otrzymały materiały i populację roślin używaną na wzg
 
 
 Dopracowano górskie światło materiałów: bump nie rozświetla odwróconego zbocza, a mokry połysk podlega cieniom terenu i koron. Dodano kontrolowane próby shaderów WebGL1/2 z dodatnimi kontrolami. Ocena wyglądu na urządzeniach oraz sprzętowe pomiary pozostają kolejnym krokiem.
+
+
+## Zmiana zakresu: wyłącznie wzgórza i łąki
+
+Na życzenie użytkownika wycofano góry z obu silników i podglądu. Wcześniejsze zadania SRTM/górskiej roślinności są zamknięte jako wycofane, nie są planem dalszego rozwoju. Pozostają wzgórza i łąki z istniejącymi materiałami, roślinnością, sezonem i śniegiem. Dalsza ocena wyglądu i pomiary wydajności dotyczą tego krajobrazu. Stare konfiguracje gór działają jako wzgórza; brak zmiany HA, main, wydania lub tagu.

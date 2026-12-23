@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Physical Sky / góry: poprawiono sztuczne rozjaśnianie odwróconych zboczy przez bump i mokry połysk pomijający cień terenu/koron. Współdzielony odczyt transmisji nie dodaje marszu cieni. Dodano testy shaderów z dodatnimi kontrolami na WebGL1/2. Bez zmian wzgórz, Classic, Auto i chmur.
+- Wycofano całkowicie krajobraz górski. Physical Sky i Classic pozostawiają wzgórza i łąki; starsze ustawienie `mountains` przechodzi na `hills`. Usunięto wybór z edytora/podglądu, dane DEM, górskie shadery, modele siedlisk i testy wycofanego wariantu. Zachowano roślinność, materiały, cienie i azymut wzgórz.
 
-- Physical Sky: góry otrzymały fotograficzny grunt, drzewa, zagajniki, podszyt i trawę jak wzgórza, z ograniczeniem przez wysokość i nachylenie oraz zachowaniem reliefu SRTM i skał. Poprawiono osadzenie roślin, wysokość oka oraz cienie koron/chmur. Przełączanie krajobrazu zachowuje niebo i kontekst WebGL. Dodano testy CPU/WebGL1/2 i bezstratne pakowanie GLSL mieszczące moduły w limicie HA. Classic, Auto, main i HA bez zmian.
+
+
+- Build: bezstratne pakowanie statycznego GLSL roślinności z kontrolą odtworzenia źródła i zachowaniem licencji.
 
 - Physical Sky: konserwatywna selekcja całych roślin zasłoniętych przez wzgórza przed wysłaniem ich do GPU. Zachowano pełną populację, geometrię, widoczne rośliny i mapę cieni koron. Obwiednie uwzględniają całą koronę, skalę i pochylenie; brak wystarczającej precyzji wyłącza skrót. Bez zmian shaderów, chmur, Auto i Classic. Dodano testy granic, wierzchołków i ścisłe A/B WebGL1/2.
 

@@ -69,8 +69,8 @@ with sync_playwright() as pw:
         if(Math.abs(low-along)>1/255+.00001)throw Error('Niezgodna projekcja wysokości');
         const inside=p.map((x,i)=>x+ray[i]*(1.95/ray[1]));if(probe(inside)+1/255<low)throw Error('Transmisja rośnie w dół chmury');
         const above=p.map((x,i)=>x+ray[i]*(10/ray[1]));if(probe(above)<.996)throw Error('Cień nad chmurami');
-        const mapDraws=shadow.draws;r.draw(s,{...v,scenery:1});
-        if(r.failed||gl.getError()||shadow.eye!==shadow.mountainEye||shadow.draws!==mapDraws+1)throw Error('Cienie w górach');
+        r.draw(s,v);const mapDraws=shadow.draws,eye=shadow.eye;r.draw(s,{...v,scenery:1});
+        if(r.failed||gl.getError()||shadow.eye!==eye||shadow.draws!==mapDraws)throw Error('Starszy dodatni kod krajobrazu');
         shadow.update({...s,cover:.005},v);const thin=map();
         for(let i=0;i<thin.length;i+=4)if(thin[i]!==255||thin[i+1]!==255)throw Error('Cień nieobecnej warstwy niskiej');
         shadow.update(state(0,'sunny'),v);if(shadow.enabled!==0||probe(p)!==1)throw Error('Cień przy bezchmurnym niebie');

@@ -12,9 +12,6 @@ with sync_playwright() as pw:
       const {classicHills,classicLandGeometry,classicLandHeight}=await load(ui+'\\nexport {classicHills,classicLandGeometry,classicLandHeight}');
       const {SkyRenderer,buildSkyTarget}=await load(sky);
       const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
-      const heights=radius=>Array.from({length:32},(_,i)=>classicLandHeight(Math.sin(i*Math.PI/16)*radius,Math.cos(i*Math.PI/16)*radius,true));
-      const near=heights(1),far=heights(7),mean=a=>a.reduce((n,x)=>n+x,0)/a.length;
-      if(Math.max(...near)-Math.min(...near)>.15||Math.max(...far)<Math.max(...near)+.4||Math.max(...far)-Math.min(...far)<.5)throw Error('Dolina i odległe pasma');
       ctx.fillStyle='#aacde4';ctx.fillRect(0,0,600,360);
       classicHills(ctx,600,360,{time:'day'});
       if(new Set(ctx.getImageData(0,280,600,80).data).size<30)throw Error('Classic');
@@ -34,8 +31,9 @@ with sync_playwright() as pw:
       classicLandGeometry(390,800,false);
       if(classicLandGeometry(600,360,false)!==geometry)throw Error('Konflikt cache tła i podglądu');
       if(night.reduce((n,x,i)=>n+(i%4===3?0:x),0)>=hills.reduce((n,x,i)=>n+(i%4===3?0:x),0))throw Error('Światło nocne Classic');
+      ctx.fillStyle='#aacde4';ctx.fillRect(0,0,600,360);
       classicHills(ctx,600,360,{time:'day'},{landscape:'mountains'});
-      if(image().filter((x,i)=>x!==hills[i]).length<3000)throw Error('Wariant Classic');
+      if(image().some((x,i)=>x!==hills[i]))throw Error('Migracja Classic');
       const c=document.createElement('canvas'),r=new SkyRenderer(c,{webgl2:true});
       r.setQuality('high');r.resize(600,360);
       const s=buildSkyTarget({t:Date.UTC(2026,5,21,12),lat:0,lon:0,hfov:1.8,physical:true,cond:'sunny'});
@@ -47,7 +45,7 @@ with sync_playwright() as pw:
       }
       const hill=ctx.getImageData(0,260,600,100);
       const off=draw(0),on=draw(1),rolling=draw(2);
-      if(rolling.filter((x,i)=>x!==on[i]).length<3000)throw Error('Wariant Physical Sky');
+      if(rolling.some((x,i)=>x!==on[i]))throw Error('Starszy dodatni kod Physical Sky');
       if(r.failed||r.gl.getError()||on.filter((x,i)=>x!==off[i]).length<5000)throw Error('Physical '+[r.failed,c.width,c.height,on.filter((x,i)=>x!==off[i]).length]);
       ctx.putImageData(hill,0,150);
       r.dispose();

@@ -167,12 +167,9 @@ Test editor wybiera czujnik i w rzeczywistym Classic sprawdza zmianę obrazu po 
 
 ### Wspólny teren SRTM i Classic
 
-`python3 scripts/test-terrain.py` sprawdza odtworzenie wszystkich 6400 bajtów DEM i ich zapis w wolnym fragmencie tekstury. Instrumentowany shader porównuje próbkowanie wysokości GPU z CPU w całym wycinku, także przez granicę dwóch części atlasu, w WebGL1 i WebGL2. Tolerancja wynika z ośmiobitowego odczytu koloru, nie z błędu źródła SRTM. `test-lroc.py` oraz obrazy `test-sky.py` kontrolują regresję mapy Księżyca i Cielo.
-
-Test landscape sprawdza spokojny bliski teren, zróżnicowane dalsze wysokości i większe szczyty zamiast wymagania, żeby każda daleka próbka była wyżej. Sprawdza też ponowne użycie geometrii tła po narysowaniu podglądu o innym rozmiarze. Testy sezonu i pomiarów śniegu pozostają aktywne. `python3 scripts/prepare-terrain.py N44W072.hgt` odtwarza dane ze sprawdzanej sumy wejścia; zwykły build i testy nie wymagają sieci ani NumPy do samych danych runtime.
 
 
-`python3 scripts/test-terrain-shadow.py` izoluje nowe samocieniowanie przez testowy parametr shadera. Przy trzech kierunkach niskiego światła porównuje rzeczywiste piksele z zasłanianiem i bez niego. Nie zmienia tarczy, nieba ani chmur. To kontrola działania przybliżenia, nie walidacja fizyczna pełnych cieni.
+
 
 
 ### Porównanie kosztu i identyczności obrazu
@@ -226,7 +223,7 @@ Pełne 45 obrazów porównaj przez test-physical-cloud-cost z modułem odniesien
 
 `python3 scripts/test-auto-integration.py` otwiera rzeczywistą kartę i podgląd, kontrolując draw/fence i wejście GPU. Sprawdza jedną próbę awansu i wycofanie zamiast oscylacji, reakcję na GPU mimo płynnych odstępów, zachowanie renderera/czasu, współdzielony timer, brak rozszerzenia i powrót do ręcznego high. Renderowanie w tych scenariuszach jest celowo kontrolowane — wyniki nie oznaczają sprzętowych FPS.
 
-`node scripts/test-gpu-timing.mjs` sprawdza także minimum próbek i świeżość liczoną od zlecenia, w tym stary wynik odebrany dopiero teraz. `python3 scripts/test-packed-orbit.py` porównuje wszystkie wyrazy tablic i 6400 bajtów DEM po rzeczywistym rozpakowaniu w przeglądarce. `python3 scripts/test-moon.py` (PyEphem) kontroluje efemerydy i librację. W teście Node występują jawne atrapy HTMLElement/window/customElements, bez emulowania rendererów.
+`node scripts/test-gpu-timing.mjs` sprawdza także minimum próbek i świeżość liczoną od zlecenia, w tym stary wynik odebrany dopiero teraz. `python3 scripts/test-packed-orbit.py` porównuje wszystkie wyrazy tablic i bajty katalogu HYG po rzeczywistym rozpakowaniu w przeglądarce. `python3 scripts/test-moon.py` (PyEphem) kontroluje efemerydy i librację. W teście Node występują jawne atrapy HTMLElement/window/customElements, bez emulowania rendererów.
 
 Po zmianach Auto uruchom też pacing, sky, context, lab-regression, release-package i webgl-tabs. Kontroluj zachowanie 12 dotychczasowych skrótów obrazów i dokładność źródeł shaderów. Pakowanie GLSL rozumie również poprzedni format modułu, aby porównania z wcześniejszymi wersjami pozostały możliwe.
 
@@ -375,17 +372,6 @@ Zestaw obejmuje WebGL1 medium, WebGL2 high i wymuszone rzeczywiste Cinema, kieru
 
 Opcja `--bench` w teście Node wypisuje trzy naprzemienne czasy całego konstruktora z klasyfikacją włączoną/wyłączoną (fake GL i mapa cieni); nie należy ich traktować jako sprzętowego czasu startu. Opcja `--reference /tmp/dwb-before.js` porównuje z zachowanym pakietem roślinności geometrię, instancje i pełne wejście Float64 mapy cieni; jeśli referencja zawiera już świadków, porównuje także ich wszystkie bity. Można wskazać kilka referencji. Końcowy wariant nie oblicza zasłonięcia trawy; zgodność maski zerowej z poprzednim wariantem sprawdzono przed powtórzeniem quick A/B. Każdy pomiar GPU benchmarku obejmuje wysłanie instancji po wymuszonej zmianie selekcji widoku i rysowanie, nie samo zlecenie draw ani pomiar FPS całej sceny.
 
+### Jeden krajobraz i zgodność starszych ustawień
 
-### Górski krajobraz Physical Sky
-
-- `python3 scripts/test-shader-packing.py`: bezstratne odtworzenie wybranych statycznych GLSL, pozostałego JS i licencji; odrzucenie niejednoznacznych/dynamicznych wejść.
-- `node scripts/test-mountain-nature.mjs`: 18312 stanowisk w rzeczywistym polu SRTM, maska siedlisk, 54000 kontroli dolnych granic, obwiednie i wszystkie wierzchołki zakwalifikowanych modeli.
-- `python3 scripts/test-hills-height.py --mountains`: kodowanie i porównanie pola CPU z shaderem WebGL1/2 w dwóch zasięgach; zwykłe wywołanie nadal sprawdza wzgórza.
-- `python3 scripts/test-mountain-nature.py`: natywne medium/high, widoczność modeli, wysokość oka/cieni, zakres mapy koron, noc Cinema, zmiana góry/wzgórza bez wymiany nieba i zwalnianie starych buforów. Pionowe ścisłe A/B wyłącza tylko świadków zasłonięcia i wymaga zerowej różnicy każdego bajtu warstwy siatek. Opcjonalne `--capture /tmp/mountains.png` zapisuje obraz 203°.
-- `python3 scripts/test-physical-plants.py --quick --landscape mountains`: istniejące maski widoczności roślin dla gór; domyślnie wzgórza.
-- `python3 scripts/test-canopy-shadows.py`: kierunek, wyłączenie, kolejność i pełna inicjalizacja cieni dla obu krajobrazów na WebGL1/2.
-
-Uzupełnij testami cloud-shadows, context, sky, release-package i deterministycznym buildem. Testy renderowania uruchamiaj kolejno. SwiftShader sprawdza poprawność; jego wyniki nie potwierdzają wydajności telefonu ani realizmu krajobrazu. Nie zmieniaj referencji obrazów w celu zaliczenia testu.
-
-
-`python3 scripts/test-mountain-light.py` sprawdza dwa przypadki na WebGL1/2: odwrócone zbocze, którego bump nie może ponownie oświetlić, oraz połysk w cieniu terenu i koron. Kontrolowana polana zastępuje wyłącznie losową maskę ściółki (która mogłaby całkowicie wyłączyć wilgotny połysk), zachowując rzeczywiste materiały, shader i mapę koron. Dodatnie kontrole bez ograniczenia górskiego oraz bez korony sprawdzają, że scena rzeczywiście potrafi wytworzyć badane światło. Porównanie mokrego i suchego gruntu odejmuje istniejący współczynnik 0,76, z tolerancją 1,5 kanału na kwantyzację dwóch odczytów 8-bitowych. Nie jest to referencja wyglądu całego krajobrazu ani benchmark sprzętowy.
+Testy editor, sync i camera sprawdzają brak wyboru gór, zapis `hills` i tolerowanie starszego `mountains`. Test landscape porównuje starszy i bieżący wybór oraz buforowanie Classic. `python3 scripts/test-hills-classic-reference.py /tmp/ui-before.js` porównuje każdy bajt dziewięciu obrazów wzgórz Classic (trzy azymuty i trzy pory). Referencję należy zachować przed zmianą, nie nadpisywać w celu zaliczenia testu. Zachowano testy hills-height, plant-occlusion, culling, canopy-shadows, cloud-shadows, context i sky. Testy wycofanego DEM i wariantu górskiego usunięto. `test-shader-packing.py` nadal kontroluje bezstratne pakowanie GLSL. Testy Chromium/SwiftShader nie są pomiarami FPS sprzętu.

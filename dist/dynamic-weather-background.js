@@ -255,7 +255,7 @@ const ENUMS = { view_transition: ["off", "fade_slide", "fade", "slide"], card_ef
 const RANGES = { view_transition_ms: [100, 2000], view_fade_ms: [100, 2500], cloud_speed: [10, 240], cloud_speed_secondary: [10, 240], cloud_opacity: [0, 100], effects_opacity: [0, 100], preview_cloud_coverage: [0, 100], card_background_transparency: [0, 100], card_content_transparency: [0, 100], precipitation_intensity: [0, 200], precipitation_speed: [10, 200], lightning_strength: [0, 100], lightning_interval: [6, 60], glass_blur: [0, 24], glass_shine: [0, 100], card_shadow: [0, 100] };
 export function normalizeConfig(input, language = "en") {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error(translate(language, "invalidConfig"));
-  const c = { ...DEFAULTS, ...input };
+  const c = { ...DEFAULTS, ...input, landscape: "hills" };
   for (const [key, choices] of Object.entries(ENUMS)) if (!choices.includes(c[key])) throw new Error(translate(language, "invalidOption", { key }));
   for (const [key, [min, max]] of Object.entries(RANGES)) {
     if (typeof c[key] !== "number" || !Number.isFinite(c[key]) || c[key] < min || c[key] > max) throw new Error(translate(language, "invalidNumber", { key, min, max }));

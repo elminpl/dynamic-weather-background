@@ -147,7 +147,8 @@ class LabEditor extends HTMLElement {
     field(sky,'engine',t('Silnik','Renderer'),'physical',{...renderers,off:t('Tylko wygląd kart','Card appearance only')});
     field(sky,'quality',t('Jakość','Quality'),'auto',Object.fromEntries(['auto','p30','lite','low','medium','high','cinema'].map(k=>[k,k.toUpperCase()])));
     field(sky,'motion',t('Animacja','Animation'),true);
-    field(sky,'landscape',t('Krajobraz','Landscape'),'hills',{hills:t('Wzgórza i łąki','Hills and meadows'),mountains:t('Góry','Mountains')});
+    c.landscape='hills';
+    add(sky,'p',t('Krajobraz: Wzgórza i łąki','Landscape: Hills and meadows'));
     const snowSensors=Object.keys(this.h.states).filter(k=>k.startsWith('sensor.')&&['mm','cm','m','in','ft','%'].includes(this.h.states[k].attributes?.unit_of_measurement));
     if(c.snow_depth_entity&&!snowSensors.includes(c.snow_depth_entity))snowSensors.unshift(c.snow_depth_entity);
     field(sky,'snow_depth_entity',t('Pokrywa śnieżna · czujnik (opcjonalnie)','Ground snow sensor (optional)'),'',{'':t('Automatycznie z pogody','Automatic from weather'),...Object.fromEntries(snowSensors.map(k=>[k,k]))});

@@ -51,7 +51,7 @@ with sync_playwright() as pw:
       set('scale',12);draw();draw(900);
       if(frame.discScale!==12||view.scenery!==2||view.hMin>=0) throw Error('12× lub krajobraz');
       card.config.landscape='mountains';card.dirty=true;draw();
-      if(view.scenery!==1)throw Error('Wybór gór');
+      if(view.scenery!==2)throw Error('Migracja starego wyboru gór');
       card.config.landscape='hills';card.dirty=true;draw();
       for(let deg=0;deg<360;deg+=45){
         set('dir',deg);draw();draw(500);

@@ -96,8 +96,8 @@ void main(){
 }
 `;
 class PhysicalCloudShadow{
-  constructor(renderer,common,sky,cinema,mountainEye){
-    this.r=renderer;this.gl=renderer.gl;this.common=common;this.sky=sky;this.cinema=cinema;this.mountainEye=mountainEye;
+  constructor(renderer,common,sky,cinema){
+    this.r=renderer;this.gl=renderer.gl;this.common=common;this.sky=sky;this.cinema=cinema;
     this.draws=0;this.enabled=0;this.ready=false;
     const gl=this.gl;
     this.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.texture);
@@ -140,7 +140,7 @@ class PhysicalCloudShadow{
     const weight=x=>{const t=Math.max(0,Math.min(1,(x-.02)/.08));return t*t*(3-2*t)};
     this.enabled=weight(light[1]);if(!this.enabled)return;
     this.sun=sun;
-    this.eye=v.scenery>1.5?hillsHeight(this.r.landNoise,0,0)+(this.r.ground?.0022:.035):this.mountainEye;
+    this.eye=hillsHeight(this.r.landNoise,0,0)+(this.r.ground?.0022:.035);
     const key=[s.cover,s.dark,v.time,...v.wind,...sun].map(n=>Math.round(n*1e7)).join();
     if(key===this.key&&this.ready)return;
     const gl=this.gl,u=this.program.u;

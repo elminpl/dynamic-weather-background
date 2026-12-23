@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--save',type=Path)
 parser.add_argument('--physical-hills-change',action='store_true',help='dopuść zmiany łąk tylko WebGL; Classic ma być identyczny')
-parser.add_argument('--hills-change',action='store_true',help='dopuść zmieniony obraz łąk; wymagaj niezmienionych gór i nieba')
+parser.add_argument('--hills-change',action='store_true',help='dopuść zmieniony obraz łąk; wymagaj niezmienionego nieba')
 parser.add_argument('--compare',type=Path)
 parser.add_argument('--source-dir',type=Path)
 parser.add_argument('--report',type=Path)
@@ -27,7 +27,7 @@ with sync_playwright() as pw:
       function measure(name,fn){fn();const samples=[];for(let i=0;i<5;i++){const t=performance.now();fn();samples.push(performance.now()-t)}cost[name]=samples}
       for(const webgl2 of onlyClassic?[]:[false,true]){
         const canvas=document.createElement('canvas'),r=new SkyRenderer(canvas,{webgl2});r.setQuality('medium');r.resize(384,240);const gl=r.gl,syncPixel=new Uint8Array(4);
-        for(const scenery of [1,2])for(const hour of [5,12,23])for(const yaw of [0,1.4]){
+        for(const scenery of [2])for(const hour of [5,12,23])for(const yaw of [0,1.4]){
           const s=buildSkyTarget({t:Date.UTC(2026,5,21,hour),lat:50,lon:0,hfov:1.9,yaw,physical:true,cond:hour===23?'clear-night':'sunny',groundSnow:hour===23?.7:0});
           const draw=()=>{r.draw(s,{time:2,wind:[0,0],flash:0,flashAz:0,bolt:0,boltSeed:0,hfov:1.9,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery,snap:true});gl.finish();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,syncPixel)};
           const key=['gl',webgl2,scenery,hour,yaw].join('-');
@@ -38,14 +38,14 @@ with sync_playwright() as pw:
         r.dispose();
       }
       const c=document.createElement('canvas');c.width=640;c.height=400;const ctx=c.getContext('2d');
-      for(const mountain of [false,true])for(const yaw of [0,80]){
-        const config={landscape:mountain?'mountains':'hills',landscape_azimuth:yaw,land_state:landState(Date.UTC(2026,5,21),50)};
-        const key=['classic',mountain,yaw].join('-');
-        measure(key+'-geometry',()=>{classicLandCache.clear();classicLandGeometry(640,400,mountain,yaw*Math.PI/180)});
+      for(const yaw of [0,80]){
+        const config={landscape:'hills',landscape_azimuth:yaw,land_state:landState(Date.UTC(2026,5,21),50)};
+        const key=['classic',false,yaw].join('-');
+        measure(key+'-geometry',()=>{classicLandCache.clear();classicLandGeometry(640,400,false,yaw*Math.PI/180)});
         for(const time of ['day','dawn','night']){
           const scene={time,coverage:40};
           const draw=()=>{ctx.fillStyle='#b0c7ca';ctx.fillRect(0,0,640,400);classicHills(ctx,640,400,scene,config)};
-          measure(key+'-'+time+'-paint',()=>{classicLandGeometry(640,400,mountain,yaw*Math.PI/180).paintKey=null;draw()});
+          measure(key+'-'+time+'-paint',()=>{classicLandGeometry(640,400,false,yaw*Math.PI/180).paintKey=null;draw()});
           encode(key+'-'+time,ctx.getImageData(0,0,640,400).data);
           measure(key+'-'+time+'-cached',draw);
         }
@@ -70,8 +70,8 @@ if args.compare:
             assert sum(a!=b for a,b in zip(p,q))>100,('Brak roślinności',key)
         else:assert p==q,(key,sum(a!=b for a,b in zip(p,q)))
     before=json.loads((args.compare/'cost.json').read_text())
-    groups={'Classic geometry':lambda k:k.endswith('-geometry'),'Classic repaint':lambda k:k.endswith('-paint'),'Classic cached':lambda k:k.endswith('-cached'),'WebGL mountains':lambda k:k.startswith('gl-') and k.split('-')[2]=='1','WebGL hills':lambda k:k.startswith('gl-') and k.split('-')[2]=='2'}
-    print('Sprawdzone bufory (góry/niebo bez zmian, łąki celowo zmienione):' if args.hills_change or args.physical_hills_change else 'RGBA zgodne bajt w bajt:',len(result['frames']))
+    groups={'Classic geometry':lambda k:k.endswith('-geometry'),'Classic repaint':lambda k:k.endswith('-paint'),'Classic cached':lambda k:k.endswith('-cached'),'WebGL hills':lambda k:k.startswith('gl-') and k.split('-')[2]=='2'}
+    print('Sprawdzone bufory (niebo bez zmian, łąki celowo zmienione):' if args.hills_change or args.physical_hills_change else 'RGBA zgodne bajt w bajt:',len(result['frames']))
     for name,predicate in groups.items():
         keys=[k for k in before if predicate(k) and k in result["cost"]]
         if not keys:continue

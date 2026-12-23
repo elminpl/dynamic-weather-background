@@ -1,3 +1,5 @@
+> Aktualny zakres: wyłącznie wzgórza i łąki. Góry wycofano; wcześniejsze sekcje o górach są historią prac. Szczegóły w końcowej aktualizacji.
+
 # Stan przekazania — 17.12.2026
 Aktualny zakres naprawy przejść. Użytkownik zezwolił na poprawkę globalnego modułu Classic i wdrożenie jej również w DOM. Zgoda obejmuje naprawę przejść i ciągłości tła. Treść widoków i gałąź main pozostają bez zmian.
 
@@ -734,3 +736,14 @@ Nowy test test-mountain-light.py izoluje materiał na kontrolowanej polanie i sp
 Moduł roślinności: 124304 B, SHA-256 732f2b826ea98027aeefe6072de0bf89d47084143f2fd84a27f48eaa0a43abfb. Rdzeń Physical, UI/Classic i ustawienia pozostają bajtowo niezmienione. Bez wdrożenia do HA, zmian main i wydania. Wycofanie przez revert tej poprawki.
 
 Końcowa weryfikacja: przeszły test-mountain-light (po współdzieleniu transmisji), test-canopy-shadows dla czterech wariantów krajobraz/API, test-mountain-nature (0°/203°, pionowe A/B, zmiana świata i noc Cinema), CPU 54000 próbek, test Auto stability, pakowania GLSL, pakietu instalacyjnego oraz build --check, składnia i diff --check. Ścisłe A/B gór nadal daje zero różnic; populacja i świadkowie są zgodne z poprzednią wersją. Obejrzano kontrolny obraz 203°. Lokalny podgląd HTTP serwuje bajtowo aktualny moduł.
+
+
+## Wycofanie gór — wzgórza i łąki jako jedyny krajobraz
+
+Usunięto wariant górski Physical Sky i Classic, dane SRTM/DEM, ich pakowanie i przygotowanie oraz górskie shadery, siedliska i testy. Edytor PL/EN i podgląd pokazują wzgórza i łąki zamiast zbędnego selektora. Normalizacja i zapis edytora mapują dawne `landscape: mountains` na `hills`. Renderer toleruje również starszy dodatni kod scenery=1 jako wzgórza; adapter wysyła 2. Brak zmian wyboru silnika, azymutu, sezonu, śniegu, chmur i Auto.
+
+Moduł roślinności wrócił do sprawdzonej wersji wzgórz, z zachowaniem bezstratnego pakowania GLSL. Geometria, dane instancji, pełne dane mapy koron i maski zasłaniania są zgodne z pakietem sprzed wycofania; test potwierdził 2782 świadków, 3081780 wierzchołków i 54000 kontroli granic. Dziewięć obrazów Classic (0°/137°/203°, dzień/świt/noc) pozostaje identycznych bajt w bajt. Przeszły testy edytora PL/EN, synchronizacji, kamery i migracji starszego wyboru oraz selekcji i Auto. Testy są programowe, nie potwierdzają FPS sprzętu.
+
+Build: Physical Sky 121218 B (c853ff98411527abbb6c9e83325f3a49e268459715ebcdbf08a3a1d01b0d3309), UI/Classic 120396 B (d2c3c7f08a013c93ea862fc36b9a5da207b0229ac29947271b87edf3a0dec8f1), roślinność 120792 B (635c9bc104eee6a10a63665a8fedce8ac771bebe02f6d555ba23d2dca3c5f49f). Zapas rdzenia wzrósł do 6782 B. Main i HA pozostają nietknięte. Wycofanie przez revert commitu tej zmiany wraz z danymi i wygenerowanymi pakietami.
+
+Końcowe testy przeszły: krajobraz/migracja, wysokości CPU/GPU WebGL1/2 (maks. 3,35 mm w próbkach), cienie koron, pięć wariantów ruchomych cieni chmur, pełna scena High z roślinami (4628/619/26 pikseli grup, jak poprzednio), odtworzenie kontekstu (1/0 różniących się kanałów w dotychczasowej tolerancji), tablice efemeryd i HYG, pakiet instalacyjny. Wszystkie 12 kontrolnych skrótów nieba zgodne z poprzednią wersją. Build --check, składnia Python/JS i diff --check poprawne. Podgląd HTTP serwuje aktualne pliki, bez selektora gór.
