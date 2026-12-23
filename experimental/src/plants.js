@@ -253,7 +253,13 @@ export class PhysicalPlants{
     for(let t=0;t<180;t++){const a=rnd()*Math.PI*2,d=.18+rnd()*.15;add(Math.sin(a)*d,Math.cos(a)*d,.0006+rnd()*.0006,2)}
     }
     renderer.ground?.canopy(groups);
-    for(let i=0;i<4;i++){const vertices=geometry(i===1,i===2,i===3),instances=new Float32Array(groups[i]);this.meshes.push({vertices:buffer(vertices),instances:buffer(instances),count:vertices.length/7,n:instances.length/8,all:instances,visible:new Float32Array(instances.length)});}
+    for(let i=0;i<4;i++){
+      const vertices=geometry(i===1,i===2,i===3),instances=new Float32Array(groups[i]);
+      // Niezmienne współrzędne liczymy z tych samych Float32 co selekcja widoku.
+      const bearings=new Float64Array(instances.length/8),distances=new Float64Array(bearings.length);
+      for(let j=0;j<bearings.length;j++){bearings[j]=Math.atan2(instances[j*8],instances[j*8+2]);distances[j]=Math.hypot(instances[j*8],instances[j*8+2])}
+      this.meshes.push({vertices:buffer(vertices),instances:buffer(instances),count:vertices.length/7,n:instances.length/8,all:instances,bearings,distances,visible:new Float32Array(instances.length)});
+    }
     this.instances=this.meshes.map(m=>m.n);this.eye=hillsHeight(renderer.landNoise,0,0)+(renderer.ground ? .0022 : .035);
   }
   draw(s,v){
@@ -269,9 +275,9 @@ export class PhysicalPlants{
       for(const [index,mesh] of this.meshes.entries()){
         let count=0;
         for(let i=0;i<mesh.all.length;i+=8){
-          const angle=Math.atan2(mesh.all[i],mesh.all[i+2])-yaw;
+          const angle=mesh.bearings[i/8]-yaw;
           if(Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle)))>v.hfov*.5+.15)continue;
-          const d=Math.hypot(mesh.all[i],mesh.all[i+2]);
+          const d=mesh.distances[i/8];
           if(index===3&&d>.85)continue;
           if(mesh.all[i+3]/d*r.canvas.height/(v.hMax-v.hMin)<(index===3?1.5:.7))continue;
           for(let j=0;j<8;j++)mesh.visible[count*8+j]=mesh.all[i+j];

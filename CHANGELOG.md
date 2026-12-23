@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Physical Sky: pamięć niezmiennych kątów i odległości roślin ogranicza koszt CPU podczas obrotu kamery. Bez zmiany selekcji, geometrii, shaderów i jakości chmur. Dodano porównania instancji dla 123 ustawień kamery oraz benchmark etapów High/Cinema, oddzielający pomiary programowego WebGL od sprzętowych. Classic bez zmian.
+
 - Physical Sky: dodano ruchome cienie chmur na wzgórza, góry oraz roślinność. Transmisja pochodzi z tych samych funkcji gęstości i warstw co niebo; Cinema używa własnych istniejących tekstur chmur 3D. Cienie uwzględniają kierunek dominującego światła, wiatr, rozwój chmur i wysokość powierzchni. Przygaszają światło bezpośrednie i przeświecanie liści, zachowując rozproszone światło nieba.
 - Mapa cieni jest wspólna dla terenu i roślin, niezależna od kamery, zachowywana między zakładkami i odtwarzana po utracie WebGL. Pauza przy niezmienionych danych pomija jej ponowne liczenie; bezchmurne niebo wyłącza efekt. Zachowano algorytmy i szczegółowość chmur na niebie, cztery moduły pakietu oraz Classic. Bez wdrożenia do HA i zmian main.
 

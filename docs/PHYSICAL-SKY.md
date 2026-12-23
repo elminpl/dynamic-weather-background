@@ -348,3 +348,8 @@ Efekt osłabia bezpośrednie światło gruntu, przybliżone mokre odbicia oraz b
 Mapa jest odświeżana przy zmianie czasu animacji, wiatru, zachmurzenia, ciemności, kierunku światła lub profilu. Obrót/FOV/rozmiar kamery nie przesuwają mapy; przy pauzie i niezmienionych danych nie ma nowego przebiegu. Zmiana profilu zachowuje teksturę, a nowa transmisja jest gotowa przed rysowaniem gruntu. Ten sam warunek dotyczy pierwszej klatki i odtworzenia kontekstu. Koszt przebiegu jest uwzględniony w istniejącym pomiarze GPU „niebo/kompozycja”.
 
 Ograniczenia: są to cienie artystycznego modelu chmur, nie pomiar ich rzeczywistych wysokości i geometrii nad HA. Podstawowe wysokości pozostają parametrami modelu. Rozdzielczość odpowiada około 31,25 m na bliskim i 250 m na dalekim tekselku; filtracja przybliża miękkie brzegi. Wygaszenie między 29 a 32 km płaszczyzny ogranicza brzeg mapy. Przy świetle bardzo blisko horyzontu efekt płynnie słabnie, a pionowa składowa użyta w projekcji jest ograniczona do 0,04. Interpolacja transmisji wewnątrz cumulusów, próbkowanie 32 punktów oraz model cienkich pięter są przybliżeniami. Nie ma gwarancji zgodności z pełnym transportem światła. Dodatkowy przebieg może zwiększać czas GPU; nie redukuje w zamian jakości widocznych chmur.
+
+
+## Pamięć obliczeń roślin przy obrocie kamery
+
+Kąty i odległości statycznych instancji roślin są obliczane raz ze współrzędnych Float32 i przechowywane jako Float64. Każdy obrót kamery zachowuje dotychczasowe progi oraz kolejność instancji; nie liczy ponownie stałego atan2/hypot. Koszt to dodatkowe 16 bajtów na instancję (około 286 KiB dla 18312 roślin), bez zmiany danych ani geometrii GPU. To optymalizacja CPU podczas zmiany kamery, nie obietnica wyższego FPS nieruchomej sceny.
