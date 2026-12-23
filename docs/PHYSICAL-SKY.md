@@ -399,3 +399,8 @@ Maska siedlisk wygasza zieleń przy wysokości 1,3–1,7 km i stromych normalnyc
 Górska mapa cieni koron ma podstawę i zakres wyznaczone z pełnej populacji, aby wysokość bezwzględna nie przepełniała dawnego zakresu 500 m. Światło bezpośrednie i przeświecanie liści podlegają tym samym cieniom chmur. Materiał zachowuje wcześniejsze samocieniowanie terenu. Zmiana krajobrazu zwalnia poprzednią geometrię roślin, zachowując kontekst/płótno WebGL, program nieba i tekstury map cieni.
 
 Konserwatywne zasłanianie gór korzysta z 64 próbek marszu od 0,035 km, mnożnika 1,11, dolnej granicy interpolowanego DEM i bliskiego pola proceduralnego. Zapas pionowy wynosi nadal 2 m; warunek precyzji i pełna populacja cieni pozostają w mocy. Ten przebieg jest osobny od dotychczasowego przebiegu wzgórz. Zmiana geometrii, oka lub marszu wymaga ponownego sprawdzenia świadków.
+
+
+### Cień mokrego górskiego gruntu
+
+Dla powierzchni odwróconej od światła makroskopowa widoczność światła bezpośredniego wynosi zero również po dodaniu bump. Górski połysk mokrego gruntu mnoży się przez istniejącą widoczność terenu, transmisję koron oraz cień chmur. Światło rozproszone nie jest w ten sposób wyłączane. Transmisja koron jest współdzielona w materiale, bez dodatkowego próbkowania mapy. Korekta nie zmienia ścieżki wzgórz ani Classic.

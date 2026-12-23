@@ -386,3 +386,6 @@ Opcja `--bench` w teście Node wypisuje trzy naprzemienne czasy całego konstruk
 - `python3 scripts/test-canopy-shadows.py`: kierunek, wyłączenie, kolejność i pełna inicjalizacja cieni dla obu krajobrazów na WebGL1/2.
 
 Uzupełnij testami cloud-shadows, context, sky, release-package i deterministycznym buildem. Testy renderowania uruchamiaj kolejno. SwiftShader sprawdza poprawność; jego wyniki nie potwierdzają wydajności telefonu ani realizmu krajobrazu. Nie zmieniaj referencji obrazów w celu zaliczenia testu.
+
+
+`python3 scripts/test-mountain-light.py` sprawdza dwa przypadki na WebGL1/2: odwrócone zbocze, którego bump nie może ponownie oświetlić, oraz połysk w cieniu terenu i koron. Kontrolowana polana zastępuje wyłącznie losową maskę ściółki (która mogłaby całkowicie wyłączyć wilgotny połysk), zachowując rzeczywiste materiały, shader i mapę koron. Dodatnie kontrole bez ograniczenia górskiego oraz bez korony sprawdzają, że scena rzeczywiście potrafi wytworzyć badane światło. Porównanie mokrego i suchego gruntu odejmuje istniejący współczynnik 0,76, z tolerancją 1,5 kanału na kwantyzację dwóch odczytów 8-bitowych. Nie jest to referencja wyglądu całego krajobrazu ani benchmark sprzętowy.

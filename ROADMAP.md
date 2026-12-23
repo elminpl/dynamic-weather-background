@@ -96,3 +96,6 @@ Dodano konserwatywne pomijanie całych drzew/krzewów zasłoniętych przez wzgó
 ### Góry — wspólny poziom szczegółowości krajobrazu
 
 W Physical Sky góry otrzymały materiały i populację roślin używaną na wzgórzach, osadzoną na SRTM, z ograniczeniem siedlisk przez nachylenie i wysokość. Działają istniejące sezony, śnieg, cienie chmur i koron; górne/strome partie zachowują skały. Testy CPU i natywnego programowego WebGL1/2 obejmują wysokości, zasłanianie, cienie i przełączanie świata bez restartu nieba. Następny krok: ocena wyglądu różnych azymutów na telefonie i komputerze oraz pomiary sprzętowe. Nie zmieniano Classic, Auto, main ani HA.
+
+
+Dopracowano górskie światło materiałów: bump nie rozświetla odwróconego zbocza, a mokry połysk podlega cieniom terenu i koron. Dodano kontrolowane próby shaderów WebGL1/2 z dodatnimi kontrolami. Ocena wyglądu na urządzeniach oraz sprzętowe pomiary pozostają kolejnym krokiem.

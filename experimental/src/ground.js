@@ -62,13 +62,15 @@ vec3 groundMaterial(vec2 p,float far,float pixel,float height,vec3 n,inout float
   vec2 light=worldXZ(uLightDir.xz);
   vec3 sun=normalize(vec3(light.x,uLightDir.y,light.y));
   float shade=1.;
-  if(uScenery<1.5){float raw=max(0.,dot(n,sun));if(raw>.00001)shade=direct/raw;}
-  direct=max(0.,dot(normal,sun))*canopyShadow(p,height,sun)*shade;
+  if(uScenery<1.5){float raw=max(0.,dot(n,sun));shade=raw>.00001?direct/raw:0.;}
+  float canopy=canopyShadow(p,height,sun);
+  direct=max(0.,dot(normal,sun))*canopy*shade;
   // Zwarta roślinność zacienia ściółkę; wilgotny materiał ciemnieje.
   albedo*=mix(1.,.52,woods)*(1.-uRain*.24);
   float rough=max(.3,props.b),wet=uRain*(1.-woods)*detail;
   vec3 halfVector=normalize(normalize(vec3(light.x,uLightDir.y,light.y))+normalize(vec3(-p.x,.0022,-p.y)));
-  albedo+=uLightCol*pow(max(0.,dot(normal,halfVector)),mix(48.,12.,rough))*wet*.035*movingCloudShadow(vec3(p.x,height,p.y));
+  float wetShade=uScenery<1.5?shade*canopy:1.;
+  albedo+=wetShade*uLightCol*pow(max(0.,dot(normal,halfVector)),mix(48.,12.,rough))*wet*.035*movingCloudShadow(vec3(p.x,height,p.y));
   return albedo;
 }
 `;
