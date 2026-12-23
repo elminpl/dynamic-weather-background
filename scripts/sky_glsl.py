@@ -46,3 +46,26 @@ def expand_shaders(bundle):
     for i, shader in enumerate(chunks):
         bundle = bundle.replace(f"labGLSL[{i}]".encode(), b"`" + shader + b"`", 1)
     return bundle
+
+
+def pack_named_shaders(bundle, names):
+    """Pakuj tylko wskazane statyczne deklaracje; pozostały JS pozostaje identyczny."""
+    found = []
+    for name in names:
+        pattern = rb'const ' + name.encode() + rb'\s*=\s*`([^`]*)`;'
+        matches = list(re.finditer(pattern, bundle))
+        if len(matches) != 1:
+            raise ValueError('Niejednoznaczny shader ' + name)
+        match = matches[0]
+        if any(token in match[1] for token in [b'${', b'\\', b'\0']):
+            raise ValueError('Shader nie jest statyczny: ' + name)
+        found.append(match)
+    payload = base64.b64encode(zlib.compress(b'\0'.join(m[1] for m in found), 9))
+    result = bundle
+    for index, match in sorted(enumerate(found), key=lambda p:p[1].start(), reverse=True):
+        result = result[:match.start(1)-1] + f'labGLSL[{index}]'.encode() + result[match.end(1)+1:]
+    pos = min(m.start() for m in found)
+    result = result[:pos] + INFLATE + PACKED_LOADER % payload + result[pos:]
+    if expand_shaders(result).replace(INFLATE, b'', 1) != bundle:
+        raise ValueError('Pakowanie zmieniło źródło modułu')
+    return result

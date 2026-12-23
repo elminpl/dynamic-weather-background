@@ -91,3 +91,8 @@ Po potwierdzonym awansie na urządzeniu użytkownika uporządkowano diagnostykę
 
 
 Dodano konserwatywne pomijanie całych drzew/krzewów zasłoniętych przez wzgórza, bez zmiany widocznej roślinności i z pełną populacją mapy cieni. Walidacja obejmuje obwiednie, dolne granice, ponad 3 mln wierzchołków i 12 ścisłych natywnych A/B. W jednym widoku High etap roślinności był około 28,7% krótszy w programowym WebGL; nie jest to sprzętowy zysk FPS. Następny krok: obserwacja na telefonie, szczególnie obrót kamery i ewentualne brzegi koron, oraz sprzętowe pomiary, gdy będą dostępne. Zmiany geometrii/poruszania roślin, obserwatora lub marszu terenu wymagają przeglądu certyfikatu. Auto, Classic, main i HA bez zmian.
+
+
+### Góry — wspólny poziom szczegółowości krajobrazu
+
+W Physical Sky góry otrzymały materiały i populację roślin używaną na wzgórzach, osadzoną na SRTM, z ograniczeniem siedlisk przez nachylenie i wysokość. Działają istniejące sezony, śnieg, cienie chmur i koron; górne/strome partie zachowują skały. Testy CPU i natywnego programowego WebGL1/2 obejmują wysokości, zasłanianie, cienie i przełączanie świata bez restartu nieba. Następny krok: ocena wyglądu różnych azymutów na telefonie i komputerze oraz pomiary sprzętowe. Nie zmieniano Classic, Auto, main ani HA.

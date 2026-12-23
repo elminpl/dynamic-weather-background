@@ -388,3 +388,14 @@ Dolne oszacowanie korzysta z tego samego atlasu szumu i trzech oktaw wzgórz. Tr
 Oszacowanie dla drzew i krzewów powstaje raz przy tworzeniu roślinności. Trawa pozostaje bez redukcji i nie wymaga tego dodatkowego obliczenia. Obrót, FOV, proporcje ekranu, pogoda i oświetlenie nie zmieniają geometrii świata, więc nie wymagają ponownego liczenia. Odtworzenie kontekstu ponownie tworzy obwiednie z tego samego terenu. Trzy płaszczyzny zajmują około 768 KiB tylko podczas obliczenia; trwały świadek zasłonięcia Float32 to 4 bajty na instancję (około 72 KiB dla obecnej populacji). Nie dochodzi odczyt GPU w runtime ani nowy program/FBO. Mapa cieni koron nadal korzysta z pełnej populacji, a cienie chmur z tych samych pól co przed optymalizacją; shader fragmentów roślin zachowuje dotychczasowe zasłanianie terenem.
 
 Powiązania wymagające przeglądu przy dalszych zmianach: transformacje i ewentualny ruch wierzchołków, położenie oka, atlas/interpolacja wysokości oraz sekwencja próbek marszu. Przy obecnej statycznej geometrii certyfikat dotyczy całej obwiedni, nie tylko wybranego azymutu. Testy CPU i natywne A/B w programowym WebGL sprawdzają tę implementację; nie stanowią fizycznej walidacji krajobrazu ani benchmarku telefonu.
+
+
+## Materiały i roślinność na górach
+
+Górski Physical Sky używa tych samych lokalnych materiałów fotograficznych i modeli drzew, podszytu i trawy co wzgórza. Zachowuje dotychczasowe przykładowe dane SRTM White Mountains oraz bliskie przejście proceduralne; nie pobiera terenu z lokalizacji HA. Stanowiska i shader współdzielą interpolację wysokości. Materiały gruntu obniżają oko do 2,2 m nad terenem również w górach, a cień chmur uwzględnia tę samą wysokość. Sezony, śnieg, wilgoć i kierunek światła działają przez dotychczasowy stan pogody.
+
+Maska siedlisk wygasza zieleń przy wysokości 1,3–1,7 km i stromych normalnych (składowa pionowa 0,72–0,94). To ilustracyjna granica lasu, nie model konkretnego ekosystemu. Wysokie i strome skały zachowują wcześniejszy materiał oraz cień terenu. Modele wypełniają dotychczasowy lokalny obszar; dalekie zbocza otrzymują materiał, bez nieograniczonego mnożenia geometrii.
+
+Górska mapa cieni koron ma podstawę i zakres wyznaczone z pełnej populacji, aby wysokość bezwzględna nie przepełniała dawnego zakresu 500 m. Światło bezpośrednie i przeświecanie liści podlegają tym samym cieniom chmur. Materiał zachowuje wcześniejsze samocieniowanie terenu. Zmiana krajobrazu zwalnia poprzednią geometrię roślin, zachowując kontekst/płótno WebGL, program nieba i tekstury map cieni.
+
+Konserwatywne zasłanianie gór korzysta z 64 próbek marszu od 0,035 km, mnożnika 1,11, dolnej granicy interpolowanego DEM i bliskiego pola proceduralnego. Zapas pionowy wynosi nadal 2 m; warunek precyzji i pełna populacja cieni pozostają w mocy. Ten przebieg jest osobny od dotychczasowego przebiegu wzgórz. Zmiana geometrii, oka lub marszu wymaga ponownego sprawdzenia świadków.

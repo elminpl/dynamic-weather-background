@@ -417,9 +417,10 @@ float hillsBack(vec2 p){
 }
 float landHeight(vec2 p,float center,float origin){
   if(uScenery<1.5){
-    if(length(p)>=3.8)return demHeight(p);
+    float d=length(p);if(d>=3.8)return demHeight(p);
     float near=center+.035*(noise3(vec3(p*.85+vec2(4.3,3.8),3.7))-origin);
-    return mix(near,demHeight(p),smoothstep(1.0,3.8,length(p)));
+    if(d<=1.0)return near;
+    return mix(near,demHeight(p),smoothstep(1.0,3.8,d));
   }
   vec2 q=p*.85+vec2(4.3,3.8);
   return .38*(.64*noise3(vec3(q,3.7))+.26*noise3(vec3(q*2.07,12.4))+.10*noise3(vec3(q*4.13,27.1)))+hillsBack(p);

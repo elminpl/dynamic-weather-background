@@ -179,13 +179,26 @@ function geometry(far=false,grass=false,shrub=false){
   }
   return new Float32Array(data);
 }
+// Ta sama hybryda lokalnej rzeźby i SRTM co landHeight w shaderze.
+export function mountainGroundHeight(atlas,dem,x,z){
+  const d=Math.hypot(x,z);
+  if(d>=3.8)return dem(x,z);
+  const near=dem(0,0)+.035*(terrainNoise(atlas,x*.85+4.3,z*.85+3.8,3.7)-terrainNoise(atlas,4.3,3.8,3.7));
+  if(d<=1)return near;
+  const t=Math.max(0,Math.min(1,(d-1)/2.8)),w=t*t*(3-2*t);
+  return near*(1-w)+dem(x,z)*w;
+}
+const mountainHabitat=(height,ny)=>{
+  const t=Math.max(0,Math.min(1,(height-1.3)/.4)),s=Math.max(0,Math.min(1,(ny-.72)/.22));
+  return (1-t*t*(3-2*t))*s*s*(3-2*s);
+};
 // Dolna granica pola wzgórz w prostokącie; dodatkowy relief jest nieujemny.
 // Dla bilinearnego szumu ze smoothstep ekstrema komórki są na jej rogach.
 class TerrainOcclusion{
-  constructor(atlas,eye,first){
-    this.eye=eye;this.samples=[];
-    for(let i=0,t=Math.fround(first);i<40;i++,t=Math.fround(t*1.25))this.samples.push(t);
-    this.planes=[3.7,12.4,27.1].map(z=>{
+  constructor(atlas,eye,first,dem=null){
+    this.eye=eye;this.dem=dem;this.samples=[];
+    for(let i=0,t=Math.fround(first);i<(dem?64:40);i++,t=Math.fround(t*Math.fround(dem?1.11:1.25)))this.samples.push(t);
+    this.planes=(dem?[3.7]:[3.7,12.4,27.1]).map(z=>{
       const iz=Math.floor(z),f=z-iz,w=f*f*(3-2*f),out=new Float32Array(65536),bits=new Uint32Array(out.buffer);
       for(let y=0;y<256;y++)for(let x=0;x<256;x++){
         const u=x+37*iz,v=y+17*iz,a=atlas[((v-17)&255)*256+((u-37)&255)],b=atlas[(v&255)*256+(u&255)];
@@ -194,16 +207,17 @@ class TerrainOcclusion{
       }
       return out;
     });
+    if(dem)this.originMax=-this.minBox(this.planes[0],4.3,3.8,0,-1);
   }
-  minBox(plane,x,y,r){
+  minBox(plane,x,y,r,sign=1){
     // Zapas współrzędnych UV i 1/16 wagi filtracji; nie zakładamy idealnej interpolacji.
     const loX=x-r-.001,hiX=x+r+.001,loY=y-r-.001,hiY=y+r+.001,smooth=f=>f*f*(3-2*f);
     let min=1;
     for(let ix=Math.floor(loX);ix<=Math.floor(hiX);ix++)for(let iy=Math.floor(loY);iy<=Math.floor(hiY);iy++){
       const x0=Math.max(0,smooth(Math.max(0,loX-ix))-.0625),x1=Math.min(1,smooth(Math.min(1,hiX-ix))+.0625);
       const y0=Math.max(0,smooth(Math.max(0,loY-iy))-.0625),y1=Math.min(1,smooth(Math.min(1,hiY-iy))+.0625);
-      const a=plane[(iy&255)*256+(ix&255)],b=plane[(iy&255)*256+((ix+1)&255)];
-      const c=plane[((iy+1)&255)*256+(ix&255)],d=plane[((iy+1)&255)*256+((ix+1)&255)];
+      const a=plane[(iy&255)*256+(ix&255)]*sign,b=plane[(iy&255)*256+((ix+1)&255)]*sign;
+      const c=plane[((iy+1)&255)*256+(ix&255)]*sign,d=plane[((iy+1)&255)*256+((ix+1)&255)]*sign;
       const l0=a+(b-a)*x0,h0=a+(b-a)*x1,l1=c+(d-c)*x0,h1=c+(d-c)*x1;
       min=Math.min(min,l0+(l1-l0)*y0,l0+(l1-l0)*y1,h0+(h1-h0)*y0,h0+(h1-h0)*y1);
     }
@@ -211,6 +225,19 @@ class TerrainOcclusion{
   }
   lower(x,z,r){
     const qx=x*.85+4.3,qz=z*.85+3.8,span=r*.85;
+    if(this.dem){
+      const center=this.dem(0,0),origin=this.originMax,near=center+.035*(this.minBox(this.planes[0],qx,qz,span)-origin);
+      const blend=d=>{const t=Math.max(0,Math.min(1,(d-1)/2.8));return t*t*(3-2*t)};
+      const a=blend(Math.hypot(Math.max(0,Math.abs(x)-r),Math.max(0,Math.abs(z)-r))),b=blend(Math.hypot(Math.abs(x)+r,Math.abs(z)+r));
+      if(!b)return near;
+      // DEM jest bilinearny; rozszerzenie o 1/16 komórki obejmuje filtrację.
+      const step=32/79,pad=step*.0635,x0=Math.max(-16,x-r-pad),x1=Math.min(16,x+r+pad),z0=Math.max(-16,z-r-pad),z1=Math.min(16,z+r+pad);
+      const xs=[x0,x1],zs=[z0,z1];
+      for(let q=Math.floor((x0+16)/step)+1;q*step-16<x1;q++)xs.push(q*step-16);
+      for(let q=Math.floor((z0+16)/step)+1;q*step-16<z1;q++)zs.push(q*step-16);
+      let low=Infinity;for(const X of xs)for(const Z of zs)low=Math.min(low,this.dem(X,Z));
+      return Math.min(near*(1-a)+low*a,near*(1-b)+low*b);
+    }
     return .38*(.64*this.minBox(this.planes[0],qx,qz,span)+.26*this.minBox(this.planes[1],qx*2.07,qz*2.07,span*2.07)+.10*this.minBox(this.planes[2],qx*4.13,qz*4.13,span*4.13));
   }
   hidden(x,z,radius,top){
@@ -226,8 +253,8 @@ class TerrainOcclusion{
   }
 }
 export class PhysicalPlants{
-  constructor(renderer,common,sky){
-    this.r=renderer;this.gl=renderer.gl;this.meshes=[];this.buffers=[];this.calls=0;
+  constructor(renderer,common,sky,mountain=false){
+    this.r=renderer;this.gl=renderer.gl;this.mountain=mountain;this.height=(x,z)=>mountain?mountainGroundHeight(renderer.landNoise,renderer.dem,x,z):hillsHeight(renderer.landNoise,x,z);this.meshes=[];this.buffers=[];this.calls=0;
     const gl=this.gl,ext=renderer.gl2?null:gl.getExtension('ANGLE_instanced_arrays');
     if(!renderer.gl2&&!ext)return;
     this.divisor=(i,v)=>renderer.gl2?gl.vertexAttribDivisor(i,v):ext.vertexAttribDivisorANGLE(i,v);
@@ -235,7 +262,8 @@ export class PhysicalPlants{
     const land=sky.slice(sky.indexOf('float demPoint('),sky.indexOf('vec3 naturalLand('));
     const particles=sky.slice(sky.indexOf('float rainLayer('),sky.indexOf('float cloudRange('));
     const weather=sky.slice(sky.lastIndexOf('  vec3 fogc'),sky.lastIndexOf('  gl_FragColor'));
-    const main=renderer.ground?MAIN.replace('float t=.035;','float t=.003;'):MAIN;
+    let main=renderer.ground&&!mountain?MAIN.replace('float t=.035;','float t=.003;'):MAIN;
+    if(mountain)main=main.replace('void main(){','void main(){float center=demHeight(vec2(0.0)),origin=noise3(vec3(4.3,3.8,3.7));').replaceAll('0.0,0.0','center,origin').replace('i<40','i<64').replace('t*=1.25','t*=1.11');
     this.program=renderer._program(VERTEX,common+land+particles+main+weather+'gl_FragColor=vec4(col,1.0); }');
     if(!this.program)return;
     this.locations=['aPos','aNormal','aTint','aTree','aVariation'].map(n=>gl.getAttribLocation(this.program.prog,n));
@@ -244,8 +272,8 @@ export class PhysicalPlants{
     const groups=[[],[],[],[]],groves=[];
     this.population={trees:0,saplings:0,shrubs:0,grass:0};
     const add=(x,z,h,type)=>{
-      const y=hillsHeight(renderer.landNoise,x,z),d=Math.hypot(x,z);
-      const slope=Math.hypot(hillsHeight(renderer.landNoise,x+.01,z)-y,hillsHeight(renderer.landNoise,x,z+.01)-y)/.01;
+      const y=this.height(x,z),d=Math.hypot(x,z);
+      const slope=Math.hypot(this.height(x+.01,z)-y,this.height(x,z+.01)-y)/.01;
       if(slope>.55)return;
       const a=rnd()*Math.PI*2;
       const group=type===3?3:type===2?2:type===4?1:d<.6?0:1;
@@ -254,7 +282,11 @@ export class PhysicalPlants{
     };
     if(renderer.ground){
       // Wspólne pole z materiałem ściółki, bez ręcznie rozstawionych wysp.
-      const cover=(x,z)=>renderer.ground.cover(x,z);
+      const cover=(x,z)=>{
+        const woods=renderer.ground.cover(x,z);if(!mountain)return woods;
+        const y=this.height(x,z),dx=(this.height(x+.01,z)-y)/.01,dz=(this.height(x,z+.01)-y)/.01;
+        return woods*mountainHabitat(y,1/Math.sqrt(1+dx*dx+dz*dz));
+      };
       for(let x=-1.6;x<1.6;x+=.018)for(let z=-1.6;z<1.6;z+=.018){
         const px=x+rnd()*.018,pz=z+rnd()*.018,d=Math.hypot(px,pz),woods=cover(px,pz);
         if(d<.08||d>1.6||rnd()>woods*woods*.92)continue;
@@ -298,10 +330,10 @@ export class PhysicalPlants{
     state=4238816949; // niezależny układ dotychczasowej trawy
     for(let t=0;t<180;t++){const a=rnd()*Math.PI*2,d=.18+rnd()*.15;add(Math.sin(a)*d,Math.cos(a)*d,.0006+rnd()*.0006,2)}
     }
-    renderer.ground?.canopy(groups); // Także zasłonięte drzewa nadal rzucają cień.
-    this.eye=hillsHeight(renderer.landNoise,0,0)+(renderer.ground ? .0022 : .035);
+    renderer.ground?.canopy(groups,mountain); // Także zasłonięte drzewa nadal rzucają cień.
+    this.eye=this.height(0,0)+(renderer.ground ? .0022 : .035);
     const precise=[gl.VERTEX_SHADER,gl.FRAGMENT_SHADER].every(stage=>gl.getShaderPrecisionFormat?.(stage,gl.HIGH_FLOAT)?.precision>=23);
-    const occlusion=precise?new TerrainOcclusion(renderer.landNoise,this.eye,renderer.ground?.003:.035):null;
+    const occlusion=precise?new TerrainOcclusion(renderer.landNoise,this.eye,renderer.ground&&!mountain?.003:.035,mountain?renderer.dem:null):null;
     for(let i=0;i<4;i++){
       const vertices=geometry(i===1,i===2,i===3),instances=new Float32Array(groups[i]);
       // Niezmienne współrzędne liczymy z tych samych Float32 co selekcja widoku.

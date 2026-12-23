@@ -5,7 +5,7 @@ import hashlib
 import base64
 import zlib
 import json
-from sky_glsl import pack_shaders
+from sky_glsl import pack_shaders, pack_named_shaders
 
 LIMIT = 128000
 
@@ -156,6 +156,7 @@ ground=(base/'src/ground.js').read_bytes()
 for name in ['color','props']:
     ground=ground.replace(('@GROUND_'+name.upper()+'@').encode(),base64.b64encode((base/'assets/ground'/f'{name}.webp').read_bytes()))
 plants=(base/'src/plants.js').read_bytes()+b'\n'+ground+b'\n'+(base/'src/cloud-shadows.js').read_bytes()
+plants=pack_named_shaders(plants,['VERTEX','MAIN','groundGLSL','CLOUD_SHADOW_GLSL','CLOUD_SHADOW_PASS'])
 if len(plants)>LIMIT:raise SystemExit('Przekroczony limit roślinności')
 for path in [base/'dwb-plants.js',base.parent/'dist/dwb-plants.js']:
     if args.check:

@@ -28,74 +28,11 @@ Modele koron i instancing: inspiracja ProceduralTerrains (MIT),
 https://github.com/ZyFou/ProceduralTerrains
 Adaptacja do surowego WebGL; bez Three.js i zasobów zewnętrznych.
 */
-const VERTEX=`
-precision highp float;
-attribute vec3 aPos,aNormal;
-attribute float aTint;
-attribute vec4 aTree,aVariation;
-uniform vec2 uTurn,uPar;
-uniform float uHMin,uHMax,uHfov,uEye;
-varying vec3 vPoint,vNormal;
-varying float vTint,vSeed,vLocal;
-void main(){
-  mat2 rot=mat2(aVariation.x,-aVariation.y,aVariation.y,aVariation.x);
-  vec3 p=aPos,n=aNormal;
-  vec2 scale=vec2(.82+.48*aVariation.z,.80+.4*fract(aVariation.z*7.31));
-  vec2 lean=vec2(aVariation.z-.5,fract(aVariation.z*13.37)-.5)*.20;
-  p.xz*=scale;n.xz/=scale;
-  p.xz+=lean*p.y;n.y-=dot(lean,n.xz);
-  p.xz=rot*p.xz;n.xz=rot*n.xz;
-  vPoint=aTree.xyz+p*aTree.w;vNormal=n;vTint=aTint;vSeed=aVariation.z;vLocal=aPos.y;
-  vec2 view=mat2(uTurn.x,uTurn.y,-uTurn.y,uTurn.x)*vPoint.xz;
-  float d=length(view),az=atan(view.x,view.y)-uPar.x*.015;
-  float hh=(vPoint.y-uEye)/d-uPar.y*.012;
-  gl_Position=vec4(2.0*az/uHfov,(2.0*(hh-uHMin)/(uHMax-uHMin)-1.0),2.0*d/(d+1.0)-1.0,1.0)*d;
-  // Krawędzie trójkątów przycina GPU; nie przenosimy pojedynczych wierzchołków.
-}`;
-const MAIN=`
-uniform float uEye;
-varying vec3 vPoint,vNormal;
-varying float vTint,vSeed,vLocal;
-void main(){
-  float distance=length(vPoint.xz),slope=(vPoint.y-uEye)/distance;
-  vec2 dir=vPoint.xz/distance;
-  float rawLeaf=noise3(vec3(vPoint.xz*680.0,vPoint.y*820.0+vSeed*17.0));
-  float detail=1.0-smoothstep(.45,1.4,distance*uHfov/uRes.x*680.0);
-  if(vTint>.5&&vTint<1.5&&rawLeaf<.35*detail)discard;
-  float leafNoise=mix(.5,rawLeaf,detail);
-  float t=.035;
-  for(int i=0;i<40;i++){
-    if(t>=distance)break;
-    if(uEye+slope*t<landHeight(dir*t,0.0,0.0))discard;
-    t*=1.25;
-  }
-  if(vPoint.y<landHeight(vPoint.xz,0.0,0.0)-.0001)discard;
-  vec3 n=normalize(vNormal);
-  if(!gl_FrontFacing)n=-n;
-  vec2 sun=worldXZ(uLightDir.xz);
-  float direct=max(0.0,dot(n,vec3(sun.x,uLightDir.y,sun.y)));
-  vec3 summer=mix(vec3(.055,.105,.040),vec3(.09,.125,.043),vSeed);
-  summer=mix(summer,vec3(.16,.23,.055),step(1.5,vTint));
-  vec3 leaves=mix(vec3(.16,.14,.055),summer,uLand.x);
-  leaves=mix(leaves,vec3(.25,.095,.025),uLand.y);
-  leaves=mix(leaves,vec3(.67,.72,.75),uLand.z*max(0.0,n.y)*.8);
-  vec3 bark=mix(vec3(.040,.030,.020),vec3(.075,.055,.035),vSeed);
-  vec3 albedo=mix(bark,leaves,step(.5,vTint));
-  albedo*=mix(1.0,.64+.64*leafNoise,step(.5,vTint));
-  float ao=mix(1.0,.56+.44*smoothstep(.35,1.0,vLocal),step(.5,vTint));
-  float foliage=step(.5,vTint),back=max(0.,dot(-n,vec3(sun.x,uLightDir.y,sun.y)));
-  float visibility=movingCloudShadow(vPoint);
-  direct*=visibility;
-  float transmission=foliage*.25*back*back*visibility;
-  albedo*=mix(1.,.88+.20*fract(vTint*7.31),foliage);
-  vec3 col=albedo*(uAmbBot*.36+uAmbTop*(.20+.18*max(0.,n.y))+uLightCol*(.12+.95*direct+transmission)*ao+uFlash*.22);
-  vec2 uv=gl_FragCoord.xy/uRes;
-  float azB=(uv.x-.5)*uHfov,az=azB+uPar.x*.015;
-  float hh=mix(uHMin,uHMax,uv.y)+uPar.y*.012;
-  vec3 rd=normalize(vec3(sin(az),hh,cos(az)));
-  vec3 hz=skyColor(normalize(vec3(rd.x,.03,rd.z)),0.0);
-  col=mix(col,hz,min(.97,1.0-exp(-distance*(.10+uExtinction+uFog*.45+uRain*.08))));
-`;
+function skyInflate(b){return new Response(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate")))}
+const skyDeflate = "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";
+const labGLSL = (await skyInflate(skyDeflate).text()).split("\0");
+const VERTEX=labGLSL[0];
+const MAIN=labGLSL[1];
 export function terrainNoise(atlas,x,y,z){
   const mix=(a,b,f)=>a+(b-a)*f;
   const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z);
@@ -179,13 +116,26 @@ function geometry(far=false,grass=false,shrub=false){
   }
   return new Float32Array(data);
 }
+// Ta sama hybryda lokalnej rzeźby i SRTM co landHeight w shaderze.
+export function mountainGroundHeight(atlas,dem,x,z){
+  const d=Math.hypot(x,z);
+  if(d>=3.8)return dem(x,z);
+  const near=dem(0,0)+.035*(terrainNoise(atlas,x*.85+4.3,z*.85+3.8,3.7)-terrainNoise(atlas,4.3,3.8,3.7));
+  if(d<=1)return near;
+  const t=Math.max(0,Math.min(1,(d-1)/2.8)),w=t*t*(3-2*t);
+  return near*(1-w)+dem(x,z)*w;
+}
+const mountainHabitat=(height,ny)=>{
+  const t=Math.max(0,Math.min(1,(height-1.3)/.4)),s=Math.max(0,Math.min(1,(ny-.72)/.22));
+  return (1-t*t*(3-2*t))*s*s*(3-2*s);
+};
 // Dolna granica pola wzgórz w prostokącie; dodatkowy relief jest nieujemny.
 // Dla bilinearnego szumu ze smoothstep ekstrema komórki są na jej rogach.
 class TerrainOcclusion{
-  constructor(atlas,eye,first){
-    this.eye=eye;this.samples=[];
-    for(let i=0,t=Math.fround(first);i<40;i++,t=Math.fround(t*1.25))this.samples.push(t);
-    this.planes=[3.7,12.4,27.1].map(z=>{
+  constructor(atlas,eye,first,dem=null){
+    this.eye=eye;this.dem=dem;this.samples=[];
+    for(let i=0,t=Math.fround(first);i<(dem?64:40);i++,t=Math.fround(t*Math.fround(dem?1.11:1.25)))this.samples.push(t);
+    this.planes=(dem?[3.7]:[3.7,12.4,27.1]).map(z=>{
       const iz=Math.floor(z),f=z-iz,w=f*f*(3-2*f),out=new Float32Array(65536),bits=new Uint32Array(out.buffer);
       for(let y=0;y<256;y++)for(let x=0;x<256;x++){
         const u=x+37*iz,v=y+17*iz,a=atlas[((v-17)&255)*256+((u-37)&255)],b=atlas[(v&255)*256+(u&255)];
@@ -194,16 +144,17 @@ class TerrainOcclusion{
       }
       return out;
     });
+    if(dem)this.originMax=-this.minBox(this.planes[0],4.3,3.8,0,-1);
   }
-  minBox(plane,x,y,r){
+  minBox(plane,x,y,r,sign=1){
     // Zapas współrzędnych UV i 1/16 wagi filtracji; nie zakładamy idealnej interpolacji.
     const loX=x-r-.001,hiX=x+r+.001,loY=y-r-.001,hiY=y+r+.001,smooth=f=>f*f*(3-2*f);
     let min=1;
     for(let ix=Math.floor(loX);ix<=Math.floor(hiX);ix++)for(let iy=Math.floor(loY);iy<=Math.floor(hiY);iy++){
       const x0=Math.max(0,smooth(Math.max(0,loX-ix))-.0625),x1=Math.min(1,smooth(Math.min(1,hiX-ix))+.0625);
       const y0=Math.max(0,smooth(Math.max(0,loY-iy))-.0625),y1=Math.min(1,smooth(Math.min(1,hiY-iy))+.0625);
-      const a=plane[(iy&255)*256+(ix&255)],b=plane[(iy&255)*256+((ix+1)&255)];
-      const c=plane[((iy+1)&255)*256+(ix&255)],d=plane[((iy+1)&255)*256+((ix+1)&255)];
+      const a=plane[(iy&255)*256+(ix&255)]*sign,b=plane[(iy&255)*256+((ix+1)&255)]*sign;
+      const c=plane[((iy+1)&255)*256+(ix&255)]*sign,d=plane[((iy+1)&255)*256+((ix+1)&255)]*sign;
       const l0=a+(b-a)*x0,h0=a+(b-a)*x1,l1=c+(d-c)*x0,h1=c+(d-c)*x1;
       min=Math.min(min,l0+(l1-l0)*y0,l0+(l1-l0)*y1,h0+(h1-h0)*y0,h0+(h1-h0)*y1);
     }
@@ -211,6 +162,19 @@ class TerrainOcclusion{
   }
   lower(x,z,r){
     const qx=x*.85+4.3,qz=z*.85+3.8,span=r*.85;
+    if(this.dem){
+      const center=this.dem(0,0),origin=this.originMax,near=center+.035*(this.minBox(this.planes[0],qx,qz,span)-origin);
+      const blend=d=>{const t=Math.max(0,Math.min(1,(d-1)/2.8));return t*t*(3-2*t)};
+      const a=blend(Math.hypot(Math.max(0,Math.abs(x)-r),Math.max(0,Math.abs(z)-r))),b=blend(Math.hypot(Math.abs(x)+r,Math.abs(z)+r));
+      if(!b)return near;
+      // DEM jest bilinearny; rozszerzenie o 1/16 komórki obejmuje filtrację.
+      const step=32/79,pad=step*.0635,x0=Math.max(-16,x-r-pad),x1=Math.min(16,x+r+pad),z0=Math.max(-16,z-r-pad),z1=Math.min(16,z+r+pad);
+      const xs=[x0,x1],zs=[z0,z1];
+      for(let q=Math.floor((x0+16)/step)+1;q*step-16<x1;q++)xs.push(q*step-16);
+      for(let q=Math.floor((z0+16)/step)+1;q*step-16<z1;q++)zs.push(q*step-16);
+      let low=Infinity;for(const X of xs)for(const Z of zs)low=Math.min(low,this.dem(X,Z));
+      return Math.min(near*(1-a)+low*a,near*(1-b)+low*b);
+    }
     return .38*(.64*this.minBox(this.planes[0],qx,qz,span)+.26*this.minBox(this.planes[1],qx*2.07,qz*2.07,span*2.07)+.10*this.minBox(this.planes[2],qx*4.13,qz*4.13,span*4.13));
   }
   hidden(x,z,radius,top){
@@ -226,8 +190,8 @@ class TerrainOcclusion{
   }
 }
 export class PhysicalPlants{
-  constructor(renderer,common,sky){
-    this.r=renderer;this.gl=renderer.gl;this.meshes=[];this.buffers=[];this.calls=0;
+  constructor(renderer,common,sky,mountain=false){
+    this.r=renderer;this.gl=renderer.gl;this.mountain=mountain;this.height=(x,z)=>mountain?mountainGroundHeight(renderer.landNoise,renderer.dem,x,z):hillsHeight(renderer.landNoise,x,z);this.meshes=[];this.buffers=[];this.calls=0;
     const gl=this.gl,ext=renderer.gl2?null:gl.getExtension('ANGLE_instanced_arrays');
     if(!renderer.gl2&&!ext)return;
     this.divisor=(i,v)=>renderer.gl2?gl.vertexAttribDivisor(i,v):ext.vertexAttribDivisorANGLE(i,v);
@@ -235,7 +199,8 @@ export class PhysicalPlants{
     const land=sky.slice(sky.indexOf('float demPoint('),sky.indexOf('vec3 naturalLand('));
     const particles=sky.slice(sky.indexOf('float rainLayer('),sky.indexOf('float cloudRange('));
     const weather=sky.slice(sky.lastIndexOf('  vec3 fogc'),sky.lastIndexOf('  gl_FragColor'));
-    const main=renderer.ground?MAIN.replace('float t=.035;','float t=.003;'):MAIN;
+    let main=renderer.ground&&!mountain?MAIN.replace('float t=.035;','float t=.003;'):MAIN;
+    if(mountain)main=main.replace('void main(){','void main(){float center=demHeight(vec2(0.0)),origin=noise3(vec3(4.3,3.8,3.7));').replaceAll('0.0,0.0','center,origin').replace('i<40','i<64').replace('t*=1.25','t*=1.11');
     this.program=renderer._program(VERTEX,common+land+particles+main+weather+'gl_FragColor=vec4(col,1.0); }');
     if(!this.program)return;
     this.locations=['aPos','aNormal','aTint','aTree','aVariation'].map(n=>gl.getAttribLocation(this.program.prog,n));
@@ -244,8 +209,8 @@ export class PhysicalPlants{
     const groups=[[],[],[],[]],groves=[];
     this.population={trees:0,saplings:0,shrubs:0,grass:0};
     const add=(x,z,h,type)=>{
-      const y=hillsHeight(renderer.landNoise,x,z),d=Math.hypot(x,z);
-      const slope=Math.hypot(hillsHeight(renderer.landNoise,x+.01,z)-y,hillsHeight(renderer.landNoise,x,z+.01)-y)/.01;
+      const y=this.height(x,z),d=Math.hypot(x,z);
+      const slope=Math.hypot(this.height(x+.01,z)-y,this.height(x,z+.01)-y)/.01;
       if(slope>.55)return;
       const a=rnd()*Math.PI*2;
       const group=type===3?3:type===2?2:type===4?1:d<.6?0:1;
@@ -254,7 +219,11 @@ export class PhysicalPlants{
     };
     if(renderer.ground){
       // Wspólne pole z materiałem ściółki, bez ręcznie rozstawionych wysp.
-      const cover=(x,z)=>renderer.ground.cover(x,z);
+      const cover=(x,z)=>{
+        const woods=renderer.ground.cover(x,z);if(!mountain)return woods;
+        const y=this.height(x,z),dx=(this.height(x+.01,z)-y)/.01,dz=(this.height(x,z+.01)-y)/.01;
+        return woods*mountainHabitat(y,1/Math.sqrt(1+dx*dx+dz*dz));
+      };
       for(let x=-1.6;x<1.6;x+=.018)for(let z=-1.6;z<1.6;z+=.018){
         const px=x+rnd()*.018,pz=z+rnd()*.018,d=Math.hypot(px,pz),woods=cover(px,pz);
         if(d<.08||d>1.6||rnd()>woods*woods*.92)continue;
@@ -298,10 +267,10 @@ export class PhysicalPlants{
     state=4238816949; // niezależny układ dotychczasowej trawy
     for(let t=0;t<180;t++){const a=rnd()*Math.PI*2,d=.18+rnd()*.15;add(Math.sin(a)*d,Math.cos(a)*d,.0006+rnd()*.0006,2)}
     }
-    renderer.ground?.canopy(groups); // Także zasłonięte drzewa nadal rzucają cień.
-    this.eye=hillsHeight(renderer.landNoise,0,0)+(renderer.ground ? .0022 : .035);
+    renderer.ground?.canopy(groups,mountain); // Także zasłonięte drzewa nadal rzucają cień.
+    this.eye=this.height(0,0)+(renderer.ground ? .0022 : .035);
     const precise=[gl.VERTEX_SHADER,gl.FRAGMENT_SHADER].every(stage=>gl.getShaderPrecisionFormat?.(stage,gl.HIGH_FLOAT)?.precision>=23);
-    const occlusion=precise?new TerrainOcclusion(renderer.landNoise,this.eye,renderer.ground?.003:.035):null;
+    const occlusion=precise?new TerrainOcclusion(renderer.landNoise,this.eye,renderer.ground&&!mountain?.003:.035,mountain?renderer.dem:null):null;
     for(let i=0;i<4;i++){
       const vertices=geometry(i===1,i===2,i===3),instances=new Float32Array(groups[i]);
       // Niezmienne współrzędne liczymy z tych samych Float32 co selekcja widoku.
@@ -365,64 +334,7 @@ const groundImages=typeof createImageBitmap==='function'?await Promise.all([
   const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
   return createImageBitmap(new Blob([bytes],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
 })).catch(error=>{console.warn('DWB: materiały podłoża niedostępne',error);return null}):null;
-const groundGLSL=`
-uniform sampler2D uGroundColor,uGroundProps,uCanopy;
-uniform float uCanopyActive;
-vec2 groundUV(vec2 p,float tile){
-  return (vec2(mod(tile,2.0),floor(tile*.5))+.0625+.875*fract(p))*.5;
-}
-float groundCover(vec2 p){
-  return smoothstep(.44,.67,noise3(vec3(p*2.7+vec2(12.,7.),6.4))+.15*noise3(vec3(p*11.,18.)));
-}
-// Kierunkowy cień objętości koron; bez zaciemniania rozproszonego światła nieba.
-float canopyShadow(vec2 p,float height,vec3 light){
-  if(uCanopyActive<.5||light.y<.01)return 1.;
-  float base=height+.0006;
-  float visibility=1.,d=.003;
-  for(int i=0;i<15;i++){
-    vec2 uv=(p+light.xz*d)/3.6+.5;
-    if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))break;
-    vec3 canopy=texture2D(uCanopy,uv).rgb;
-    float cover=canopy.b,top=canopy.r*.5/max(cover,.001),bottom=canopy.g*.5/max(cover,.001);
-    float ray=base+light.y*d,penumbra=.001+d*.012;
-    float hit=smoothstep(bottom-penumbra,bottom+penumbra,ray)*(1.-smoothstep(top-penumbra,top+penumbra,ray));
-    visibility=min(visibility,1.-hit*cover*.85);
-    d*=1.34;
-  }
-  return visibility;
-}
-vec3 groundMaterial(vec2 p,float far,float pixel,float height,vec3 n,inout float forest,inout float direct){
-  float woods=groundCover(p),soil=smoothstep(.57,.76,noise3(vec3(p*17.,4.7)))*(1.-woods);
-  float herbs=smoothstep(.36,.68,noise3(vec3(p*8.+3.,12.)));
-  // Dwie skale zakotwiczone w świecie; makro nie znika wraz z mipmapami trawy.
-  forest=woods;
-  vec2 uv=groundUV(p*80.,0.),uvHerbs=groundUV(p*80.,1.);
-  vec2 macro=p*7.1+vec2(.31,.67);
-  vec3 fine=mix(texture2D(uGroundColor,uv).rgb,texture2D(uGroundColor,uvHerbs).rgb,herbs);
-  vec3 broad=mix(texture2D(uGroundColor,groundUV(macro,0.)).rgb,texture2D(uGroundColor,groundUV(macro,1.)).rgb,herbs);
-  vec3 meadow=mix(fine,broad,.36);
-  vec3 litter=texture2D(uGroundColor,groundUV(p*65.,3.)).rgb;
-  vec3 earth=texture2D(uGroundColor,groundUV(p*70.,2.)).rgb;
-  vec3 albedo=pow(mix(mix(meadow,earth,soil*.65),litter,woods),vec3(2.2));
-  // Jesień, wyschnięcie i wilgoć zmieniają materiał, zachowując jego strukturę.
-  vec3 dry=vec3(dot(albedo,vec3(.30,.59,.11)))*vec3(1.16,.94,.62);
-  albedo=mix(dry,albedo,.35+.65*uLand.x);
-  albedo=mix(albedo,albedo*vec3(1.16,.88,.64),uLand.y*.4);
-  vec3 props=mix(mix(texture2D(uGroundProps,uv).rgb,texture2D(uGroundProps,uvHerbs).rgb,herbs),texture2D(uGroundProps,groundUV(p*65.,3.)).rgb,woods);
-  float detail=1.-smoothstep(.004,.045,far*pixel);
-  vec2 bump=(props.rg*2.-1.)*.35*detail;
-  vec3 normal=normalize(n+vec3(bump.x,0.,bump.y));
-  vec2 light=worldXZ(uLightDir.xz);
-  vec3 sun=normalize(vec3(light.x,uLightDir.y,light.y));
-  direct=max(0.,dot(normal,sun))*canopyShadow(p,height,sun);
-  // Zwarta roślinność zacienia ściółkę; wilgotny materiał ciemnieje.
-  albedo*=mix(1.,.52,woods)*(1.-uRain*.24);
-  float rough=max(.3,props.b),wet=uRain*(1.-woods)*detail;
-  vec3 halfVector=normalize(normalize(vec3(light.x,uLightDir.y,light.y))+normalize(vec3(-p.x,.0022,-p.y)));
-  albedo+=uLightCol*pow(max(0.,dot(normal,halfVector)),mix(48.,12.,rough))*wet*.035*movingCloudShadow(vec3(p.x,height,p.y));
-  return albedo;
-}
-`;
+const groundGLSL=labGLSL[2];
 if(groundImages)globalThis.DWBPhysicalGround=renderer=>{
   const gl=renderer.gl;
   const textures=groundImages.map(image=>{
@@ -446,7 +358,14 @@ if(groundImages)globalThis.DWBPhysicalGround=renderer=>{
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   return {
     textures,
-    canopy(groups){
+    canopy(groups,mountain=false){
+      this.canopyOrigin=0;this.canopySpan=.5;
+      if(mountain){
+        let low=Infinity,high=-Infinity;
+        for(const group of [groups[0],groups[1],groups[3]])for(let k=0;k<group.length;k+=8){low=Math.min(low,group[k+1]);high=Math.max(high,group[k+1]+group[k+3]*1.1)}
+        if(Number.isFinite(low)){this.canopyOrigin=low-.01;this.canopySpan=Math.max(.5,high-this.canopyOrigin+.01)}
+      }
+      const origin=this.canopyOrigin,span=this.canopySpan;
       // Elipsoidalne obwiednie koron na mapie świata ±1,8 km, niezależnej od kamery.
       const size=1024,metres=3.6/size,data=new Uint8Array(size*size*4),field=new Float32Array(size*size*3);
       for(const group of [groups[0],groups[1],groups[3]])for(let k=0;k<group.length;k+=8){
@@ -457,7 +376,7 @@ if(groundImages)globalThis.DWBPhysicalGround=renderer=>{
           const q=((ix+.5)*metres-1.8-x)**2+((iz+.5)*metres-1.8-z)**2,r=q/(radius*radius);
           if(r>=1)continue;
           const coverage=Math.min(1,(1-r)*4),vertical=Math.sqrt(1-r),i=(iz*size+ix)*3;
-          const top=(y+h*(.62+.42*vertical))/.5,bottom=(y+h*(.62-.38*vertical))/.5;
+          const top=(y-origin+h*(.62+.42*vertical))/span,bottom=(y-origin+h*(.62-.38*vertical))/span;
           const old=field[i+2];
           field[i]=Math.max(top,field[i]);
           field[i+1]=old?Math.min(bottom,field[i+1]):bottom;
@@ -480,13 +399,15 @@ if(groundImages)globalThis.DWBPhysicalGround=renderer=>{
       const t=Math.max(0,Math.min(1,(a-.44)/.23));return t*t*(3-2*t);
     },
     shader(source){
-      return source.replace('landHeight(vec2(0.0),center,origin)+.035','landHeight(vec2(0.0),center,origin)+mix(.0022,.035,mountain)')
+      return source.replace('landHeight(vec2(0.0),center,origin)+.035','landHeight(vec2(0.0),center,origin)+.0022')
         .replace('float near=0.0,far=.035;','float near=0.0,far=mix(.003,.035,mountain);')
         .replace('vec3 naturalLand(',groundGLSL+'\nvec3 naturalLand(')
-        .replace('float snowMask=smoothstep','if(mountain<.5)albedo=groundMaterial(p,far,pxh,h,normal,forest,direct);\n  float snowMask=smoothstep');
+        .replace('float snowMask=smoothstep','if(mountain<.5)albedo=groundMaterial(p,far,pxh,h,normal,forest,direct);else{float habitat=mountainHabitat(h,normal.y);if(habitat>0.){vec3 old=albedo;float light=direct,woods=forest;vec3 photo=groundMaterial(p,far,pxh,h,normal,forest,direct);albedo=mix(old,photo,habitat);direct=mix(light,direct,habitat);forest=mix(woods,forest,habitat);}}\n  float snowMask=smoothstep');
     },
     bind(u,s,v){
       if(u.uCanopy){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,canopyTexture);gl.uniform1i(u.uCanopy,5)}
+      if(u.uCanopyOrigin)gl.uniform1f(u.uCanopyOrigin,this.canopyOrigin||0);
+      if(u.uCanopySpan)gl.uniform1f(u.uCanopySpan,this.canopySpan||.5);
       if(u.uCanopyActive)gl.uniform1f(u.uCanopyActive,this.canopyReady&&v.plants!==false?1:0);
       for(const [i,name] of ['uGroundColor','uGroundProps'].entries())if(u[name]){
         gl.activeTexture(gl.TEXTURE0+1+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);gl.uniform1i(u[name],1+i);
@@ -523,76 +444,8 @@ THE SOFTWARE.
 
 Ruchome cienie z tego samego pola chmur co renderer nieba. Bez zasobów sieciowych.
 */
-const CLOUD_SHADOW_GLSL=`
-uniform sampler2D uCloudShadowMap;
-uniform vec3 uCloudShadowSun;
-uniform float uCloudShadowEye,uCloudShadowEnabled;
-vec4 cloudShadowTile(vec2 p,float span,float tile){
-  vec2 uv=p/span+.5;
-  uv=clamp(uv,vec2(.5/256.),vec2(1.-.5/256.));
-  return texture2D(uCloudShadowMap,vec2((uv.x+tile)*.5,uv.y));
-}
-float movingCloudShadow(vec3 p){
-  if(uCloudShadowEnabled<=0.)return 1.;
-  float height=p.y-uCloudShadowEye;
-  vec2 q=p.xz-uCloudShadowSun.xz*(height/uCloudShadowSun.y);
-  vec4 near=cloudShadowTile(q,8.,0.),far=cloudShadowTile(q,64.,1.);
-  vec4 transmission=mix(near,far,smoothstep(3.1,3.8,max(abs(q.x),abs(q.y))));
-  float low=transmission.r;
-  if(height>CB){
-    if(height<1.8)low=exp(mix(log(max(low,.0001)),log(max(transmission.g,.0001)),(height-CB)/.8));
-    else low=pow(max(transmission.g,.0001),clamp((CT-height)/.8,0.,1.));
-  }
-  float value=low*(height<4.6?transmission.b:1.)*(height<9.?transmission.a:1.);
-  float edge=1.-smoothstep(29.,32.,max(abs(q.x),abs(q.y)));
-  return mix(1.,value,uCloudShadowEnabled*edge);
-}
-`;
-const CLOUD_SHADOW_PASS=`
-uniform vec3 uShadowSun;
-float shellRay(vec3 origin,float height){
-  float b=dot(origin,uShadowSun)+6371.*uShadowSun.y;
-  float c=dot(origin,origin)+12742.*origin.y-height*(12742.+height);
-  return -c/max(sqrt(max(0.,b*b-c))+b,.0001);
-}
-void main(){
-  float tile=step(.5,gl_FragCoord.x/uRes.x);
-  vec2 uv=vec2(fract(gl_FragCoord.x/(uRes.x*.5)),gl_FragCoord.y/uRes.y);
-  float span=mix(8.,64.,tile);
-  vec2 plane=(uv-.5)*span;
-  float stepY=(CT-CB)/float(SHADOW_STEPS),depth=0.,above=0.;
-  for(int i=0;i<SHADOW_STEPS;i++){
-    if(uCover<=.01)break;
-    float y=CB+(float(i)+.5)*stepY;
-    vec3 p=vec3(plane.x,y,plane.y);
-    p.xz+=uShadowSun.xz*(y/uShadowSun.y);
-#ifdef CINEMA_SHADOW
-    float h;vec3 q;
-    float density=shape(p,coverage(p),h,q);
-    if(density>0.)density=erode(density,q,h,log2(max(span/256.*DETAIL*64.,1.)));
-    float optical=density*SIG*(1.+.55*uDark)*stepY/uShadowSun.y;
-#else
-    float optical=density(p,1.)*(3.4+2.6*uDark)*stepY/uShadowSun.y;
-#endif
-    depth+=optical;
-    if(y>=1.8)above+=optical;
-  }
-  vec3 origin=vec3(plane.x,0.,plane.y);
-  vec3 highPoint=origin+uShadowSun*shellRay(origin,9.);
-  float highElevation=highPoint.y/max(length(highPoint),.0001);
-  vec2 crossWind=vec2(-uWind.y,uWind.x);
-  vec2 p=highPoint.xz*.18+uWind*.75+crossWind*.25;
-  HIGH_FIELD
-  vec3 midPoint=origin+uShadowSun*shellRay(origin,4.6);
-  float midElevation=midPoint.y/max(length(midPoint),.0001);
-  vec2 m=midPoint.xz*.55+uWind*1.5-crossWind*.25;
-  MID_FIELD
-  float path=uPhysical*smoothstep(0.,.32,uCover);
-  float highDepth=path*highTau/(.45+uShadowSun.y);
-  float midDepth=path*midTau*1.3/(.35+uShadowSun.y);
-  SHADOW_OUTPUT=exp(-vec4(depth,above,midDepth,highDepth));
-}
-`;
+const CLOUD_SHADOW_GLSL=labGLSL[3];
+const CLOUD_SHADOW_PASS=labGLSL[4];
 class PhysicalCloudShadow{
   constructor(renderer,common,sky,cinema,mountainEye){
     this.r=renderer;this.gl=renderer.gl;this.common=common;this.sky=sky;this.cinema=cinema;this.mountainEye=mountainEye;

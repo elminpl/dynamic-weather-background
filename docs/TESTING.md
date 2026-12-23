@@ -374,3 +374,15 @@ Zestaw obejmuje WebGL1 medium, WebGL2 high i wymuszone rzeczywiste Cinema, kieru
 
 
 Opcja `--bench` w teście Node wypisuje trzy naprzemienne czasy całego konstruktora z klasyfikacją włączoną/wyłączoną (fake GL i mapa cieni); nie należy ich traktować jako sprzętowego czasu startu. Opcja `--reference /tmp/dwb-before.js` porównuje z zachowanym pakietem roślinności geometrię, instancje i pełne wejście Float64 mapy cieni; jeśli referencja zawiera już świadków, porównuje także ich wszystkie bity. Można wskazać kilka referencji. Końcowy wariant nie oblicza zasłonięcia trawy; zgodność maski zerowej z poprzednim wariantem sprawdzono przed powtórzeniem quick A/B. Każdy pomiar GPU benchmarku obejmuje wysłanie instancji po wymuszonej zmianie selekcji widoku i rysowanie, nie samo zlecenie draw ani pomiar FPS całej sceny.
+
+
+### Górski krajobraz Physical Sky
+
+- `python3 scripts/test-shader-packing.py`: bezstratne odtworzenie wybranych statycznych GLSL, pozostałego JS i licencji; odrzucenie niejednoznacznych/dynamicznych wejść.
+- `node scripts/test-mountain-nature.mjs`: 18312 stanowisk w rzeczywistym polu SRTM, maska siedlisk, 54000 kontroli dolnych granic, obwiednie i wszystkie wierzchołki zakwalifikowanych modeli.
+- `python3 scripts/test-hills-height.py --mountains`: kodowanie i porównanie pola CPU z shaderem WebGL1/2 w dwóch zasięgach; zwykłe wywołanie nadal sprawdza wzgórza.
+- `python3 scripts/test-mountain-nature.py`: natywne medium/high, widoczność modeli, wysokość oka/cieni, zakres mapy koron, noc Cinema, zmiana góry/wzgórza bez wymiany nieba i zwalnianie starych buforów. Pionowe ścisłe A/B wyłącza tylko świadków zasłonięcia i wymaga zerowej różnicy każdego bajtu warstwy siatek. Opcjonalne `--capture /tmp/mountains.png` zapisuje obraz 203°.
+- `python3 scripts/test-physical-plants.py --quick --landscape mountains`: istniejące maski widoczności roślin dla gór; domyślnie wzgórza.
+- `python3 scripts/test-canopy-shadows.py`: kierunek, wyłączenie, kolejność i pełna inicjalizacja cieni dla obu krajobrazów na WebGL1/2.
+
+Uzupełnij testami cloud-shadows, context, sky, release-package i deterministycznym buildem. Testy renderowania uruchamiaj kolejno. SwiftShader sprawdza poprawność; jego wyniki nie potwierdzają wydajności telefonu ani realizmu krajobrazu. Nie zmieniaj referencji obrazów w celu zaliczenia testu.

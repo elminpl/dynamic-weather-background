@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Physical Sky: góry otrzymały fotograficzny grunt, drzewa, zagajniki, podszyt i trawę jak wzgórza, z ograniczeniem przez wysokość i nachylenie oraz zachowaniem reliefu SRTM i skał. Poprawiono osadzenie roślin, wysokość oka oraz cienie koron/chmur. Przełączanie krajobrazu zachowuje niebo i kontekst WebGL. Dodano testy CPU/WebGL1/2 i bezstratne pakowanie GLSL mieszczące moduły w limicie HA. Classic, Auto, main i HA bez zmian.
+
 - Physical Sky: konserwatywna selekcja całych roślin zasłoniętych przez wzgórza przed wysłaniem ich do GPU. Zachowano pełną populację, geometrię, widoczne rośliny i mapę cieni koron. Obwiednie uwzględniają całą koronę, skalę i pochylenie; brak wystarczającej precyzji wyłącza skrót. Bez zmian shaderów, chmur, Auto i Classic. Dodano testy granic, wierzchołków i ścisłe A/B WebGL1/2.
 
 - Auto: po osiągnięciu maksymalnego poziomu nie nalicza dalszych punktów awansu. Diagnostyka auto-trace-4 pokazuje „osiągnięto limit”, pomija nieistniejącą prognozę i blokady kolejnego awansu, zachowując kontrolę przeciążenia oraz spadku. Po obniżeniu profilu wraca zwykły licznik. Bez zmian progów, budżetów, P30, shaderów i Classic.

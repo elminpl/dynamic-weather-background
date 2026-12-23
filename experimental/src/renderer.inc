@@ -258,7 +258,7 @@ class SkyRenderer {
     this.texture = this._noiseTexture(gl);
     this.stars = starTexture(gl);
     this.ground = globalThis.DWBPhysicalGround?.(this);
-    this.cloudShadow=globalThis.DWBPhysicalCloudShadow?.(this,SKY_PRECISION+SKY_COMMON,SKY_FRAG,CLOUD_PASS,mountainHeight(0,0)+.035);
+    this.cloudShadow=globalThis.DWBPhysicalCloudShadow?.(this,SKY_PRECISION+SKY_COMMON,SKY_FRAG,CLOUD_PASS,mountainHeight(0,0)+(this.ground?.0022:.035));
   }
 
   // Packs two z-shifted copies of deterministic 256x256 noise into R and G so the
@@ -268,7 +268,7 @@ class SkyRenderer {
     const rnd = mulberry32(20261215);
     const r = new Uint8Array(size * size);
     for (let i = 0; i < r.length; i++) r[i] = (rnd() * 256) | 0;
-    this.landNoise=r;
+    this.landNoise=r;this.dem=mountainHeight;
     const data = new Uint8Array(size * size * 4);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
@@ -644,7 +644,7 @@ class SkyRenderer {
     if (this.cloud && this._drawClouds(s, v, w, h) === false) {
       if (this.failed || !this.program) return;
     }
-    if(s.physical>.5&&v.scenery>1.5)this.plants??=globalThis.DWBPhysicalPlants?.(this,this.cloudShadow?.extend(SKY_PRECISION+SKY_COMMON)||(SKY_PRECISION+SKY_COMMON),SKY_FRAG);
+    if(s.physical>.5&&v.scenery>.5&&(!this.plants||this.plants.mountain!==(v.scenery<1.5))){this.plants?.dispose();this.plants=globalThis.DWBPhysicalPlants?.(this,this.cloudShadow?.extend(SKY_PRECISION+SKY_COMMON)||(SKY_PRECISION+SKY_COMMON),SKY_FRAG,v.scenery<1.5);}
     v.gpu?.begin('sky');
     if(s.physical>.5&&v.scenery>.5)this.cloudShadow?.update(s,v);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -669,7 +669,7 @@ class SkyRenderer {
     this.ground?.bind(u,s,v);
     // Pełnoekranowy trójkąt zapisuje każde RGBA; blending/depth/scissor są wyłączone.
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if(s.physical>.5&&v.scenery>1.5&&v.plants!==false){
+    if(s.physical>.5&&v.scenery>.5&&v.plants!==false){
       this.plants?.draw(s,v);
     }
     v.gpu?.end();
