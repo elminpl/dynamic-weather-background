@@ -3,7 +3,7 @@ const fmt=v=>Number.isFinite(v)?v.toFixed(1):'—';
 const budget=p=>`${p.level}:${p.budget.tier}/${p.budget.fps}fps/${p.budget.pixels}px`;
 const ceiling=p=>{const probe=Object.create(p);probe.level=p.ceiling;return budget(probe)};
 export class AutoTrace {
-  constructor(){this.rows=[];this.mode=null;this.start='';this.version='auto-trace-3'}
+  constructor(){this.rows=[];this.mode=null;this.start='';this.version='auto-trace-4'}
   note(t,text){this.rows.push(`${Math.round(t)} ms · ${text}`);if(this.rows.length>80)this.rows.shift()}
   select(t,mode,p,input){
     this.mode=mode;
@@ -28,7 +28,11 @@ export class AutoTrace {
     if(due){
       const action=p.level<level?'SPADEK':p.level>level?'AWANS':'BEZ ZMIANY';
       const wait=Math.max(0,(p.downAt||0)-t),hold=Math.max(0,p.hold-t),retry=Math.max(0,(p.retry[p.level+1]||0)-t);
-      this.note(t,`${action} ${label} → ${budget(p)} · powód=${p.cause} · ${metrics} · awans=${stable}→${p.stable}/${g?15:30} · prognoza=${g?(p.headroom?'zapas':'brak zapasu'):'brak timera'} · dowody=${bad}→${p.bad}/6 GPU=${gpuBad}→${p.gpuBad}/3 · blokada spadku=${Math.round(wait)}ms awansu=${Math.round(hold)}ms ponowienia=${Math.round(retry)}ms`);
+      const capped=p.level>=p.ceiling;
+      const forecast=level>=p.ceiling?'ocena po spadku':g?(p.headroom?'zapas':'brak zapasu'):'brak timera';
+      const promotion=capped?'awans=osiągnięto limit · prognoza=nie dotyczy (limit)':`awans=${stable}→${p.stable}/${g?15:30} · prognoza=${forecast}`;
+      const locks=`blokada spadku=${Math.round(wait)}ms`+(capped?'':` awansu=${Math.round(hold)}ms ponowienia=${Math.round(retry)}ms`);
+      this.note(t,`${action} ${label} → ${budget(p)} · powód=${p.cause} · ${metrics} · ${promotion} · dowody=${bad}→${p.bad}/6 GPU=${gpuBad}→${p.gpuBad}/3 · ${locks}`);
     }
   }
   report(state=''){return `${this.version}\nCzas od otwarcia karty. GPU=—: brak użytecznego odczytu, nie 0 ms.\n${this.start}\n${state}\n\n${this.rows.join('\n')}`}
@@ -43,7 +47,7 @@ export function mountAutoTrace(details){
   });
   trace.panel=(t,p,r,meter,active,actual,moving)=>{
     if(t<next)return;next=t+500;
-    state=`Teraz: ${p?budget(p):'ręczny '+trace.mode} · silnik=${actual} · profil WebGL=${r?.quality||'—'} · bufor=${r?.canvas?.width||0}×${r?.canvas?.height||0} · aktywne Auto=${!!active} · animacja=${moving} · backend=${r?.software?'software':r?.gl2?'WebGL2':r?'WebGL1':'—'} · timer=${meter?.state||'brak'} · enabled=${meter?meter.enabled!==false:'—'} · odczyt=${fmt(meter?.reading())}ms`;
+    state=`Teraz: ${p?budget(p):'ręczny '+trace.mode}${p&&p.level>=p.ceiling?' · awans=osiągnięto limit':''} · silnik=${actual} · profil WebGL=${r?.quality||'—'} · bufor=${r?.canvas?.width||0}×${r?.canvas?.height||0} · aktywne Auto=${!!active} · animacja=${moving} · backend=${r?.software?'software':r?.gl2?'WebGL2':r?'WebGL1':'—'} · timer=${meter?.state||'brak'} · enabled=${meter?meter.enabled!==false:'—'} · odczyt=${fmt(meter?.reading())}ms`;
     if(details.open)out.textContent=trace.report(state);
   };
   details.addEventListener('toggle',()=>{if(details.open)out.textContent=trace.report(state)});

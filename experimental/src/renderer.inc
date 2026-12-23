@@ -114,7 +114,7 @@ class SkyPacing {
     const n=this.budgets[this.level+1];
     const h=!g||!n||g*n.pixels/this.budget.pixels*(n.tier===this.budget.tier?1:2.2)<800/(this.mode==='p30'?15:n.fps);
     this.headroom=h;
-    this.stable=s&&h?this.stable+1:A&&!o&&h?Math.max(0,this.stable-.25):0;
+    this.stable=A&&this.level>=this.ceiling?0:s&&h?this.stable+1:A&&!o&&h?Math.max(0,this.stable-.25):0;
     // Bez timera wymagamy 12 s dowodów; pojedynczy wolny start nie uruchamia kaskady.
     if((this.gpuBad>=3||this.bad>=6) && t>=(this.downAt||0) && this.level>0){
       this.bad=this.gpuBad=0;

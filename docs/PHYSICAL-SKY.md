@@ -370,3 +370,8 @@ Po raporcie użytkownika z START 2:low, pointer:coarse=true, brakiem timera i p�
 ### Punktacja stabilności Auto
 
 Wersja z wymogiem około minuty idealnych kolejnych okien blokowała awans przy raportowanych około 29–30 kl./s zleceń i sporadycznych busy 1,7–5%. Auto korzysta teraz z punktacji: +1 za dobre okno, −0,25 za drobne zakłócenie, wyzerowanie przy faktycznym przeciążeniu lub zbyt małym zapasie w prognozie GPU. Okno awansu wymaga ponad 94% tempa, busy poniżej 8%, najwyżej 8% późnych odstępów i P95 do dwóch okresów plus 0,5 ms. Ochrona UI i budżet następnego poziomu nadal obowiązują. Awans jest próbą wyższego profilu, nie dowodem, że sprzęt go utrzyma; dotychczasowe cofnięcie i blokada ponawiania zabezpieczają nieudaną próbę. Zmiana dotyczy Auto; P30 zachowuje poprzednią ocenę stabilności.
+
+
+### Limit punktacji awansu
+
+Na maksymalnym poziomie Auto nie zbiera dalszych punktów awansu. Diagnostyka pokazuje osiągnięty limit i pomija nieistniejącą prognozę następnego poziomu. Monitorowanie przeciążenia, cofnięcie i blokady pozostają aktywne. Poniżej limitu działa dotychczasowa punktacja; P30 zachowuje poprzednie zachowanie. Zmiana nie przyspiesza awansu ani nie dopuszcza profilu ponad ustalony limit.

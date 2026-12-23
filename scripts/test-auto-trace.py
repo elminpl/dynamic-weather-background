@@ -13,7 +13,7 @@ with sync_playwright() as pw:
             route.abort();return
         data=(root/name).read_text()
         if name=='index.html':data=data.replace('id="motion" type="checkbox" checked','id="motion" type="checkbox"')
-        if name=='ha-cielo-lab.js':data+='\nSkyRenderer.prototype.draw=function(){window.testRenderer=this};'
+        if name=='ha-cielo-lab.js':data+='\nSkyRenderer.prototype.draw=function(){window.testRenderer=this};const sample=SkyPacing.prototype.sample;SkyPacing.prototype.sample=function(...args){window.testPacing=this;return sample.apply(this,args)};'
         route.fulfill(body=data,content_type='text/html' if name.endswith('.html') else 'text/javascript')
     page.route('http://trace.test/**',serve)
     page.goto('http://trace.test/')
@@ -34,9 +34,16 @@ with sync_playwright() as pw:
     page.locator('#autoTrace button').click()
     page.wait_for_function('window.copiedAuto')
     report=page.evaluate('window.copiedAuto')
-    for value in ['auto-trace-3','pointer:coarse=true','limit=4:high/30fps','timer=unsupported','enabled=true','odczyt=—ms','START 3:medium','awans=','prognoza=brak timera']:
+    for value in ['auto-trace-4','pointer:coarse=true','limit=4:high/30fps','timer=unsupported','enabled=true','odczyt=—ms','START 3:medium','awans=','prognoza=brak timera']:
         assert value in report,(value,report)
     assert 'SPADEK' not in report,report
+    page.evaluate('testPacing.level=testPacing.ceiling;testPacing.stable=9')
+    page.wait_for_function("document.querySelector('#autoTrace pre').textContent.includes('Teraz: 4:high/30fps/950000px · awans=osiągnięto limit')")
+    page.wait_for_function('testPacing.stable===0',timeout=12000)
+    page.wait_for_function("document.querySelector('#autoTrace pre').textContent.includes('prognoza=nie dotyczy (limit)')")
+    page.locator('#autoTrace button').click()
+    page.wait_for_function("window.copiedAuto.includes('prognoza=nie dotyczy (limit)')")
+    assert 'awans=osiągnięto limit' in page.evaluate('window.copiedAuto')
     page.locator('#quality').select_option('high')
     page.wait_for_function("document.querySelector('#autoTrace pre').textContent.includes('RĘCZNY high')")
     page.locator('#quality').select_option('auto')

@@ -85,3 +85,6 @@ Raport użytkownika potwierdził dotykowy START Low przy braku timera, zamiast r
 
 
 Raport Medium z ciągłym OK ujawnił zbyt restrykcyjną, zerowaną serię awansu. Auto otrzymało tolerancję drobnych zakłóceń i łagodny spadek punktacji, zachowując reset przy przeciążeniu i prognozę kosztu. Rekonstrukcja pierwszych 30 agregatów raportu awansuje do High/30; nie jest to surowy replay GPU. Diagnostyka auto-trace-3 pokazuje postęp i prognozę. P30 zachowuje wcześniejszą ocenę stabilności; następny krok to ocena rzeczywistego awansu i ewentualnego cofnięcia na urządzeniu użytkownika. Classic, main i HA bez zmian.
+
+
+Po potwierdzonym awansie na urządzeniu użytkownika uporządkowano diagnostykę szczytu jakości: auto-trace-4 pokazuje osiągnięty limit zamiast zbierać dalsze punkty i prognozować nieistniejący profil. Zachowano monitorowanie przeciążenia oraz powrót licznika po spadku. Nie skracano czasu awansu ani nie zmieniano budżetów, P30, Classic, main i HA.
