@@ -375,3 +375,10 @@ Opcja `--bench` w teście Node wypisuje trzy naprzemienne czasy całego konstruk
 ### Jeden krajobraz i zgodność starszych ustawień
 
 Testy editor, sync i camera sprawdzają brak wyboru gór, zapis `hills` i tolerowanie starszego `mountains`. Test landscape porównuje starszy i bieżący wybór oraz buforowanie Classic. `python3 scripts/test-hills-classic-reference.py /tmp/ui-before.js` porównuje każdy bajt dziewięciu obrazów wzgórz Classic (trzy azymuty i trzy pory). Referencję należy zachować przed zmianą, nie nadpisywać w celu zaliczenia testu. Zachowano testy hills-height, plant-occlusion, culling, canopy-shadows, cloud-shadows, context i sky. Testy wycofanego DEM i wariantu górskiego usunięto. `test-shader-packing.py` nadal kontroluje bezstratne pakowanie GLSL. Testy Chromium/SwiftShader nie są pomiarami FPS sprzętu.
+
+
+### Obrót 360° i odbicie od mokrego gruntu
+
+`python3 scripts/test-hills-panorama.py --capture /tmp/hills-audit` rysuje scenę na rzeczywistym WebGL2/high w poziomie i pionie. Każdy wariant obejmuje 12 azymutów co 30° i zamknięcie obrotu oraz cztery azymuty rano i nocą: 21 klatek kontrolnych plus rozgrzewka. Sprawdza brak restartu renderera/programu/roślin, błąd GL, pełną alfę oraz średnią różnicę 0°/360° poniżej 0,1 kanału 8-bitowego. To tolerancja błędów numerycznych, nie dowód braku dowolnego artefaktu. Kontaktowe obrazy dolnej części kadru służą ocenie wzrokowej, nie są benchmarkiem telefonu.
+
+`python3 scripts/test-ground-reflection.py` izoluje połysk rzeczywistego shadera na kontrolowanej polanie, przy stałej teksturze właściwości materiału. Sprawdza trzy różnice wysokości oka i zbocza wobec niezależnego obliczenia wektorów i wykładnika na CPU, z tolerancją 1,5 kanału 8-bitowego. Dodatnia kontrola bez korony i ten sam punkt pod koroną sprawdzają tłumienie połysku. Test wyłącza tylko składnik rozproszony i losową maskę ściółki, aby nie ukryły badanego efektu; nie zastępuje testu całej sceny. Oba API WebGL1/2 muszą przejść. Uzupełniają go dotychczasowe ground-materials i canopy-shadows.

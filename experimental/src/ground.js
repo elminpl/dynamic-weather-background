@@ -32,7 +32,7 @@ float canopyShadow(vec2 p,float height,vec3 light){
   }
   return visibility;
 }
-vec3 groundMaterial(vec2 p,float far,float pixel,float height,vec3 n,inout float forest,inout float direct){
+vec3 groundMaterial(vec2 p,float far,float pixel,float height,float eye,vec3 n,inout float forest,inout float direct){
   float woods=groundCover(p),soil=smoothstep(.57,.76,noise3(vec3(p*17.,4.7)))*(1.-woods);
   float herbs=smoothstep(.36,.68,noise3(vec3(p*8.+3.,12.)));
   // Dwie skale zakotwiczone w świecie; makro nie znika wraz z mipmapami trawy.
@@ -55,12 +55,13 @@ vec3 groundMaterial(vec2 p,float far,float pixel,float height,vec3 n,inout float
   vec3 normal=normalize(n+vec3(bump.x,0.,bump.y));
   vec2 light=worldXZ(uLightDir.xz);
   vec3 sun=normalize(vec3(light.x,uLightDir.y,light.y));
-  direct=max(0.,dot(normal,sun))*canopyShadow(p,height,sun);
+  float canopy=canopyShadow(p,height,sun);
+  direct=max(0.,dot(normal,sun))*canopy;
   // Zwarta roślinność zacienia ściółkę; wilgotny materiał ciemnieje.
   albedo*=mix(1.,.52,woods)*(1.-uRain*.24);
   float rough=max(.3,props.b),wet=uRain*(1.-woods)*detail;
-  vec3 halfVector=normalize(normalize(vec3(light.x,uLightDir.y,light.y))+normalize(vec3(-p.x,.0022,-p.y)));
-  albedo+=uLightCol*pow(max(0.,dot(normal,halfVector)),mix(48.,12.,rough))*wet*.035*movingCloudShadow(vec3(p.x,height,p.y));
+  vec3 halfVector=normalize(normalize(vec3(light.x,uLightDir.y,light.y))+normalize(vec3(-p.x,eye-height,-p.y)));
+  albedo+=canopy*uLightCol*pow(max(0.,dot(normal,halfVector)),mix(48.,12.,rough))*wet*.035*movingCloudShadow(vec3(p.x,height,p.y));
   return albedo;
 }
 `;
@@ -124,7 +125,7 @@ if(groundImages)globalThis.DWBPhysicalGround=renderer=>{
       return source.replace('landHeight(vec2(0.0),center,origin)+.035','landHeight(vec2(0.0),center,origin)+.0022')
         .replace('float near=0.0,far=.035;','float near=0.0,far=.003;')
         .replace('vec3 naturalLand(',groundGLSL+'\nvec3 naturalLand(')
-        .replace('float snowMask=smoothstep','albedo=groundMaterial(p,far,pxh,h,normal,forest,direct);\n  float snowMask=smoothstep');
+        .replace('float snowMask=smoothstep','albedo=groundMaterial(p,far,pxh,h,eye,normal,forest,direct);\n  float snowMask=smoothstep');
     },
     bind(u,s,v){
       if(u.uCanopy){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,canopyTexture);gl.uniform1i(u.uCanopy,5)}

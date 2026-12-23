@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Physical Sky: mokry grunt uwzględnia rzeczywisty kierunek do obserwatora nad zboczem oraz cień koron. Transmisja koron jest liczona raz i współdzielona ze światłem bezpośrednim. Dodano porównanie z niezależnym obliczeniem połysku oraz audyt pełnego obrotu w pionie/poziomie, przy świetle dnia, świtu i nocy. Bez zmian geometrii, populacji roślin, chmur, Auto i Classic.
+
 - Wycofano całkowicie krajobraz górski. Physical Sky i Classic pozostawiają wzgórza i łąki; starsze ustawienie `mountains` przechodzi na `hills`. Usunięto wybór z edytora/podglądu, dane DEM, górskie shadery, modele siedlisk i testy wycofanego wariantu. Zachowano roślinność, materiały, cienie i azymut wzgórz.
 
 

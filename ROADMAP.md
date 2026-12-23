@@ -104,3 +104,6 @@ Dopracowano górskie światło materiałów: bump nie rozświetla odwróconego z
 ## Zmiana zakresu: wyłącznie wzgórza i łąki
 
 Na życzenie użytkownika wycofano góry z obu silników i podglądu. Wcześniejsze zadania SRTM/górskiej roślinności są zamknięte jako wycofane, nie są planem dalszego rozwoju. Pozostają wzgórza i łąki z istniejącymi materiałami, roślinnością, sezonem i śniegiem. Dalsza ocena wyglądu i pomiary wydajności dotyczą tego krajobrazu. Stare konfiguracje gór działają jako wzgórza; brak zmiany HA, main, wydania lub tagu.
+
+
+Przeprowadzono audyt wzgórz w pełnym obrocie i przy trzech porach, w pionie i poziomie. Poprawiono kierunek odbicia mokrego gruntu względem zbocza i cień koron w połysku, zachowując istniejący krajobraz. Następny etap: sprzętowe pomiary kosztu roślinności High/Cinema i ocena na urządzeniu użytkownika. Nie zmieniano Classic, main ani HA.

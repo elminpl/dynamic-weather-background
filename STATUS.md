@@ -747,3 +747,14 @@ Moduł roślinności wrócił do sprawdzonej wersji wzgórz, z zachowaniem bezst
 Build: Physical Sky 121218 B (c853ff98411527abbb6c9e83325f3a49e268459715ebcdbf08a3a1d01b0d3309), UI/Classic 120396 B (d2c3c7f08a013c93ea862fc36b9a5da207b0229ac29947271b87edf3a0dec8f1), roślinność 120792 B (635c9bc104eee6a10a63665a8fedce8ac771bebe02f6d555ba23d2dca3c5f49f). Zapas rdzenia wzrósł do 6782 B. Main i HA pozostają nietknięte. Wycofanie przez revert commitu tej zmiany wraz z danymi i wygenerowanymi pakietami.
 
 Końcowe testy przeszły: krajobraz/migracja, wysokości CPU/GPU WebGL1/2 (maks. 3,35 mm w próbkach), cienie koron, pięć wariantów ruchomych cieni chmur, pełna scena High z roślinami (4628/619/26 pikseli grup, jak poprzednio), odtworzenie kontekstu (1/0 różniących się kanałów w dotychczasowej tolerancji), tablice efemeryd i HYG, pakiet instalacyjny. Wszystkie 12 kontrolnych skrótów nieba zgodne z poprzednią wersją. Build --check, składnia Python/JS i diff --check poprawne. Podgląd HTTP serwuje aktualne pliki, bez selektora gór.
+
+
+## Audyt wzgórz 360° i odbicie od mokrego gruntu
+
+Przejrzano kadry Physical Sky high: poziome i pionowe, co 30° w dzień oraz cztery azymuty rano (UTC 04:00) i nocą. Test obejmuje 44 klatki z rozgrzewką, sprawdza tożsamość renderera/programu/roślin i pełną alfę. Nie zauważono dużych przerw w terenie ani nagłych zmian układu roślin. Zamknięcie 0°/360°: średnia różnica kanału 8-bitowego 0 w poziomie oraz 0,009852 w pionie (maksimum pojedynczego kanału 18, wynik lokalnych błędów numerycznych przy obrocie). Próg testu to średnia 0,1; kontrola nie stanowi dowodu braku dowolnego artefaktu.
+
+Poprawiono połysk mokrego gruntu: kierunek do oka uwzględnia rzeczywistą wysokość powierzchni zbocza. Połysk tłumi także cień koron, liczony raz i współdzielony ze światłem bezpośrednim. Nie dodano tekstur, zasobów GL ani kolejnego marszu mapy. Geometria, roślinność, chmury, Auto oraz Classic pozostają bez zmian.
+
+Test ground-reflection na WebGL1/2 porównał shader z niezależnym obliczeniem CPU dla trzech różnic wysokości. Przykładowy połysk bez korony 0,564706, pod koroną 0,086275; wynik dla punktu powyżej oka bliski zeru, zgodny z obliczeniem. Przeszły ground-materials, canopy-shadows, ponowny pełny audyt obrotu, pakowanie GLSL, pakiet instalacyjny, build --check, składnia i diff --check. Oba arkusze kontrolne suchego krajobrazu (40 kadrów bez powtórzonego 360°) są bajtowo identyczne przed i po poprawce. Obejrzano arkusze dzienne/poranne/nocne w obu proporcjach. SwiftShader sprawdza poprawność; nie wykonano pomiaru FPS telefonu.
+
+Moduł roślinności: 120816 B, SHA-256 04bc05e6551a693e3adbbf906bb3fe774e1bd94aa8c92147b2aa5b9baaeae606. Rdzeń nieba, Classic/UI i ustawienia pozostają bajtowo zgodne z ddff87d. Podgląd korzysta z lokalnych aktualnych plików. Bez zmian main i HA. Wycofanie: revert tej poprawki wraz z wygenerowanym modułem.
