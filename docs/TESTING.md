@@ -396,3 +396,10 @@ Testy editor, sync i camera sprawdzają brak wyboru gór, zapis `hills` i tolero
 `python3 scripts/test-preview-demo.py` używa rzeczywistych kontrolek z index.html i kontrolowanego zegara, bez renderowania GPU. Sprawdza start Auto/pokazu, terminy 45/30 s, zmianę pogody i godziny bez powtórki, noc dla clear-night, zachowanie jakości, ręczne zatrzymanie, pojedynczy przycisk, brak nadrabiania ukrytej karty oraz usunięcie listenerów. Nie przyspiesza ani nie zmienia produkcyjnego renderera. `node scripts/test-preview-timing.mjs` nadal sprawdza tempo zleceń i dodatkowo formatowanie granicznych wartości 29,999…/59,999… oraz błędnego odczytu.
 
 Testy lab-regression i Auto wyłączają losowy pokaz, aby kontrolowane scenariusze nie zmieniały pogody w trakcie. Regresja podglądu potwierdza domyślne Auto, po czym wybiera medium dla istniejących porównań obrazów i fallbacku. Osobny test pokazu kontroluje automatyczne zmiany. Serwery testowe muszą udostępniać lokalny preview-demo.js; plik nie trafia do dist ani HA.
+
+
+### Przejścia scen pokazowych
+
+`node scripts/test-preview-transition.mjs` sprawdza sześciusekundowe easing, monotoniczne stany pośrednie, dokładny cel, niezmienność wejścia, kierunki jednostkowe również dla przeciwnych wektorów, krótkie kąty, przerwanie nowym celem, pauzę i reset.
+
+`python3 scripts/test-preview-transition.py` porównuje rzeczywiste piksele Canvas 2D na początku, w połowie, na końcu i przy przerwaniu przenikania Classic. Sprawdza też zwolnienie kopii i pauzę. Następnie ładuje rzeczywistą stronę, przechwytując draw WebGL: pogoda/godzina oraz kolejne losowanie muszą przejść przez stan pośredni, dojść do celu i zachować renderer/zegar. Część WebGL ma kontrolowane draw i nie jest pomiarem GPU. Regresje storm-preview, preview-demo, preview-timing i lab-regression nadal obowiązują.

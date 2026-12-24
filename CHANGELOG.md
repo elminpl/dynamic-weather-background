@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Podgląd: sześciusekundowe, łagodne przejścia pogody i pory dnia, także przy kolejnym losowaniu w trakcie zmiany. Physical Sky interpoluje stan na tym samym płótnie; kierunki światła pozostają jednostkowe, a kąty korzystają z krótszej drogi. Classic przenika poprzedni kadr z nowym. Pauza animacji i ograniczenie ruchu pomijają przejście. Bez zmian modułów HA.
+
 - Strona pokazowa: domyślnie jakość Auto i losowa zmiana pogody/godziny co 45 s, wybór odstępu 30/45/90 s, zatrzymanie i przycisk pojedynczego losowania. Ręczna zmiana pogody/daty/godziny zatrzymuje pokaz, a powrót z ukrytej karty nie nadrabia zmian. Losowanie zachowuje zegar animacji i stan Auto. Zaokrąglono wyłącznie etykietę limitu klatek, bez zmiany pomiarów i budżetów. Bez zmian modułów HA.
 
 - Physical Sky: roślinność delikatnie ciemnieje po zwilżeniu deszczem, spójnie z reakcją gruntu; kora reaguje mocniej od liści i trawy. Dodano pełne kadry sezonu/pogody z materiałami fotograficznymi i modelami oraz testy materiału dla lata, jesieni i śniegu na WebGL1/2. Bez zmian geometrii, rozmieszczenia, chmur, Auto i Classic.

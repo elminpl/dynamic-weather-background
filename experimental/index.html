@@ -9,9 +9,9 @@ import {SkyRenderer as Classic,deriveScene,normalizeConfig,quality as classicQua
 import './dwb-plants.js';
 import {SkyRenderer as PhysicalSky,buildSkyTarget,QUALITY,SkyPacing,landState,skyClock,stormPulse} from './ha-cielo-lab.js';
 import {PreviewTiming,formatPreviewRate} from './preview-timing.js';
-import {mountPreviewDemo} from './preview-demo.js';
+import {mountPreviewDemo,PreviewSkyTransition,PreviewClassicTransition} from './preview-demo.js';
 import {mountAutoTrace} from './preview-auto.js';
-const timing=new PreviewTiming();
+const timing=new PreviewTiming(),skyTransition=new PreviewSkyTransition(),classicTransition=new PreviewClassicTransition();
 const $=id=>document.getElementById(id);
 const autoTrace=mountAutoTrace($('autoTrace'));
 const wantPhysical=()=>$('engine').value==='physical';
@@ -20,6 +20,7 @@ const storm={t:0};
 let classic=new Classic($('classic')), physical=null, last=0, elapsed=0, wind=[0,0], dirty=true, target, key='', actual='classic', size='';
 const clock=skyClock('Europe/Warsaw');
 const demo=mountPreviewDemo({onChange:()=>{dirty=true;key=''}});
+$('engine').addEventListener('input',()=>{skyTransition.reset();classicTransition.reset()});
 $('gpu').addEventListener('change',()=>{gpu?.dispose();gpu=null;reset()});
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function reset(){if($('engine').value!=='physical'||!$('gpu').checked&&$('quality').value!=='auto'){gpu?.dispose();gpu=null}dirty=true;key='';size='';timing.reset();pace?.reset();gpu?.clear()}
@@ -67,18 +68,19 @@ function frame(now){
    if(size!==nextSize){physical.resize(w,h,pace?.budget);size=nextSize}
    const hfov=Math.max(1.1,Math.min(2.9,1.1*w/h));
    const nextKey=[cond,hour,hfov,azimuth,dateValue,snowCm].join(',');
-   if(key!==nextKey){target=buildSkyTarget({physical:true,t:+date,groundSnow,lat:52.23,lon:21.01,yaw:azimuth*Math.PI/180,hfov,cond,cloud:cover,windMs:4,bearing:270,tempC:cond==='snowy'?-3:15});key=nextKey}
-   if(moving){wind=wind.map((v,i)=>(v+target.windDir[i]*target.windSpeed*dt)%4096)}
+   if(key!==nextKey){target=buildSkyTarget({physical:true,t:+date,groundSnow,lat:52.23,lon:21.01,yaw:azimuth*Math.PI/180,hfov,cond,cloud:cover,windMs:4,bearing:270,tempC:cond==='snowy'?-3:15});skyTransition.update(target,now,moving);key=nextKey}
+   const state=skyTransition.sample(now,moving);
+   if(moving){wind=wind.map((v,i)=>(v+state.windDir[i]*state.windSpeed*dt)%4096)}
    storm.t=elapsed;
-   const pulse=stormPulse(storm,target,hfov,moving&&target.lightning);
+   const pulse=stormPulse(storm,state,hfov,moving&&target.lightning);pulse.flash*=state.lightning;pulse.bolt*=state.lightning;
    if(($('gpu').checked||pace)&&!gpu)gpu=new GpuTiming(physical.gl);
    if(gpu)gpu.enabled=$('gpu').checked||!!pace;
-   physical.draw(target,{plants:$('plants').checked,trackGPU:!!adaptive,gpu:gpu?.sample(physical),time:elapsed,wind,...pulse,hfov,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery:2,snap:!moving});
+   physical.draw(state,{plants:$('plants').checked,trackGPU:!!adaptive,gpu:gpu?.sample(physical),time:elapsed,wind,...pulse,hfov,hMin:-.2,hMax:.9,front:-.1,par:[0,0],scenery:2,snap:!moving});
    if(physical.failed)throw Error('Błąd renderera');
    actual='physical';
   }catch(e){fallback=e.message;actual='classic'}
  }else actual='classic';
- if(actual==='classic'){const k='classic:'+w+','+h+','+q.dpr;if(size!==k){classic.resize(w,h,q.dpr);size=k}classic.draw(scene,cfg,q,elapsed)}
+ if(actual==='classic'){const k='classic:'+w+','+h+','+q.dpr;if(size!==k){classic.resize(w,h,q.dpr);classicTransition.reset();size=k}classicTransition.draw(classic,scene,cfg,q,elapsed,now,[cond,hour,dateValue,snowCm].join(','),moving)}
  $('classic').style.visibility=actual==='classic'?'visible':'hidden';$('physical').style.visibility=actual==='physical'?'visible':'hidden';
  const rate=timing.record(now);
  $('status').textContent=(actual==='physical'?'WebGL '+(physical.gl2?'2':'1')+' / '+(pace?'auto → ':'')+physical.quality:'Canvas 2D')+' · '+(moving?rate+' · limit '+formatPreviewRate(limit)+' kl./s':'statycznie')+(adaptive&&actual==='physical'?' · Auto: '+(gpu?.reading()!=null?'GPU + klatki/fence':'klatki/fence')+(pace.cause?' · '+pace.cause:''):'')+(fallback?' · '+fallback+' — zastępczy Classic (wybrano '+tier+')':'');dirty=false;

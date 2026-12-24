@@ -780,3 +780,14 @@ Losowanie aktualizuje tylko cel sceny, bez zerowania zegara animacji, wiatru, re
 Testy kontrolek/zegara pokazu i PreviewTiming przeszły; test burzy podglądu również. Build --check, składnia i diff --check poprawne. Wszystkie cztery pliki dist pozostają bajtowo niezmienione. Main i HA bez zmian. Wycofanie: revert tej poprawki podglądu.
 
 Końcowa regresja przeszła: lab-regression (renderowanie, 0°/90°/360°, sezon/śnieg, brak restartu i fallback), auto-trace (raport, start dotykowy, limit i kopiowanie) oraz auto-integration (wspólny timer, brak rozszerzenia i ochrona UI). W kontrolowanym teście Auto zamknięto rzeczywistą pracę GPU przez gl.finish przed etapem z atrapą draw, aby startowe High nie pozostawiało pracy software w pomiarze. Nie zmieniano progów ani timeoutów. Testy są programowe i nie stanowią pomiaru FPS urządzenia.
+
+
+## Płynne przejścia w pokazie pogody
+
+Strona pokazowa wcześniej przekazywała cały nowy cel wprost do WebGL. Dodano lokalny PreviewSkyTransition z sześciusekundowym smoothstep: światło, kolory, chmury, opady i pozostałe liczbowe parametry przechodzą przez stany pośrednie. Kierunki Słońca/Księżyca/światła są interpolowane po sferze, także przy przeciwnych wektorach; cykliczne kąty korzystają z krótszej drogi. To przejście wizualne między celami, nie ponowne liczenie astronomii dla przyspieszonego czasu. Zegar animacji, wiatr, Auto, renderer i płótno WebGL pozostają zachowane. Błyski burzy uwzględniają narastanie jej stanu.
+
+Podgląd Classic przenika ostatni kadr z nowym przez ten sam okres. Kopia Canvas 2D jest tworzona tylko na czas zmiany, ponownie używana przy przerwaniu i zwalniana po zakończeniu. Nowa zmiana zaczyna od bieżącego obrazu. Nie kopiujemy WebGL ani nie dodajemy kolejnego kontekstu. Pauza i prefers-reduced-motion pomijają animowane przejście; pierwszy kadr oraz zmiana rozmiaru/silnika nie przenikają pustego obrazu.
+
+Testy interpolacji Node, rzeczywistych pikseli Classic oraz podłączenia przejścia do strony WebGL przeszły. Przeszedł również test burzy, losowania i formatowania FPS. Zastosowano kontrolowany draw/zegar w testach podłączenia; nie jest to pomiar sprzętowej płynności. Wszystkie cztery pliki dist pozostają niezmienione; main i HA bez zmian. Wycofanie: revert tej poprawki podglądu.
+
+Końcowa regresja lab-regression przeszła (rzeczywiste renderowanie, brak restartu i fallback). Po ponownym użyciu kopii Canvas 2D powtórzono test przenikania: początek, środek, koniec i przerwanie nadal poprawne. Build --check, składnia Python/JS i diff --check poprawne; lokalny HTTP podglądu serwuje aktualne pliki.
