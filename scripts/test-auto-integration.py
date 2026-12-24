@@ -68,11 +68,12 @@ with sync_playwright() as pw:
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     def serve(route):
         name=route.request.url.split('/')[-1] or 'index.html'
-        if name in ['index.html','ha-lab-ui.js','ha-cielo-lab.js','dwb-plants.js','preview-timing.js','preview-auto.js']:
+        if name in ['index.html','ha-lab-ui.js','ha-cielo-lab.js','dwb-plants.js','preview-timing.js','preview-auto.js','preview-demo.js']:
             route.fulfill(path=base/name,content_type='text/html' if name.endswith('.html') else 'text/javascript')
         else:route.abort()
     page.route('http://auto.test/**',serve)
     page.goto('http://auto.test/experimental/')
+    page.locator('#demo').uncheck()
     page.locator('#motion').uncheck()
     page.wait_for_function("document.querySelector('#status').textContent.includes('WebGL')",timeout=30000)
     page.locator('#gpu').uncheck()
@@ -85,7 +86,7 @@ with sync_playwright() as pw:
     page.locator('#quality').select_option('auto')
     page.wait_for_function('window.r')
     page.evaluate("""()=>{
-      r.software=false;
+      r.gl.finish();r.software=false;
       const original=r.gl.getExtension.bind(r.gl);
       r.gl.getExtension=n=>n.startsWith('EXT_disjoint_timer_query')?null:original(n);
     }""")

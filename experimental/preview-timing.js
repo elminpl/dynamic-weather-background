@@ -1,4 +1,6 @@
 // Zegar podglądu: tempo zlecania klatek, bez deklarowania czasu GPU/prezentacji.
+// Formatowanie etykiety, bez zaokrąglania budżetu lub pomiarów.
+export const formatPreviewRate=value=>Number.isFinite(value)&&value>=0?String(Number(value.toFixed(1))):'—';
 export class PreviewTiming {
   reset(){this.next=0;this.target=null;this.previous=null;this.gaps=[];this.label='pomiar…'}
   constructor(){this.reset()}

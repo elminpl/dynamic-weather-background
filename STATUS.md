@@ -769,3 +769,14 @@ Dodano przyciemnienie mokrego materiału roślinności od istniejącego uRain: d
 Przeszły testy wet-plants (48 prób shaderów na WebGL1/2, największy błąd względem suchego odczytu i oczekiwanego współczynnika 0,9 kanału 8-bitowego), land-state (jednostki, priorytet sensora, zero/brak, półkule, równik, śnieg/opad, sezon i Classic), pełny land-weather, modele, pakowanie GLSL i pakiet instalacyjny. Dwanaście zapisanych obrazów high porównano bajtowo: wszystkie dziesięć bez deszczu identyczne, ulewa zmieniła 1295 i 1694 piksele przy 0°/203°. Składnia Python/JS, build --check i diff --check poprawne. SwiftShader sprawdza poprawność; nie wykonano sprzętowych pomiarów FPS.
 
 Roślinność 120836 B, SHA-256 47979eee3331b703b92930366f08abb291fe1c6cb9387af9361dd0b91bc2c82e. Rdzeń nieba, Classic/UI i ustawienia pozostają bajtowo zgodne z 1acbfa6. Lokalny podgląd serwuje aktualny moduł. Main i HA bez zmian, bez wydania i tagu. Wycofanie: revert tej poprawki wraz z wygenerowanym pakietem.
+
+
+## Strona pokazowa: automatyczne scenariusze i czytelny limit FPS
+
+Domyślna jakość strony experimental/index.html to Auto. Dodano włączony pokaz losowy co 45 s, odstępy 30/45/90 s, odliczanie, zatrzymanie i przycisk „Losuj teraz”. Każde losowanie wybiera inną pogodę i godzinę; sunny korzysta z godzin dziennych, clear-night z nocnych. Data, śnieg na gruncie, azymut, silnik i jakość nie są losowane. Ręczne sterowanie pogodą/datą/godziną zatrzymuje pokaz. Ukrycie karty wstrzymuje odliczanie; powrót uruchamia pełny odstęp bez nadrabiania.
+
+Losowanie aktualizuje tylko cel sceny, bez zerowania zegara animacji, wiatru, renderera lub stanu jakości Auto. Etykieta limitu klatek jest zaokrąglana do najwyżej jednego miejsca, np. 1000/33,333… pokazuje 30. Zegary, budżety, Auto i zmierzony FPS nie zostały zaokrąglone ani zmienione. Nowy preview-demo.js jest lokalnym plikiem strony pokazowej, poza pakietem HA.
+
+Testy kontrolek/zegara pokazu i PreviewTiming przeszły; test burzy podglądu również. Build --check, składnia i diff --check poprawne. Wszystkie cztery pliki dist pozostają bajtowo niezmienione. Main i HA bez zmian. Wycofanie: revert tej poprawki podglądu.
+
+Końcowa regresja przeszła: lab-regression (renderowanie, 0°/90°/360°, sezon/śnieg, brak restartu i fallback), auto-trace (raport, start dotykowy, limit i kopiowanie) oraz auto-integration (wspólny timer, brak rozszerzenia i ochrona UI). W kontrolowanym teście Auto zamknięto rzeczywistą pracę GPU przez gl.finish przed etapem z atrapą draw, aby startowe High nie pozostawiało pracy software w pomiarze. Nie zmieniano progów ani timeoutów. Testy są programowe i nie stanowią pomiaru FPS urządzenia.

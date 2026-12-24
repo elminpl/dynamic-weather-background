@@ -9,7 +9,7 @@ with sync_playwright() as pw:
     page.add_init_script("Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copiedAuto=text}}})")
     def serve(route):
         name=route.request.url.split('/')[-1] or 'index.html'
-        if name not in ['index.html','ha-lab-ui.js','ha-cielo-lab.js','dwb-plants.js','preview-timing.js','preview-auto.js']:
+        if name not in ['index.html','ha-lab-ui.js','ha-cielo-lab.js','dwb-plants.js','preview-timing.js','preview-auto.js','preview-demo.js']:
             route.abort();return
         data=(root/name).read_text()
         if name=='index.html':data=data.replace('id="motion" type="checkbox" checked','id="motion" type="checkbox"')
@@ -17,6 +17,7 @@ with sync_playwright() as pw:
         route.fulfill(body=data,content_type='text/html' if name.endswith('.html') else 'text/javascript')
     page.route('http://trace.test/**',serve)
     page.goto('http://trace.test/')
+    page.locator('#demo').uncheck()
     page.wait_for_function('window.testRenderer')
     page.locator('#gpu').uncheck()
     page.evaluate("""()=>{

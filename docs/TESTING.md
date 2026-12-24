@@ -389,3 +389,10 @@ Testy editor, sync i camera sprawdzają brak wyboru gór, zapis `hills` i tolero
 `python3 scripts/test-land-weather.py --capture /tmp/land-weather` renderuje lato, jesień, pełną zmierzoną pokrywę przy braku opadu, mgłę o widoczności 150 m, ulewę 20 mm/h i pogodną noc. WebGL1/medium obejmuje 203°, a WebGL2/high 0° i 203°: razem 18 klatek. Sprawdza działającą roślinność, GL/alfę, ponowne użycie modeli/geometrii/programu, rozdzielenie pokrywy od opadu oraz niższą jasność nocy. Zapisane obrazy służą ocenie wyglądu; nie są pomiarami wydajności.
 
 `python3 scripts/test-wet-plants.py` uruchamia rzeczywisty fragment materiału przed światłem, mgłą i opadami, aby nie ukryły zwilżenia. Sprawdza korę, liście, trawę i pozostałe listowie przy trzech stanach sezonu/pokrywy oraz dwóch intensywnościach deszczu. Dwa API dają 48 prób. Porównanie z suchym odczytem uwzględnia do 1,5 kanału 8-bitowego na kwantyzację dwóch obrazów. Dotychczasowy test land-state kontroluje jednostki pokrywy, zero/brak pomiaru, priorytet sensora, półkule, równik i rozdzielenie opadu od gruntu. Test modeli i bezstratnego pakowania pozostają obowiązujące.
+
+
+### Losowy pokaz podglądu
+
+`python3 scripts/test-preview-demo.py` używa rzeczywistych kontrolek z index.html i kontrolowanego zegara, bez renderowania GPU. Sprawdza start Auto/pokazu, terminy 45/30 s, zmianę pogody i godziny bez powtórki, noc dla clear-night, zachowanie jakości, ręczne zatrzymanie, pojedynczy przycisk, brak nadrabiania ukrytej karty oraz usunięcie listenerów. Nie przyspiesza ani nie zmienia produkcyjnego renderera. `node scripts/test-preview-timing.mjs` nadal sprawdza tempo zleceń i dodatkowo formatowanie granicznych wartości 29,999…/59,999… oraz błędnego odczytu.
+
+Testy lab-regression i Auto wyłączają losowy pokaz, aby kontrolowane scenariusze nie zmieniały pogody w trakcie. Regresja podglądu potwierdza domyślne Auto, po czym wybiera medium dla istniejących porównań obrazów i fallbacku. Osobny test pokazu kontroluje automatyczne zmiany. Serwery testowe muszą udostępniać lokalny preview-demo.js; plik nie trafia do dist ani HA.

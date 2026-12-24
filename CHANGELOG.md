@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Strona pokazowa: domyślnie jakość Auto i losowa zmiana pogody/godziny co 45 s, wybór odstępu 30/45/90 s, zatrzymanie i przycisk pojedynczego losowania. Ręczna zmiana pogody/daty/godziny zatrzymuje pokaz, a powrót z ukrytej karty nie nadrabia zmian. Losowanie zachowuje zegar animacji i stan Auto. Zaokrąglono wyłącznie etykietę limitu klatek, bez zmiany pomiarów i budżetów. Bez zmian modułów HA.
+
 - Physical Sky: roślinność delikatnie ciemnieje po zwilżeniu deszczem, spójnie z reakcją gruntu; kora reaguje mocniej od liści i trawy. Dodano pełne kadry sezonu/pogody z materiałami fotograficznymi i modelami oraz testy materiału dla lata, jesieni i śniegu na WebGL1/2. Bez zmian geometrii, rozmieszczenia, chmur, Auto i Classic.
 
 - Physical Sky: mokry grunt uwzględnia rzeczywisty kierunek do obserwatora nad zboczem oraz cień koron. Transmisja koron jest liczona raz i współdzielona ze światłem bezpośrednim. Dodano porównanie z niezależnym obliczeniem połysku oraz audyt pełnego obrotu w pionie/poziomie, przy świetle dnia, świtu i nocy. Bez zmian geometrii, populacji roślin, chmur, Auto i Classic.
