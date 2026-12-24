@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Physical Sky: roślinność delikatnie ciemnieje po zwilżeniu deszczem, spójnie z reakcją gruntu; kora reaguje mocniej od liści i trawy. Dodano pełne kadry sezonu/pogody z materiałami fotograficznymi i modelami oraz testy materiału dla lata, jesieni i śniegu na WebGL1/2. Bez zmian geometrii, rozmieszczenia, chmur, Auto i Classic.
+
 - Physical Sky: mokry grunt uwzględnia rzeczywisty kierunek do obserwatora nad zboczem oraz cień koron. Transmisja koron jest liczona raz i współdzielona ze światłem bezpośrednim. Dodano porównanie z niezależnym obliczeniem połysku oraz audyt pełnego obrotu w pionie/poziomie, przy świetle dnia, świtu i nocy. Bez zmian geometrii, populacji roślin, chmur, Auto i Classic.
 
 - Wycofano całkowicie krajobraz górski. Physical Sky i Classic pozostawiają wzgórza i łąki; starsze ustawienie `mountains` przechodzi na `hills`. Usunięto wybór z edytora/podglądu, dane DEM, górskie shadery, modele siedlisk i testy wycofanego wariantu. Zachowano roślinność, materiały, cienie i azymut wzgórz.

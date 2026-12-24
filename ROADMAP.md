@@ -107,3 +107,6 @@ Na życzenie użytkownika wycofano góry z obu silników i podglądu. Wcześniej
 
 
 Przeprowadzono audyt wzgórz w pełnym obrocie i przy trzech porach, w pionie i poziomie. Poprawiono kierunek odbicia mokrego gruntu względem zbocza i cień koron w połysku, zachowując istniejący krajobraz. Następny etap: sprzętowe pomiary kosztu roślinności High/Cinema i ocena na urządzeniu użytkownika. Nie zmieniano Classic, main ani HA.
+
+
+Audyt sezonów i pogody obejmuje teraz pełny Physical Sky z gruntami fotograficznymi oraz modelami. Dodano łagodne zwilżenie materiałów roślin, spójne z deszczem na gruncie, bez zmian populacji i geometrii. Dalsza ocena na urządzeniu oraz sprzętowe pomiary High/Cinema pozostają otwarte. Classic, main i HA bez zmian.

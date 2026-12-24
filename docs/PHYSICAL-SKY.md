@@ -375,3 +375,8 @@ Powiązania wymagające przeglądu przy dalszych zmianach: transformacje i ewent
 ## Mokry grunt i kierunek obserwatora
 
 Połysk materiału gruntu korzysta z kierunku od punktu powierzchni do oka: składowa pionowa wynosi `eye-height`, zamiast stałych 2,2 m dla całego zbocza. Światło odbite od mokrego gruntu jest tłumione przez tę samą transmisję koron co światło bezpośrednie i przez istniejącą transmisję chmur. Wartość cienia koron jest współdzielona; nie dodano drugiego marszu mapy. Geometria, normalne bazowe, materiały fotograficzne, sezony i populacja pozostają bez zmian. Jest to nadal uproszczony model odbicia, nie kalibracja radiometryczna.
+
+
+## Zwilżenie roślinności
+
+Materiał roślin Physical Sky reaguje na to samo `uRain` co grunt. Maksymalne przyciemnienie albedo wynosi 30% dla kory i 12% dla liści/trawy; pośrednia intensywność daje płynną reakcję. Parametr jest wizualnym przybliżeniem, nie pomiarem wilgotności ani modelem wysychania po deszczu. Nie wnioskujemy z niego pokrywy śnieżnej. Sezon i zmierzona pokrywa nadal korzystają z istniejącego stanu. Dochodzi wyłącznie mnożenie koloru, bez nowych tekstur, przebiegów, zmian geometrii i zasłaniania. Dla braku deszczu czynnik wynosi jeden.

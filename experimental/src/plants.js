@@ -82,6 +82,7 @@ void main(){
   vec3 bark=mix(vec3(.040,.030,.020),vec3(.075,.055,.035),vSeed);
   vec3 albedo=mix(bark,leaves,step(.5,vTint));
   albedo*=mix(1.0,.64+.64*leafNoise,step(.5,vTint));
+  albedo*=1.-uRain*mix(.30,.12,step(.5,vTint));
   float ao=mix(1.0,.56+.44*smoothstep(.35,1.0,vLocal),step(.5,vTint));
   float foliage=step(.5,vTint),back=max(0.,dot(-n,vec3(sun.x,uLightDir.y,sun.y)));
   float visibility=movingCloudShadow(vPoint);

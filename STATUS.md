@@ -758,3 +758,14 @@ Poprawiono połysk mokrego gruntu: kierunek do oka uwzględnia rzeczywistą wyso
 Test ground-reflection na WebGL1/2 porównał shader z niezależnym obliczeniem CPU dla trzech różnic wysokości. Przykładowy połysk bez korony 0,564706, pod koroną 0,086275; wynik dla punktu powyżej oka bliski zeru, zgodny z obliczeniem. Przeszły ground-materials, canopy-shadows, ponowny pełny audyt obrotu, pakowanie GLSL, pakiet instalacyjny, build --check, składnia i diff --check. Oba arkusze kontrolne suchego krajobrazu (40 kadrów bez powtórzonego 360°) są bajtowo identyczne przed i po poprawce. Obejrzano arkusze dzienne/poranne/nocne w obu proporcjach. SwiftShader sprawdza poprawność; nie wykonano pomiaru FPS telefonu.
 
 Moduł roślinności: 120816 B, SHA-256 04bc05e6551a693e3adbbf906bb3fe774e1bd94aa8c92147b2aa5b9baaeae606. Rdzeń nieba, Classic/UI i ustawienia pozostają bajtowo zgodne z ddff87d. Podgląd korzysta z lokalnych aktualnych plików. Bez zmian main i HA. Wycofanie: revert tej poprawki wraz z wygenerowanym modułem.
+
+
+## Sezony, pogoda i zwilżenie roślin Physical Sky
+
+Przejrzano pełną scenę z fotograficznym gruntem i modelami: lato, jesień, śnieg na gruncie bez opadu, mgłę o widoczności 150 m, ulewę 20 mm/h i pogodną noc. WebGL1/medium przy 203° oraz WebGL2/high przy 0°/203° dają 18 kadrów. Program, modele i geometria pozostają zachowane między stanami. Obrazy wykazują sezonową zmianę barw, zmierzoną pokrywę niezależną od opadu, wygaszenie dalekiego krajobrazu we mgle i ciemniejszą noc. Obejrzano arkusze przed i po zmianie; ocena na urządzeniu pozostaje otwarta.
+
+Dodano przyciemnienie mokrego materiału roślinności od istniejącego uRain: do 30% dla kory oraz 12% dla liści/trawy. Jest to wizualne przybliżenie bez pamięci wysychania, nie pomiar wilgotności. Jedno mnożenie materiału nie dodaje tekstur, przebiegów, obiektów GL ani zmian geometrii.
+
+Przeszły testy wet-plants (48 prób shaderów na WebGL1/2, największy błąd względem suchego odczytu i oczekiwanego współczynnika 0,9 kanału 8-bitowego), land-state (jednostki, priorytet sensora, zero/brak, półkule, równik, śnieg/opad, sezon i Classic), pełny land-weather, modele, pakowanie GLSL i pakiet instalacyjny. Dwanaście zapisanych obrazów high porównano bajtowo: wszystkie dziesięć bez deszczu identyczne, ulewa zmieniła 1295 i 1694 piksele przy 0°/203°. Składnia Python/JS, build --check i diff --check poprawne. SwiftShader sprawdza poprawność; nie wykonano sprzętowych pomiarów FPS.
+
+Roślinność 120836 B, SHA-256 47979eee3331b703b92930366f08abb291fe1c6cb9387af9361dd0b91bc2c82e. Rdzeń nieba, Classic/UI i ustawienia pozostają bajtowo zgodne z 1acbfa6. Lokalny podgląd serwuje aktualny moduł. Main i HA bez zmian, bez wydania i tagu. Wycofanie: revert tej poprawki wraz z wygenerowanym pakietem.
