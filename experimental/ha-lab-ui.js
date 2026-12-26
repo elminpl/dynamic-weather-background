@@ -21,233 +21,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 */
-/* Dynamic Weather Background v2.1.0 | MIT | No runtime dependencies. */
-export const VERSION = "2.1.0";
+/* Dynamic Weather Background v2.2.0 | MIT | No runtime dependencies. */
+export const VERSION = "2.2.0";
 export const CONDITIONS = ["sunny", "clear-night", "partlycloudy", "cloudy", "rainy", "pouring", "snowy", "snowy-rainy", "fog", "lightning", "lightning-rainy", "windy", "windy-variant", "hail", "exceptional"];
-const TRANSLATIONS = {
-  "en": {
-    "label.view_transition_global": "Use this card as the dashboard-wide transition controller (only one card)",
-    "label.view_swipe": "Swipe between dashboard tabs on touchscreens",
-    "label.view_fade_ms": "Fade duration (ms)",
-    "label.view_transition": "Dashboard tab transition",
-    "label.view_transition_ms": "Transition duration (ms)",
-    "option.fade_slide": "Fade + slide",
-    "option.fade": "Fade",
-    "option.slide": "Slide",
-    "label.card_effect": "Card appearance",
-    "label.glass_blur": "Glass blur (px)",
-    "label.glass_shine": "Glass shine (%)",
-    "label.card_border": "Subtle border",
-    "label.card_shadow": "Shadow strength (%)",
-    "label.lightning_strength": "Lightning strength (%)",
-    "label.lightning_interval": "Time between flashes (s)",
-    "label.precipitation_intensity": "Precipitation intensity (%)",
-    "label.precipitation_speed": "Precipitation speed (%)",
-    "label.card_background_transparency": "Card background transparency (%)",
-    "label.fade_card_content": "Enable additional transparency for text, icons and media",
-    "label.card_content_transparency": "Text, icon and media transparency (%)",
-    "label.hide_card": "Hide card outside edit mode",
-    "label.entity": "Weather entity",
-    "label.sun_entity": "Sun entity",
-    "label.cloud_speed": "Cloud travel time — layer 1 (s)",
-    "label.cloud_speed_secondary": "Cloud travel time — layer 2 (s)",
-    "label.cloud_opacity": "Cloud opacity (%)",
-    "label.effects_opacity": "Precipitation and fog opacity (%)",
-    "label.clouds": "Clouds",
-    "label.rain": "Rain",
-    "label.snow": "Snow",
-    "label.hail": "Hail",
-    "label.fog": "Fog",
-    "label.lightning": "Lightning during thunderstorms",
-    "label.animation": "Animation",
-    "label.performance": "Performance",
-    "label.preview_weather": "Weather test (until the editor closes)",
-    "label.preview_time": "Time of day preview",
-    "label.preview_cloud_coverage": "Preview cloud coverage (%)",
-    "option.none": "Default (no effect)",
-    "option.glass": "Glass — clear glass",
-    "option.frosted": "Frosted — frosted glass",
-    "option.soft": "Soft — border and shadow",
-    "option.auto": "Automatic",
-    "option.reduced": "Reduced",
-    "option.off": "Off",
-    "option.high": "High",
-    "option.balanced": "Balanced",
-    "option.battery": "Battery saver",
-    "option.day": "Day",
-    "option.night": "Night",
-    "option.dawn": "Dawn",
-    "option.dusk": "Dusk",
-    "option.sunny": "Sunny",
-    "option.clear-night": "Clear night",
-    "option.partlycloudy": "Partly cloudy",
-    "option.cloudy": "Cloudy",
-    "option.rainy": "Rain",
-    "option.pouring": "Heavy rain",
-    "option.snowy": "Snow",
-    "option.snowy-rainy": "Sleet",
-    "option.fog": "Fog",
-    "option.lightning": "Thunderstorm",
-    "option.lightning-rainy": "Thunderstorm with rain",
-    "option.windy": "Windy",
-    "option.windy-variant": "Windy and cloudy",
-    "option.hail": "Hail",
-    "option.exceptional": "Exceptional conditions",
-    "group.basic": "Basics",
-    "group.appearance": "Card appearance",
-    "group.clouds": "Sky and clouds",
-    "group.precipitation": "Precipitation and fog",
-    "group.storm": "Thunder and lightning",
-    "group.animation": "Animation and performance",
-    "group.preview": "Preview and testing",
-    "invalidConfig": "Configuration must be an object.",
-    "invalidOption": "Invalid option: {key}",
-    "invalidNumber": "{key}: expected a number between {min} and {max}",
-    "invalidBoolean": "{key}: expected true or false",
-    "invalidEntity": "Invalid entity: {key}",
-    "noWeather": "Weather data unavailable. Showing a fallback sky.",
-    "active": "Background active on this view only",
-    "occupied": "Another card already controls this view’s background.",
-    "inactive": "This card controls the background of the view where you place it.",
-    "help": "Shorter times make clouds move faster. Automatic mode respects your system’s reduced motion setting. The preview leaves Home Assistant entities unchanged.",
-    "glassHint": "Higher values strengthen the selected card effect. Blur is capped at 8 px on mobile.",
-    "lightningHint": "Controls the intensity of the flash and lightning bolt. Reduced motion disables lightning.",
-    "precipitationHint": "100% is the default. Higher values increase intensity or speed.",
-    "transparencyHint": "0% is fully opaque and 100% is fully transparent. Blur and shine are independent of this setting.",
-    "diagnostics": "Live diagnostics",
-    "reset": "End test and return to live weather",
-    "description": "Animated background for a Home Assistant view, based on weather and sun position.",
-    "source": "Source",
-    "weather": "Weather",
-    "scene": "Scene",
-    "previewOnly": "PREVIEW ONLY",
-    "time": "Time of day",
-    "coverage": "Cloud cover",
-    "sun": "Sun",
-    "precipitation": "Precipitation",
-    "storm": "Lightning",
-    "glass": "Glass",
-    "transition": "Transition",
-    "automaticContrast": "automatic contrast",
-    "inactiveEffect": "inactive",
-    "noData": "no data",
-    "yes": "yes",
-    "no": "no",
-    "unknown": "Unknown",
-    "unavailable": "Unavailable"
-  },
-  "pl": {
-    "label.view_transition_global": "Globalne ustawienia przejść (włącz tylko w jednej karcie)",
-    "label.view_swipe": "Przełączanie zakładek gestem na ekranie dotykowym",
-    "label.view_fade_ms": "Czas przenikania (ms)",
-    "label.view_transition": "Animacja zakładek całego dashboardu",
-    "label.view_transition_ms": "Czas przejścia (ms)",
-    "option.fade_slide": "Przenikanie + przesunięcie",
-    "option.fade": "Przenikanie",
-    "option.slide": "Przesunięcie",
-    "label.card_effect": "Efekt wyglądu kart",
-    "label.glass_blur": "Rozmycie szkła (px)",
-    "label.glass_shine": "Połysk szkła (%)",
-    "label.card_border": "Delikatne obramowanie",
-    "label.card_shadow": "Siła cienia (%)",
-    "label.lightning_strength": "Siła błyskawic (%)",
-    "label.lightning_interval": "Odstęp między wyładowaniami (s)",
-    "label.precipitation_intensity": "Intensywność opadów (%)",
-    "label.precipitation_speed": "Prędkość opadów (%)",
-    "label.card_background_transparency": "Przezroczystość teł kart (%)",
-    "label.fade_card_content": "Włącz dodatkową przezroczystość tekstu, ikon i multimediów",
-    "label.card_content_transparency": "Przezroczystość tekstu, ikon i multimediów (%)",
-    "label.hide_card": "Ukryj kartę poza trybem edycji",
-    "label.entity": "Encja pogody",
-    "label.sun_entity": "Encja Słońca",
-    "label.cloud_speed": "Czas przesuwania chmur — warstwa 1 (s)",
-    "label.cloud_speed_secondary": "Czas przesuwania chmur — warstwa 2 (s)",
-    "label.cloud_opacity": "Widoczność chmur (%)",
-    "label.effects_opacity": "Widoczność opadów i mgły (%)",
-    "label.clouds": "Chmury",
-    "label.rain": "Deszcz",
-    "label.snow": "Śnieg",
-    "label.hail": "Grad",
-    "label.fog": "Mgła",
-    "label.lightning": "Błyskawice podczas burzy i burzy z deszczem",
-    "label.animation": "Animacje",
-    "label.performance": "Wydajność",
-    "label.preview_weather": "Test pogody (tylko do zamknięcia edytora)",
-    "label.preview_time": "Podgląd pory dnia",
-    "label.preview_cloud_coverage": "Zachmurzenie w podglądzie (%)",
-    "option.none": "Standardowy (bez efektu)",
-    "option.glass": "Glass — przezroczyste szkło",
-    "option.frosted": "Frosted — matowe szkło",
-    "option.soft": "Soft — obramowanie i cień",
-    "option.auto": "Automatycznie",
-    "option.reduced": "Ograniczone",
-    "option.off": "Wyłączone",
-    "option.high": "Wysoka",
-    "option.balanced": "Zrównoważona",
-    "option.battery": "Oszczędzanie energii",
-    "option.day": "Dzień",
-    "option.night": "Noc",
-    "option.dawn": "Świt",
-    "option.dusk": "Zmierzch",
-    "option.sunny": "Słonecznie",
-    "option.clear-night": "Bezchmurna noc",
-    "option.partlycloudy": "Częściowe zachmurzenie",
-    "option.cloudy": "Pochmurno",
-    "option.rainy": "Deszcz",
-    "option.pouring": "Ulewa",
-    "option.snowy": "Śnieg",
-    "option.snowy-rainy": "Deszcz ze śniegiem",
-    "option.fog": "Mgła",
-    "option.lightning": "Burza",
-    "option.lightning-rainy": "Burza z deszczem",
-    "option.windy": "Wiatr",
-    "option.windy-variant": "Wiatr i chmury",
-    "option.hail": "Grad",
-    "option.exceptional": "Wyjątkowe warunki",
-    "group.basic": "Podstawowe",
-    "group.appearance": "Wygląd kart",
-    "group.clouds": "Niebo i chmury",
-    "group.precipitation": "Opady i mgła",
-    "group.storm": "Burza i błyskawice",
-    "group.animation": "Animacja i wydajność",
-    "group.preview": "Podgląd i testowanie",
-    "invalidConfig": "Konfiguracja musi być obiektem.",
-    "invalidOption": "Niepoprawna opcja: {key}",
-    "invalidNumber": "{key}: wymagana liczba {min}–{max}",
-    "invalidBoolean": "{key}: wymagana wartość true/false",
-    "invalidEntity": "Niepoprawna encja: {key}",
-    "noWeather": "Brak danych pogody — zastępcze niebo.",
-    "active": "Tło aktywne tylko na tej stronie",
-    "occupied": "Tło obsługuje już inna karta w tym widoku.",
-    "inactive": "Ta karta steruje tłem tylko strony, na której ją dodasz.",
-    "help": "Niższy czas = szybsze chmury. „Automatycznie” respektuje systemowe ograniczenie ruchu. Podgląd nie zmienia encji HA.",
-    "glassHint": "Dotyczy wybranego efektu kart. Wyższa wartość wzmacnia efekt. Na telefonie rozmycie ma limit 8 px.",
-    "lightningHint": "Siła rozświetlenia nieba i widoczność rozgałęzionego pioruna. Ograniczenie ruchu wyłącza błyskawice.",
-    "precipitationHint": "100% = normalne opady. Wyższa wartość zwiększa intensywność lub prędkość.",
-    "transparencyHint": "0% = pełne krycie koloru, 100% = całkowita przezroczystość. Rozmycie i połysk nie zmieniają tego ustawienia.",
-    "diagnostics": "Diagnostyka na żywo",
-    "reset": "Zakończ test i wróć do pogody na żywo",
-    "description": "Dynamiczne tło wybranego widoku: pogoda, chmury i Słońce.",
-    "source": "Źródło",
-    "weather": "Pogoda",
-    "scene": "Scena",
-    "previewOnly": "TYLKO PODGLĄD",
-    "time": "Pora dnia",
-    "coverage": "Zachmurzenie",
-    "sun": "Słońce",
-    "precipitation": "Opady",
-    "storm": "Burza",
-    "glass": "Glass",
-    "transition": "Przejście",
-    "automaticContrast": "kontrast automatyczny",
-    "inactiveEffect": "nieaktywny",
-    "noData": "brak danych",
-    "yes": "tak",
-    "no": "nie",
-    "unknown": "Nieznany",
-    "unavailable": "Niedostępny"
-  }
-};
+const TRANSLATIONS = JSON.parse(await new Response(new Blob([Uint8Array.from(atob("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"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate"))).text());
 
 export function languageFor(hass) {
   const locale = hass?.locale?.language || hass?.language || "en";
@@ -278,7 +55,7 @@ const ENUMS = { view_transition: ["off", "fade_slide", "fade", "slide"], card_ef
 const RANGES = { view_transition_ms: [100, 2000], view_fade_ms: [100, 2500], cloud_speed: [10, 240], cloud_speed_secondary: [10, 240], cloud_opacity: [0, 100], effects_opacity: [0, 100], preview_cloud_coverage: [0, 100], card_background_transparency: [0, 100], card_content_transparency: [0, 100], precipitation_intensity: [0, 200], precipitation_speed: [10, 200], lightning_strength: [0, 100], lightning_interval: [6, 60], glass_blur: [0, 24], glass_shine: [0, 100], card_shadow: [0, 100] };
 export function normalizeConfig(input, language = "en") {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error(translate(language, "invalidConfig"));
-  const c = { ...DEFAULTS, ...input };
+  const c = { ...DEFAULTS, ...input, landscape: "hills" };
   for (const [key, choices] of Object.entries(ENUMS)) if (!choices.includes(c[key])) throw new Error(translate(language, "invalidOption", { key }));
   for (const [key, [min, max]] of Object.entries(RANGES)) {
     if (typeof c[key] !== "number" || !Number.isFinite(c[key]) || c[key] < min || c[key] > max) throw new Error(translate(language, "invalidNumber", { key, min, max }));
@@ -472,7 +249,7 @@ export class SkyRenderer {
       }
     }
     ctx.globalAlpha = c.effects_opacity / 100;
-    classicHills(ctx,w,h,scene);
+    classicHills(ctx,w,h,scene,c);
     this._precipitation(scene, c, q, seconds);
     ctx.globalAlpha = c.effects_opacity / 100;
     if (scene.fog) {
@@ -736,9 +513,11 @@ function captureOutgoingTab(view){
 // Dwie bezszwowe warstwy szumu. Koszt generowania ponosimy tylko przy
 // zmianie pory lub pogody. Klatki animacji przesuwają gotowe tekstury.
 let cloudCache;
-function cloudTile(layer,cover,night,storm,low){
-  const tile=document.createElement('canvas'),w=tile.width=512,h=tile.height=192;
-  const ctx=tile.getContext('2d'),img=ctx.createImageData(w,h);
+// Stałe pola obu warstw są niezależne od zachmurzenia i oświetlenia.
+const cloudFields=[];
+function classicCloudField(layer){
+  if(cloudFields[layer])return cloudFields[layer];
+  const w=512,h=192;
   let seed=2179+layer*371;
   const grid=Float32Array.from({length:65536},()=>{
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -751,8 +530,6 @@ function cloudTile(layer,cover,night,storm,low){
     const p=(j&255)*256,q=((j+1)&255)*256,l=i%n,r=(i+1)%n;
     return (grid[p+l]*(1-a)+grid[p+r]*a)*(1-b)+(grid[q+l]*(1-a)+grid[q+r]*a)*b;
   }
-  const shade=night?[28,39,62]:storm?[47,60,78]:low?[96,82,104]:[103,127,154];
-  const lit=night?[107,124,151]:storm?[153,165,179]:low?[255,192,145]:[255,253,248];
   const field=new Float32Array(w*h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const u=x/w,v=y/h;
@@ -762,6 +539,15 @@ function cloudTile(layer,cover,night,storm,low){
       f+=k*noise(u+warp,v*(layer?1.05:1.75)+warp,n);
     field[y*w+x]=f;
   }
+  cloudFields[layer]=field;
+  return field;
+}
+function cloudTile(layer,cover,night,storm,low){
+  const tile=document.createElement('canvas'),w=tile.width=512,h=tile.height=192;
+  const ctx=tile.getContext('2d'),img=ctx.createImageData(w,h);
+  const field=classicCloudField(layer),smooth=x=>x*x*(3-2*x);
+  const shade=night?[28,39,62]:storm?[47,60,78]:low?[96,82,104]:[103,127,154];
+  const lit=night?[107,124,151]:storm?[153,165,179]:low?[255,192,145]:[255,253,248];
   for(let i=0;i<field.length;i++){
     const y=Math.floor(i/w),v=y/h,f=field[i];
     const density=smooth(Math.max(0,Math.min(1,(f-.69+cover*.54-v*v*.12)*5)));
@@ -786,6 +572,275 @@ function classicClouds(ctx,w,h,scene,c,coverage,seconds){
   });
   ctx.restore();
 }
+function landSnow(h={},config={},a={}){
+const number=v=>typeof v==='number'||typeof v==='string'&&v.trim()?Number(v):NaN;
+const read=(v,u)=>{
+const unit=String(u).trim().toLowerCase(),n=number(v),factor={mm:.1,cm:1,m:100,in:2.54,ft:30.48}[unit];
+if(!Number.isFinite(n)||n<0)return;
+if(unit==='%'&&n<=100)return {groundSnow:n/100,snowPercent:n};
+if(Number.isFinite(factor)&&Number.isFinite(n*factor))return {groundSnow:1-Math.exp(-n*factor/2.5),snowCm:n*factor};
+};
+const sensor=h.states?.[config.snow_depth_entity];
+return read(sensor?.state,sensor?.attributes?.unit_of_measurement)
+??read(a.snow_depth,a.snow_depth_unit??a.snow_depth_unit_of_measurement)
+??read(a.snow_coverage,a.snow_coverage_unit??'%')
+??read(a.snow_cover,a.snow_cover_unit)??{};
+}
+function landState(t=Date.now(),lat=45,snow=0){
+const date=new Date(t),year=date.getUTCFullYear();
+let phase=(t-Date.UTC(year,0,1))/(Date.UTC(year+1,0,1)-Date.UTC(year,0,1));
+if(!Number.isFinite(phase))phase=.48;
+if(!Number.isFinite(lat))lat=45;
+phase=(phase+(lat<0?.5:0))%1;
+const temperate=Math.max(0,Math.min(1,(Math.abs(lat)-12)/25));
+const green=.5+.5*Math.cos(2*Math.PI*(phase-.48));
+const distance=((phase-.80+1.5)%1)-.5;
+return [.82*(1-temperate)+green*temperate,Math.exp(-((distance/.105)**2))*temperate,
+Number.isFinite(snow)?Math.max(0,Math.min(1,snow)):0];
+}
+const classicLandCache=new Map();
+function landNoise(x,z){
+const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;
+const u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);
+const hash=(a,b)=>{let n=Math.imul(a,1597334677)^Math.imul(b,3812015801);n=Math.imul(n^(n>>>16),2246822519);return ((n^(n>>>13))>>>0)/4294967296};
+const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);
+return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
+}
+function classicLandHeight(x,z){
+const qx=x*.85+4.3,qz=z*.85+3.8;
+const a=landNoise(qx,qz),b=landNoise(qx*2.07+12.4,qz*2.07),c=landNoise(qx*4.13,qz*4.13+27.1);
+const low=.64*a+.26*b+.10*c;
+return .38*low;
+}
+function classicLandGeometry(w,h,unused=false,azimuth=0){
+const width=Math.min(960,Math.ceil(w)),fullHeight=Math.ceil(h*width/w),top=Math.floor(fullHeight*.42),height=fullHeight-top;
+const key=[width,fullHeight,azimuth].join();
+if(classicLandCache.has(key)){
+const cached=classicLandCache.get(key);classicLandCache.delete(key);classicLandCache.set(key,cached);return cached;
+}
+const data=new Float32Array(width*height*8);
+const hfov=Math.max(1.15,Math.min(2.25,1.12*w/h)),groundAtEye=classicLandHeight(0,0),eye=groundAtEye+.035;
+for(let x=0;x<width;x++){
+const angle=azimuth+((x+.5)/width-.5)*hfov,dx=Math.sin(angle),dz=Math.cos(angle);
+let open=fullHeight,previousD=0,previousH=groundAtEye;
+for(let d=.035;d<18&&open>top;d=d*1.025+.003){
+const ground=classicLandHeight(dx*d,dz*d);
+const lastD=previousD,lastH=previousH;previousD=d;previousH=ground;
+const projected=(.9-(ground-eye)/d)/1.1*fullHeight;
+const y=Math.max(top,Math.floor(projected));
+if(y>=open)continue;
+const slope=(ground-lastH)/(d-lastD);
+for(let row=y;row<open;row++){
+const ray=.9-(row+.5)/fullHeight*1.1,denom=ray-slope;
+const depth=Math.max(lastD,Math.min(d,Math.abs(denom)>1e-8?(lastH-eye-slope*lastD)/denom:d));
+const px=dx*depth,pz=dz*depth,h0=classicLandHeight(px,pz),e=Math.max(.035,depth/fullHeight);
+const nx=(h0-classicLandHeight(px+e,pz))/e,nz=(h0-classicLandHeight(px,pz+e))/e,length=Math.hypot(nx,1,nz);
+let forest=Math.max(0,Math.min(1,(landNoise(px*.8+2,pz*.8+8)-.4)/.25));
+const detail=landNoise(px*38+21,pz*110),patch=landNoise(px*5,pz*5+5.1);
+let crown=.72+.65*landNoise(px*95+32,pz*95);
+const i=((row-top)*width+x)*8;
+let meadow=0;
+{
+const edge=Math.max(0,Math.min(1,(forest+.6*(patch-.5)+.18*(detail-.5)-.22)/.5));
+forest=edge*edge*(3-2*edge);
+const f=Math.max(0,Math.min(1,(depth/fullHeight-.001)/.007)),fine=1-f*f*(3-2*f);
+const bud=Math.max(0,Math.min(1,((crown-.72)/.65-.22)/.56));
+crown=.72+.65*(.5*(1-fine)+fine*bud*bud*(3-2*bud));
+meadow=fine*.16*(detail-.5);
+}
+data[i]=patch;data[i+1]=forest;data[i+2]=crown*(.94+.1*detail);
+data[i+3]=nx/length;data[i+4]=1/length;data[i+5]=nz/length;data[i+6]=depth;
+data[i+7]=meadow;
+}
+open=y;
+}
+}
+const land={key,width,height,top,fullHeight,data};classicLandCache.set(key,land);
+if(classicLandCache.size>2)classicLandCache.delete(classicLandCache.keys().next().value);
+return land;
+}
+function classicHills(ctx,w,h,scene,config={}){
+const degrees=Number(config.landscape_azimuth)||0;
+const azimuth=((degrees%360)+360)%360*Math.PI/180;
+const land=classicLandGeometry(w,h,false,azimuth);
+const dark=scene.time==='night'||scene.storm,low=['dawn','dusk'].includes(scene.time);
+const state=config.land_state||landState();
+const coverage=Math.round((scene.coverage||0)/10),key=[scene.time,scene.storm,scene.fog,scene.rain,coverage,...state.map(n=>Math.round(n*1024))].join();
+if(land.paintKey!==key){
+const canvas=land.canvas||document.createElement('canvas');canvas.width=land.width;canvas.height=land.height;
+const image=canvas.getContext('2d').createImageData(land.width,land.height),out=image.data;
+const sample=ctx.getImageData(Math.floor(ctx.canvas.width*.5),Math.floor(ctx.canvas.height*.8),1,1).data;
+const horizon=dark?[35,43,59]:[sample[0],sample[1],sample[2]];
+const sunX=scene.time==='dawn'?-.94:.65,sunY=low?.2:.8,sunZ=.35,length=Math.hypot(sunX,sunY,sunZ);
+const mix=(a,b,f)=>a.map((v,k)=>v*(1-f)+b[k]*f);
+const grass=mix(mix([112,102,79],[75,99,53],state[0]),[116,96,59],state[1]*.32);
+const leaves=mix(mix([65,57,41],[49,76,37],state[0]),[128,80,37],state[1]);
+const trees=mix([26,47,30],leaves,.45);
+for(let p=0;p<land.width*land.height;p++){
+const i=p*8,d=land.data[i+6];if(!d)continue;
+let direct=Math.max(0,(land.data[i+3]*sunX+land.data[i+4]*sunY+land.data[i+5]*sunZ)/length);
+const shade=dark?.16+.1*direct:low?.45+.55*direct:.62+.55*direct;
+const haze=Math.min(.97,1-Math.exp(-d*(.13+(scene.fog?1.8:0)+(scene.rain?.18:0))));
+const patch=land.data[i],forest=land.data[i+1];
+const f=Math.max(0,Math.min(1,(state[2]-patch*.85)/.15));
+const hold=Math.max(0,Math.min(1,(land.data[i+4]-.45)/.49));
+const snow=f*f*(3-2*f)*hold*hold*(3-2*hold)*(1-.45*forest);
+for(let k=0;k<3;k++){
+const grassColor=grass[k]*(1+land.data[i+7]);
+const albedo=grassColor*(.88+.24*patch)*(1-forest)+trees[k]*land.data[i+2]*forest;
+let c=(albedo*(1-snow)+[216,226,234][k]*snow)*shade;
+if(low)c*=[1.11,.96,.85][k];
+out[p*4+k]=c*(1-haze)+horizon[k]*haze;
+}
+out[p*4+3]=255;
+}
+canvas.getContext('2d').putImageData(image,0,0);land.canvas=canvas;land.paintKey=key;
+}
+ctx.save();ctx.globalAlpha=1;ctx.drawImage(land.canvas,0,land.top/land.fullHeight*h,w,land.height/land.fullHeight*h);ctx.restore();
+}
+// Pomiar asynchroniczny. Brak gl.finish/readPixels i brak zastępowania czasu GPU zegarem CPU.
+export class GpuTiming {
+constructor(gl){
+this.load=uiLoad();
+this.gl=gl;this.queue=[];this.values={};this.feedback=[];this.next=0;
+this.lost=()=>{this.queue=[];this.active=null;this.values={};this.feedback=[];this.api=null;this.state='lost'};
+this.restored=()=>this.init();
+gl.canvas.addEventListener('webglcontextlost',this.lost);
+gl.canvas.addEventListener('webglcontextrestored',this.restored);
+this.init();
+}
+init(){
+this.clear();
+const gl=this.gl,ext=gl.getExtension(typeof gl.createQuery==='function'?'EXT_disjoint_timer_query_webgl2':'EXT_disjoint_timer_query');
+this.ext=ext;
+this.api=!ext?null:typeof gl.createQuery==='function'?{
+create:()=>gl.createQuery(),begin:q=>gl.beginQuery(ext.TIME_ELAPSED_EXT,q),
+end:()=>gl.endQuery(ext.TIME_ELAPSED_EXT),drop:q=>gl.deleteQuery(q),
+ready:q=>gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE),
+result:q=>gl.getQueryParameter(q,gl.QUERY_RESULT),
+current:()=>gl.getQuery(ext.TIME_ELAPSED_EXT,gl.CURRENT_QUERY)
+}:{
+create:()=>ext.createQueryEXT(),begin:q=>ext.beginQueryEXT(ext.TIME_ELAPSED_EXT,q),
+end:()=>ext.endQueryEXT(ext.TIME_ELAPSED_EXT),drop:q=>ext.deleteQueryEXT(q),
+ready:q=>ext.getQueryObjectEXT(q,ext.QUERY_RESULT_AVAILABLE_EXT),
+result:q=>ext.getQueryObjectEXT(q,ext.QUERY_RESULT_EXT),
+current:()=>ext.getQueryEXT(ext.TIME_ELAPSED_EXT,ext.CURRENT_QUERY_EXT)
+};
+this.state=this.api?'waiting':'unsupported';
+}
+clear(){
+if(this.active){this.api?.end();this.api?.drop(this.active.q);this.active=null}
+for(const entry of this.queue)this.api?.drop(entry.q);
+this.queue=[];this.values={};this.feedback=[];this.next=0;
+if(this.api)this.state='waiting';
+}
+sample(r,now=performance.now()){
+if(r.gl!==this.gl||r.failed||r.lost||this.gl.isContextLost())return;
+this.renderer=r;
+const key=[r.quality,r.canvas.width,r.canvas.height,r.cssW,r.cssH].join('|');
+if(key!==this.key||r.program!==this.program){this.clear();this.key=key;this.program=r.program}
+this.software=r.software;
+this.label=r.quality+' '+r.canvas.width+'×'+r.canvas.height;
+if(this.active)this.clear();
+this.from=performance.now();
+this.measuring=this.enabled!==false&&this.poll()&&!this.active&&now>=this.next&&this.queue.length<=6;
+if(this.measuring)this.next=now+1000;
+return this;
+}
+begin(name){
+this.phase=name;
+if(this.measuring===false||!this.api||this.active||this.queue.length>=8||this.api.current())return;
+const q=this.api.create();
+if(q){this.api.begin(q);this.active={q,name,at:performance.now()}}
+}
+end(){
+if(this.phase==='sky'&&this.from!==undefined)this.load.draw(this.from);
+this.phase=null;
+if(!this.active)return;
+this.api.end();this.queue.push(this.active);this.active=null;
+}
+poll(){
+if(this.enabled===false||!this.api||this.gl.isContextLost())return false;
+if(this.renderer&&this.renderer.program!==this.program){
+this.clear();this.program=this.renderer.program;this.label='';return false;
+}
+const disjoint=()=>this.gl.getParameter(this.ext.GPU_DISJOINT_EXT);
+if(disjoint()){this.clear();this.state='disjoint';return false}
+const ready=[],pending=[];
+for(const entry of this.queue){
+if(this.api.ready(entry.q)){
+const ns=this.api.result(entry.q);this.api.drop(entry.q);
+if(Number.isFinite(ns)&&ns>=0)ready.push([entry.name,ns/1e6,entry.at]);
+}else pending.push(entry);
+}
+this.queue=pending;
+if(disjoint()){this.clear();this.state='disjoint';return false}
+for(const [name,ms,at] of ready){
+const samples=this.values[name]??=[];
+samples.push(ms);if(samples.length>32)samples.shift();
+if(name==='sky'){this.feedback.push([ms,at]);if(this.feedback.length>8)this.feedback.shift()}
+}
+this.state=Object.keys(this.values).length?'ready':'waiting';
+return true;
+}
+report(en=false){
+const labels=en?{unsupported:'timer extension unavailable',lost:'context lost',disjoint:'disjoint — samples discarded',waiting:'waiting for results'}:
+{unsupported:'brak rozszerzenia pomiarowego',lost:'utrata kontekstu',disjoint:'disjoint — wyniki odrzucone',waiting:'oczekiwanie na wyniki'};
+const parts=Object.entries(this.values).map(([name,samples])=>{
+const sorted=[...samples].sort((a,b)=>a-b),p=q=>sorted[Math.ceil(q*sorted.length)-1];
+return (name==='clouds'?(en?'clouds':'chmury'):(en?'sky/composite':'niebo/kompozycja'))+
+(en?' median ':' mediana ')+p(.5).toFixed(2)+' ms · P95 '+p(.95).toFixed(2)+' ms · n='+samples.length;
+});
+return 'GPU'+(this.label?' '+this.label:'')+': '+(parts.length?parts.join(' | '):labels[this.state]||labels.waiting)+
+(this.software?(en?' · software WebGL':' · WebGL programowy'):'');
+}
+reading(now=performance.now()){
+if(this.enabled===false||this.state!=='ready'||this.software||this.renderer?.program!==this.program)return null;
+const a=this.feedback.filter(x=>now-x[1]<5000).map(x=>x[0]).sort((a,b)=>a-b);
+return a.length>=4?a[Math.ceil(a.length*.75)-1]:null;
+}
+hint(period){return this.load.hint(period,this.reading())}
+dispose(){
+this.load.dispose();
+this.clear();this.api=null;
+this.gl.canvas.removeEventListener('webglcontextlost',this.lost);
+this.gl.canvas.removeEventListener('webglcontextrestored',this.restored);
+}
+}
+
+// Long Task obejmuje cały task, więc odejmujemy czas własnego draw/submit.
+function uiLoad(){
+let until=0,cpu=0,spans=[],observer;
+const nav=()=>{until=performance.now()+3000};
+if(globalThis.PerformanceObserver?.supportedEntryTypes?.includes('longtask')){
+try{
+observer=new PerformanceObserver(list=>{
+for(const e of list.getEntries()){
+const end=e.startTime+e.duration;
+const own=spans.reduce((s,[a,b])=>s+Math.max(0,Math.min(end,b)-Math.max(e.startTime,a)),0);
+if(e.duration-own>=40)until=Math.max(until,end+3000);
+}
+});
+observer.observe({type:'longtask'});
+}catch{}
+}
+for(const e of ['location-changed','popstate'])globalThis.addEventListener?.(e,nav);
+return {
+draw(start){const end=performance.now();cpu=end-start;spans.push([start,end]);if(spans.length>240)spans.shift()},
+hint(period,gpu){return performance.now()<until?2:gpu>0&&gpu<period*.8&&cpu<period*.5?1:0},
+dispose(){observer?.disconnect();for(const e of ['location-changed','popstate'])globalThis.removeEventListener?.(e,nav)}
+};
+}
+
+// Jedna sesja pomiarowa na renderer, współdzielona z diagnostyką.
+function autoGpu(r,pace,moving){
+if(!r)return;
+if(pace&&moving&&!r.software){
+const meter=r.autoGpu??=new GpuTiming(r.gl);
+meter.poll();return meter;
+}
+r.autoGpu?.dispose();r.autoGpu=null;
+}
 
 // Dodatkowe warstwy Classic są rysowane przed chmurami i przed opadami.
 function classicLight(ctx,w,h,s){
@@ -800,47 +855,6 @@ function classicLight(ctx,w,h,s){
   ctx.fillStyle=night?'#e7f2ff':'#fff8df';
   ctx.beginPath();ctx.arc(x,y,r*(night?.021:.033),0,Math.PI*2);ctx.fill();
   ctx.globalAlpha=1;
-}
-// Geometria jest stała dla danego rozmiaru. Zmienia się tylko oświetlenie.
-let hillCache;
-function hillPaths(w,h){
-  if(hillCache?.w===w&&hillCache.h===h)return hillCache.paths;
-  const paths=[];
-  const hash=i=>((Math.imul(i^(i>>>13),1597334677)>>>0)/4294967296);
-  function noise(x,seed){
-    const i=Math.floor(x),f=x-i,t=f*f*(3-2*f);
-    const value=n=>hash(Math.imul(n+seed,7919)^Math.imul(n+seed,n+seed));
-    return value(i)*(1-t)+value(i+1)*t-.5;
-  }
-  for(let j=0;j<4;j++){
-    const path=new Path2D(),seed=123+j*83;
-    path.moveTo(0,h);
-    const steps=Math.min(1800,Math.ceil(w));
-    for(let i=0;i<=steps;i++){
-      const x=i/steps*w/h;
-      let y=[.843,.881,.921,.975][j];
-      for(let k=0;k<6;k++)y+=noise(x*(1.9+j*.45)*2**k,seed+k*31)*(.094-.012*j)*.49**k;
-      if(j===2)y-=Math.max(0,.45+noise(x*7,seed+15))*(.011+.014*noise(x*183,seed+22));
-      path.lineTo(x*h,y*h);
-    }
-    path.lineTo(w,h);path.closePath();paths.push(path);
-  }
-  hillCache={w,h,paths};
-  return paths;
-}
-function classicHills(ctx,w,h,s){
-  const dark=s.time==='night'||s.storm;
-  const low=['dawn','dusk'].includes(s.time);
-  const colors=dark?['#394357','#2c3747','#182633','#101c23']:
-    low?['#a98e89','#776974','#475259','#303f40']:['#889ba3','#667f85','#405d59','#354d36'];
-  ctx.save();
-  hillPaths(w,h).forEach((path,j)=>{
-    const shade=ctx.createLinearGradient(0,h*(.78+j*.045),0,h);
-    shade.addColorStop(0,colors[j]);
-    shade.addColorStop(1,j===3?(dark?'#09111a':'#202f27'):colors[j+1]);
-    ctx.fillStyle=shade;ctx.globalAlpha=[.43,.64,.86,1][j];ctx.fill(path);
-  });
-  ctx.restore();
 }
 const profileKey='dwb_weather_lab_v1';
 const keyFor=h=>'dwb.lab.v1.'+h.user.id;
@@ -976,6 +990,11 @@ class LabEditor extends HTMLElement {
     field(sky,'engine',t('Silnik','Renderer'),'physical',{...renderers,off:t('Tylko wygląd kart','Card appearance only')});
     field(sky,'quality',t('Jakość','Quality'),'auto',Object.fromEntries(['auto','p30','lite','low','medium','high','cinema'].map(k=>[k,k.toUpperCase()])));
     field(sky,'motion',t('Animacja','Animation'),true);
+    c.landscape='hills';
+    add(sky,'p',t('Krajobraz: Wzgórza i łąki','Landscape: Hills and meadows'));
+    const snowSensors=Object.keys(this.h.states).filter(k=>k.startsWith('sensor.')&&['mm','cm','m','in','ft','%'].includes(this.h.states[k].attributes?.unit_of_measurement));
+    if(c.snow_depth_entity&&!snowSensors.includes(c.snow_depth_entity))snowSensors.unshift(c.snow_depth_entity);
+    field(sky,'snow_depth_entity',t('Pokrywa śnieżna · czujnik (opcjonalnie)','Ground snow sensor (optional)'),'',{'':t('Automatycznie z pogody','Automatic from weather'),...Object.fromEntries(snowSensors.map(k=>[k,k]))});
     if(!this.manager){
       field(sky,'background',t('Cała zakładka','Full view'),false);
       field(sky,'hide_controls',t('Ukryj panel testowy','Hide test controls'),false);
@@ -1196,6 +1215,7 @@ function diagnostics(card){
   let run,timer;
   function stop(message){
     clearTimeout(timer);
+    if(card.gpu!==card.renderer?.autoGpu)card.gpu?.dispose();card.gpu=null;
     run=null;target.disabled=false;button.textContent=t('Uruchom test','Run test');
     if(message)out.textContent=message;
   }
@@ -1209,6 +1229,7 @@ function diagnostics(card){
       stop(t('Włącz animację i sprawdź akcelerację GPU lub wybierz Classic.','Enable animation and check GPU acceleration or choose Classic.'));return;
     }
     const now=performance.now();
+    if(engine!=='classic')card.gpu=card.renderer.autoGpu||new GpuTiming(card.renderer.gl);
     run={start:now+2000,next:now+500,gaps:[],busy:0,levels:new Set(),target:+target.value};
     target.disabled=true;button.textContent=t('Zatrzymaj','Stop');
     out.textContent=t('Rozgrzewka…','Warming up…');
@@ -1223,6 +1244,8 @@ function diagnostics(card){
       else if(++card.labSkipped===1)traceTab('WebGL busy renderer='+objectId(card.renderer));
     }
     if(!run||now<run.start)return;
+    if(!run.gpuStarted){card.gpu?.clear();run.gpuStarted=true}
+    card.gpu?.poll();
     if(busy){run.busy++;return}
     const flat=card.$('engine').value==='classic',r=flat?card.flat:card.renderer;
     const label=(flat?'Classic':r.quality)+' '+r.canvas.width+'×'+r.canvas.height;
@@ -1234,13 +1257,14 @@ function diagnostics(card){
     if(now<run.next&&elapsed<15000)return;
     run.next=now+1000;
     if(elapsed<15000){
-      out.textContent=label+' · '+Math.floor(elapsed/1000)+' / 15 s';return;
+      out.textContent=label+' · '+Math.floor(elapsed/1000)+' / 15 s'+(card.gpu?'\n'+card.gpu.report(en):'');return;
     }
     if(run.gaps.length<3){stop(t('Za mało klatek','Not enough frames'));return}
     const a=frameReport(run.gaps,run.target);
     stop([card.$('engine').value+' · '+card.$('cond').value+' · '+[...run.levels].join(' → '),
       a.fps.toFixed(1)+' / '+run.target+' FPS · '+t('mediana','median')+' '+a.median.toFixed(1)+' ms · P95 '+a.p95.toFixed(1)+' ms · max '+Math.round(a.max)+' ms',
-      t('Opóźnione odstępy','Slow intervals')+' '+a.slow+'/'+a.count+' · '+t('pominięcia GPU','GPU skips')+' '+run.busy].join('\n'));
+      t('Opóźnione odstępy','Slow intervals')+' '+a.slow+'/'+a.count+' · '+t('pominięcia GPU','GPU skips')+' '+run.busy,
+      card.gpu?.report(en)||t('GPU: Classic — brak pomiaru','GPU: Classic — not measured')].join('\n'));
   };
 }
 
@@ -1291,6 +1315,7 @@ function connect(card){
   controls.style.background=c.card_effect&&c.card_effect!=='none'?'rgba(16,34,56,'+Math.max(.15,1-(c.card_background_transparency??55)/100)+')':'';
 }
 function classic(card,rect,now){
+  autoGpu(card.renderer);
   if(!card.flat){
     const canvas=document.createElement("canvas");
     card.canvas.after(canvas);
@@ -1304,7 +1329,8 @@ function classic(card,rect,now){
   if(!card.dirty&&key===card.flatKey&&now-card.flatAt<(moving?50:60000))return;
   card.flatKey=key;card.flatAt=now;
   const h=card._hass,cond=card.$('cond').value,period=card.$('period').value;
-  const c={...DEFAULTS,lightning:true,...card.options,animation:moving?'auto':'off',
+  const snow=cond==='live'?landSnow(h,card.options,h.states[card.options.entity]?.attributes):{};
+  const c={...DEFAULTS,lightning:true,...card.options,land_state:landState(Date.now(),h.config?.latitude,snow.groundSnow),animation:moving?'auto':'off',
     preview_weather:cond==='live'?'off':cond==='sunshower'?'rainy':cond,
     preview_cloud_coverage:({sunny:0,'clear-night':0,sunshower:35,partlycloudy:45,cirrostratus:28})[cond]??90,
     preview_time:['day','dusk','dawn','night'].includes(period)?period:'auto'};
@@ -1816,7 +1842,7 @@ function transition(event){
 window.navigation?.addEventListener('currententrychange',()=>queueMicrotask(transition));
 window.addEventListener('location-changed',transition);
 window.addEventListener('popstate',transition);
-Object.assign(LabEditor,{connect,classic,effective,park,resume,layerStack,releasePortal,persistentBackground,persistentPortal});
+Object.assign(LabEditor,{autoGpu,connect,classic,effective,park,resume,layerStack,releasePortal,persistentBackground,persistentPortal});
 if(!customElements.get('dwb-lab-editor')){
   customElements.define('dwb-lab-editor',LabEditor);
   customElements.define('dwb-lab-settings',LabSettings);

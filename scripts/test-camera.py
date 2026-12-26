@@ -49,7 +49,10 @@ with sync_playwright() as pw:
       draw(500);
       if(frame.discScale!==1) throw Error('1×');
       set('scale',12);draw();draw(900);
-      if(frame.discScale!==12||view.scenery!==1||view.hMin>=0) throw Error('12× lub krajobraz');
+      if(frame.discScale!==12||view.scenery!==2||view.hMin>=0) throw Error('12× lub krajobraz');
+      card.config.landscape='mountains';card.dirty=true;draw();
+      if(view.scenery!==2)throw Error('Migracja starego wyboru gór');
+      card.config.landscape='hills';card.dirty=true;draw();
       for(let deg=0;deg<360;deg+=45){
         set('dir',deg);draw();draw(500);
         if(!card.travel || frame.framing[0]===deg*Math.PI/180) throw Error('Skok kierunku');
@@ -127,15 +130,19 @@ with sync_playwright() as pw:
       }
       if($('bolts'))throw Error('Przełącznik');
       set('cond','live');set('motion',false);
-      const update=(visibility,rate)=>{
+      const update=(visibility,rate,snow)=>{
         card.hass={config:card._hass.config,states:{'weather.test':{state:'rainy',
-          attributes:{visibility,visibility_unit:'km',precipitation_rate:rate,precipitation_rate_unit:'mm/h'}}}};
+          attributes:{snow_depth:snow,snow_depth_unit:'cm',visibility,visibility_unit:'km',precipitation_rate:rate,precipitation_rate_unit:'mm/h'}}}};
         draw();
         return frame;
       };
       const wet=update(12,5), dry=update(.5,0);
       if(!wet.rain||dry.rain||dry.extinction<=wet.extinction||!$('status').textContent.includes('0.5 km'))
         throw Error('Aktualizacja pomiarów HA');
+      const snowGround=update(12,0,10);
+      if(snowGround.land[2]<.95)throw Error('Pomiar śniegu na gruncie');
+      if(update(12,0,0).land[2]!==0)throw Error('Zerowa pokrywa');
+      update(.5,0);
       set('cond','rainy');draw();
       if(!frame.rain||frame.extinction===dry.extinction) throw Error('Scenariusz ręczny');
       card.remove();

@@ -13,47 +13,6 @@ function classicLight(ctx,w,h,s){
   ctx.beginPath();ctx.arc(x,y,r*(night?.021:.033),0,Math.PI*2);ctx.fill();
   ctx.globalAlpha=1;
 }
-// Geometria jest stała dla danego rozmiaru. Zmienia się tylko oświetlenie.
-let hillCache;
-function hillPaths(w,h){
-  if(hillCache?.w===w&&hillCache.h===h)return hillCache.paths;
-  const paths=[];
-  const hash=i=>((Math.imul(i^(i>>>13),1597334677)>>>0)/4294967296);
-  function noise(x,seed){
-    const i=Math.floor(x),f=x-i,t=f*f*(3-2*f);
-    const value=n=>hash(Math.imul(n+seed,7919)^Math.imul(n+seed,n+seed));
-    return value(i)*(1-t)+value(i+1)*t-.5;
-  }
-  for(let j=0;j<4;j++){
-    const path=new Path2D(),seed=123+j*83;
-    path.moveTo(0,h);
-    const steps=Math.min(1800,Math.ceil(w));
-    for(let i=0;i<=steps;i++){
-      const x=i/steps*w/h;
-      let y=[.843,.881,.921,.975][j];
-      for(let k=0;k<6;k++)y+=noise(x*(1.9+j*.45)*2**k,seed+k*31)*(.094-.012*j)*.49**k;
-      if(j===2)y-=Math.max(0,.45+noise(x*7,seed+15))*(.011+.014*noise(x*183,seed+22));
-      path.lineTo(x*h,y*h);
-    }
-    path.lineTo(w,h);path.closePath();paths.push(path);
-  }
-  hillCache={w,h,paths};
-  return paths;
-}
-function classicHills(ctx,w,h,s){
-  const dark=s.time==='night'||s.storm;
-  const low=['dawn','dusk'].includes(s.time);
-  const colors=dark?['#394357','#2c3747','#182633','#101c23']:
-    low?['#a98e89','#776974','#475259','#303f40']:['#889ba3','#667f85','#405d59','#354d36'];
-  ctx.save();
-  hillPaths(w,h).forEach((path,j)=>{
-    const shade=ctx.createLinearGradient(0,h*(.78+j*.045),0,h);
-    shade.addColorStop(0,colors[j]);
-    shade.addColorStop(1,j===3?(dark?'#09111a':'#202f27'):colors[j+1]);
-    ctx.fillStyle=shade;ctx.globalAlpha=[.43,.64,.86,1][j];ctx.fill(path);
-  });
-  ctx.restore();
-}
 const profileKey='dwb_weather_lab_v1';
 const keyFor=h=>'dwb.lab.v1.'+h.user.id;
 let session;
@@ -188,6 +147,11 @@ class LabEditor extends HTMLElement {
     field(sky,'engine',t('Silnik','Renderer'),'physical',{...renderers,off:t('Tylko wygląd kart','Card appearance only')});
     field(sky,'quality',t('Jakość','Quality'),'auto',Object.fromEntries(['auto','p30','lite','low','medium','high','cinema'].map(k=>[k,k.toUpperCase()])));
     field(sky,'motion',t('Animacja','Animation'),true);
+    c.landscape='hills';
+    add(sky,'p',t('Krajobraz: Wzgórza i łąki','Landscape: Hills and meadows'));
+    const snowSensors=Object.keys(this.h.states).filter(k=>k.startsWith('sensor.')&&['mm','cm','m','in','ft','%'].includes(this.h.states[k].attributes?.unit_of_measurement));
+    if(c.snow_depth_entity&&!snowSensors.includes(c.snow_depth_entity))snowSensors.unshift(c.snow_depth_entity);
+    field(sky,'snow_depth_entity',t('Pokrywa śnieżna · czujnik (opcjonalnie)','Ground snow sensor (optional)'),'',{'':t('Automatycznie z pogody','Automatic from weather'),...Object.fromEntries(snowSensors.map(k=>[k,k]))});
     if(!this.manager){
       field(sky,'background',t('Cała zakładka','Full view'),false);
       field(sky,'hide_controls',t('Ukryj panel testowy','Hide test controls'),false);
@@ -408,6 +372,7 @@ function diagnostics(card){
   let run,timer;
   function stop(message){
     clearTimeout(timer);
+    if(card.gpu!==card.renderer?.autoGpu)card.gpu?.dispose();card.gpu=null;
     run=null;target.disabled=false;button.textContent=t('Uruchom test','Run test');
     if(message)out.textContent=message;
   }
@@ -421,6 +386,7 @@ function diagnostics(card){
       stop(t('Włącz animację i sprawdź akcelerację GPU lub wybierz Classic.','Enable animation and check GPU acceleration or choose Classic.'));return;
     }
     const now=performance.now();
+    if(engine!=='classic')card.gpu=card.renderer.autoGpu||new GpuTiming(card.renderer.gl);
     run={start:now+2000,next:now+500,gaps:[],busy:0,levels:new Set(),target:+target.value};
     target.disabled=true;button.textContent=t('Zatrzymaj','Stop');
     out.textContent=t('Rozgrzewka…','Warming up…');
@@ -435,6 +401,8 @@ function diagnostics(card){
       else if(++card.labSkipped===1)traceTab('WebGL busy renderer='+objectId(card.renderer));
     }
     if(!run||now<run.start)return;
+    if(!run.gpuStarted){card.gpu?.clear();run.gpuStarted=true}
+    card.gpu?.poll();
     if(busy){run.busy++;return}
     const flat=card.$('engine').value==='classic',r=flat?card.flat:card.renderer;
     const label=(flat?'Classic':r.quality)+' '+r.canvas.width+'×'+r.canvas.height;
@@ -446,13 +414,14 @@ function diagnostics(card){
     if(now<run.next&&elapsed<15000)return;
     run.next=now+1000;
     if(elapsed<15000){
-      out.textContent=label+' · '+Math.floor(elapsed/1000)+' / 15 s';return;
+      out.textContent=label+' · '+Math.floor(elapsed/1000)+' / 15 s'+(card.gpu?'\n'+card.gpu.report(en):'');return;
     }
     if(run.gaps.length<3){stop(t('Za mało klatek','Not enough frames'));return}
     const a=frameReport(run.gaps,run.target);
     stop([card.$('engine').value+' · '+card.$('cond').value+' · '+[...run.levels].join(' → '),
       a.fps.toFixed(1)+' / '+run.target+' FPS · '+t('mediana','median')+' '+a.median.toFixed(1)+' ms · P95 '+a.p95.toFixed(1)+' ms · max '+Math.round(a.max)+' ms',
-      t('Opóźnione odstępy','Slow intervals')+' '+a.slow+'/'+a.count+' · '+t('pominięcia GPU','GPU skips')+' '+run.busy].join('\n'));
+      t('Opóźnione odstępy','Slow intervals')+' '+a.slow+'/'+a.count+' · '+t('pominięcia GPU','GPU skips')+' '+run.busy,
+      card.gpu?.report(en)||t('GPU: Classic — brak pomiaru','GPU: Classic — not measured')].join('\n'));
   };
 }
 
@@ -503,6 +472,7 @@ function connect(card){
   controls.style.background=c.card_effect&&c.card_effect!=='none'?'rgba(16,34,56,'+Math.max(.15,1-(c.card_background_transparency??55)/100)+')':'';
 }
 function classic(card,rect,now){
+  autoGpu(card.renderer);
   if(!card.flat){
     const canvas=document.createElement("canvas");
     card.canvas.after(canvas);
@@ -516,7 +486,8 @@ function classic(card,rect,now){
   if(!card.dirty&&key===card.flatKey&&now-card.flatAt<(moving?50:60000))return;
   card.flatKey=key;card.flatAt=now;
   const h=card._hass,cond=card.$('cond').value,period=card.$('period').value;
-  const c={...DEFAULTS,lightning:true,...card.options,animation:moving?'auto':'off',
+  const snow=cond==='live'?landSnow(h,card.options,h.states[card.options.entity]?.attributes):{};
+  const c={...DEFAULTS,lightning:true,...card.options,land_state:landState(Date.now(),h.config?.latitude,snow.groundSnow),animation:moving?'auto':'off',
     preview_weather:cond==='live'?'off':cond==='sunshower'?'rainy':cond,
     preview_cloud_coverage:({sunny:0,'clear-night':0,sunshower:35,partlycloudy:45,cirrostratus:28})[cond]??90,
     preview_time:['day','dusk','dawn','night'].includes(period)?period:'auto'};
@@ -1028,7 +999,7 @@ function transition(event){
 window.navigation?.addEventListener('currententrychange',()=>queueMicrotask(transition));
 window.addEventListener('location-changed',transition);
 window.addEventListener('popstate',transition);
-Object.assign(LabEditor,{connect,classic,effective,park,resume,layerStack,releasePortal,persistentBackground,persistentPortal});
+Object.assign(LabEditor,{autoGpu,connect,classic,effective,park,resume,layerStack,releasePortal,persistentBackground,persistentPortal});
 if(!customElements.get('dwb-lab-editor')){
   customElements.define('dwb-lab-editor',LabEditor);
   customElements.define('dwb-lab-settings',LabSettings);

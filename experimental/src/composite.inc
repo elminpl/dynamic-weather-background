@@ -210,10 +210,6 @@ vec4 moonDisc(vec2 uv) {
 #ifndef CLOUD_TEX
 // Volumetric clouds
 
-float cloudField(vec3 q) {
-  return noise3(q) * 0.52 + noise3(q * 2.07 + vec3(3.1, 1.7, 8.3)) * 0.3 + noise3(q * 4.33 + vec3(7.2, 4.1, 2.9)) * 0.18;
-}
-
 float density(vec3 p, float detail) {
   float h = (p.y - CB) / (CT - CB);
   if (h <= 0.0 || h >= 1.0) return 0.0;
@@ -224,10 +220,20 @@ float density(vec3 p, float detail) {
     // Ścinanie z wysokością i drobne zaburzenia brzegu cumulusów.
     q.xz+=uPhysical*(h*h*vec2(0.31,-0.16)+0.13*(noise3(q*3.1)-0.5));
   }
-  float n = cloudField(q);
   float thr = mix(0.8, 0.27, uCover);
   float top = mix(0.6, 1.0, uCover * uCover);
   float prof = smoothstep(0.0, 0.14, h) * (1.0 - smoothstep(top * 0.45, top, h));
+  float a=noise3(q);
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  float limit=thr+(1.0-prof)*.3-.00001;
+  bool bounded=uPhysical>.5&&uCover<.75;
+  if(bounded&&a*.52+.48<limit)return 0.0;
+  #endif
+  float b=noise3(q*2.07+vec3(3.1,1.7,8.3));
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  if(bounded&&a*.52+b*.3+.18<limit)return 0.0;
+  #endif
+  float n=a*.52+b*.3+noise3(q*4.33+vec3(7.2,4.1,2.9))*.18;
   float d = n - thr - (1.0 - prof) * 0.3;
   if (d <= 0.0) return 0.0;
   if (detail > 0.5) {
@@ -331,21 +337,15 @@ vec3 shafts(vec2 uv, vec3 rd, float jit, float cover, float hh) {
 }
 #endif
 
-// Terrain silhouettes (uScenery: 0 = none, 1 = mountains, 2 = hills)
+// Terrain silhouettes (uScenery: 0 = none, >0 = hills)
 
 float crest0(vec2 x) {
-  if(uPhysical>.5 && uScenery<1.5) return .012+.145*(terrain(x*1.05+3.,.22)-.48);
-  if (uScenery < 1.5) return 0.035 + 0.2 * (terrain(x * 1.3 + 3.0, 0.7) - 0.45);
   return 0.012 + 0.06 * (terrain(x * 1.1 + 3.0, 0.0) - 0.5);
 }
 float crest1(vec2 x) {
-  if(uPhysical>.5 && uScenery<1.5) return -.025+.116*(terrain(x*1.52+11.,.12)-.5);
-  if (uScenery < 1.5) return -0.005 + 0.13 * (terrain(x * 2.2 + 11.0, 0.5) - 0.45);
   return -0.012 + 0.05 * (terrain(x * 1.7 + 11.0, 0.0) - 0.5);
 }
 float crest2(vec2 x) {
-  if(uPhysical>.5 && uScenery<1.5) return -.062+.096*(terrain(x*2.35+23.,.06)-.49);
-  if (uScenery < 1.5) return -0.045 + 0.075 * (terrain(x * 3.6 + 23.0, 0.25) - 0.45);
   return -0.04 + 0.04 * (terrain(x * 2.6 + 23.0, 0.0) - 0.5);
 }
 float crestFront(vec2 x) {
@@ -392,6 +392,75 @@ vec3 ridgeColor(float c, float hh, float haze, vec3 hz, vec3 rd, float pxh) {
   float s2 = side * side;
   float rim = (1.0 - smoothstep(0.0, pxh * 3.0, c - hh)) * (s2 * s2 * s2) * (uSunset * 0.8 + 0.2 * uSunVis);
   return col + uGlow * rim * 0.6;
+}
+
+// Ciągła powierzchnia w kilometrach. Kontury i światło wynikają z tej samej wysokości.
+// Dalekie, szerokie wzgórza; otoczenie obserwatora i stanowiska roślin bez zmian.
+float hillsBack(vec2 p){
+  float distance=length(p);
+  if(distance<=1.7)return 0.0;
+  float broad=.7*noise3(vec3(p*.42+vec2(13.2,7.6),6.8))+.3*noise3(vec3(p*.91+vec2(3.1,17.4),22.3));
+  return smoothstep(1.7,4.8,distance)*(.12+.32*broad);
+}
+float landHeight(vec2 p,float center,float origin){
+  vec2 q=p*.85+vec2(4.3,3.8);
+  return .38*(.64*noise3(vec3(q,3.7))+.26*noise3(vec3(q*2.07,12.4))+.10*noise3(vec3(q*4.13,27.1)))+hillsBack(p);
+}
+vec3 naturalLand(vec3 sky,vec3 hz,vec3 rd,float hh,float pxh){
+  vec2 dir=worldXZ(safeNorm2(rd.xz));
+  float center=0.0,origin=0.0;
+  {
+    vec2 land=dir*3.2;
+    float distant=.006+.055*(terrain(land*.7+3.,0.0)-.43);
+    float middle=-.018+.055*(terrain(land*.9+11.,.12)-.5);
+    sky=mix(sky,mix(uRidge*.9,hz,.82),1.0-smoothstep(distant-pxh,distant+pxh,hh));
+    sky=mix(sky,mix(uRidge*.82,hz,.64),1.0-smoothstep(middle-pxh,middle+pxh,hh));
+  }
+  float eye=landHeight(vec2(0.0),center,origin)+.035;
+  float near=0.0,far=.035;
+  bool hit=false;
+  for(int i=0;i<40;i++){
+    if(eye+hh*far<landHeight(dir*far,center,origin)){hit=true;break;}
+    near=far;far*=1.25;
+  }
+  if(!hit)return sky;
+  for(int i=0;i<7;i++){
+    float mid=(near+far)*.5;
+    if(eye+hh*mid<landHeight(dir*mid,center,origin))far=mid;else near=mid;
+  }
+  vec2 p=dir*far;
+  float h=landHeight(p,center,origin),e=max(.025,far*pxh);
+  vec3 normal=normalize(vec3(h-landHeight(p+vec2(e,0.0),center,origin),e,h-landHeight(p+vec2(0.0,e),center,origin)));
+  vec2 sun=worldXZ(uLightDir.xz);
+  float direct=max(0.0,dot(normal,normalize(vec3(sun.x,uLightDir.y,sun.y))));
+  float forest=smoothstep(.30,.58,noise3(vec3(p*.8+2.0,8.0)))*smoothstep(.65,.94,normal.y);
+  float patch=noise3(vec3(p*5.0,5.1));
+  float detail=noise3(vec3(p*vec2(38.0,110.0),21.0));
+  // Polany i zagajniki korzystają z tych samych pól co ściółka; bez dodatkowych próbek szumu.
+  vec3 grass=mix(vec3(.20,.17,.10),vec3(.11,.17,.060),uLand.x);
+  grass=mix(grass,vec3(.21,.14,.065),uLand.y*.32)*(.88+.24*patch);
+  vec3 leaves=mix(vec3(.065,.055,.035),vec3(.055,.105,.04),uLand.x);
+  leaves=mix(leaves,vec3(.19,.080,.025),uLand.y);
+  vec3 trees=mix(vec3(.032,.068,.035),leaves,.45);
+  float crown=noise3(vec3(p*95.0,32.0));
+  {
+    // Rozmywanie drobnej trawy i koron wraz ze śladem piksela zapobiega migotaniu.
+    float fine=clamp(1.0-far*pxh*125.0,0.0,1.0);
+    forest=clamp(forest+.6*(patch-.5)+.18*(detail-.5),0.0,1.0);
+    grass*=1.0+fine*.16*(detail-.5);
+    crown=mix(.5,crown*crown*(3.0-2.0*crown),fine);
+  }
+  trees*=.72+.65*crown;
+  vec3 albedo=mix(grass,trees,forest)*(.87+.22*detail*exp(-far*.3));
+  float cloudVisibility=movingCloudShadow(vec3(p.x,h,p.y));
+  float snowMask=smoothstep(patch*.85,patch*.85+.15,uLand.z)
+    *smoothstep(.45,.94,normal.y)*(1.0-.45*forest);
+  vec3 snowColor=mix(vec3(.64,.70,.74),vec3(.85,.89,.92),detail);
+  albedo=mix(albedo,snowColor,snowMask);
+  direct*=cloudVisibility;
+  vec3 color=albedo*(uAmbBot*.58+uAmbTop*.16+uLightCol*(.17+.95*direct));
+  float mist=1.0-exp(-far*(.10+uExtinction+uFog*.45+uRain*.08));
+  return mix(color,hz,min(.97,mist));
 }
 
 // Screen-space precipitation layers
@@ -641,6 +710,9 @@ void main() {
   vec3 cityLight=skyglow(rd,cl.a);
   col+=cityLight;
   hz+=cityLight;
+  if(uPhysical>.5){
+    if(uScenery>.5&&hh<.36+pxh)col=naturalLand(col,hz,rd,hh,pxh);
+  }else{
   float cf = uFront;
   if (uScenery > 0.5 && hh < 0.16 + pxh) {
     float angle = azB + uFraming.x;
@@ -670,6 +742,8 @@ void main() {
     float rim = (1.0 - smoothstep(0.0, pxh * 2.5, cf - hh)) * (gs2 * gs2) * (uSunset * 0.9 + 0.25 * uSunVis);
     g += uGlow * rim * 0.5 + hz * (1.0 - smoothstep(0.0, pxh * 1.5, cf - hh)) * 0.12;
     col = mix(col, g, 1.0 - smoothstep(cf - pxh * 0.75, cf + pxh * 0.75, hh));
+  }
+
   }
 
   vec3 fogc = mix(hz, vec3(dot(hz, vec3(0.3, 0.55, 0.15))), 0.4) * 1.08 + uAmbTop * 0.1;

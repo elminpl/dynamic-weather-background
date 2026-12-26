@@ -1,5 +1,9 @@
 # Migrating from an inline resource
 
+## Aktualizacja do 2.2
+
+Pakiet zawiera cztery pliki: `dynamic-weather-background.js`, `dwb-settings.js`, `dwb-physical-sky.js` i `dwb-plants.js`. W HACS aktualizuj cały pakiet. Ręcznie zastąp wszystkie cztery pliki w tym samym katalogu, rejestrując tylko plik wejściowy. Odśwież każdą przeglądarkę. Profile i dashboardy pozostają zachowane; stare `landscape: mountains` jest traktowane jak `hills`. Zachowaj kopię wcześniejszego kompletu plików i konfiguracji przed testem. Szczegóły: [opis 2.2](RELEASE-NOTES-2.2.md).
+
 ## Kreator 2.1
 
 Po instalacji przez Marketplace / HACS otwórz dowolny dashboard HA i odśwież stronę jako administrator. Wybierz encję pogody, silnik i „Utwórz i otwórz”. Powstaną Ustawienia i Podgląd w dashboardzie z własną pozycją w menu. Istniejący dashboard ustawień jest wykorzystywany ponownie, bez nadpisywania zawartości. Zapis następuje dopiero po kliknięciu. Kreator nie zmienia profilu tła na innych dashboardach. W Ustawieniach wskaż te, na których tło ma działać.
@@ -18,7 +22,7 @@ Zachowano dotychczasowe karty Classic i klucze profilu. Przed przejściem z inli
 Poniższa szczegółowa dokumentacja dotyczy zgodnej karty Classic `custom:dynamic-weather-background`. Model Physical Sky i jego ograniczenia opisuje [PHYSICAL-SKY](PHYSICAL-SKY.md).
 
 
-**Documented version:** 2.1.0
+**Documented version:** 2.2.0
 
 The project originated from an inline Lovelace module.
 
@@ -37,7 +41,7 @@ Publishing files on GitHub leaves your existing Home Assistant installation unch
 
 # Migracja z modułu inline
 
-**Wersja opisana w dokumencie:** 2.1.0
+**Wersja opisana w dokumencie:** 2.2.0
 
 Projekt powstał na podstawie modułu inline w zasobach Lovelace.
 

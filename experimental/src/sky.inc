@@ -60,6 +60,7 @@ uniform vec3 uGlow;
 uniform vec3 uAmbTop;
 uniform vec3 uAmbBot;
 uniform vec3 uRidge;
+uniform vec3 uLand;
 uniform float uSunset;
 uniform float uSunVis;
 uniform float uMoonVis;
@@ -124,6 +125,7 @@ uniform float uScenery;
 const float CB = 1.0;
 const float CT = 2.6;
 const float TMAX = 44.0;
+float movingCloudShadow(vec3 p){return 1.;}
 
 float hash11(float p) {
   p = fract(p * 0.1031);

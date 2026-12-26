@@ -12,7 +12,7 @@ version = re.search(r'export const VERSION = "([0-9.]+)";', (root/'dist/dynamic-
 manifest = json.loads((root / 'hacs.json').read_text())
 assert 'filename' not in manifest, 'HACS musi pobrać wszystkie moduły JS'
 assert set(p.name for p in (root / 'dist').glob('*.js')) == {
-    'dynamic-weather-background.js', 'dwb-settings.js', 'dwb-physical-sky.js'}
+    'dynamic-weather-background.js', 'dwb-settings.js', 'dwb-plants.js', 'dwb-physical-sky.js'}
 assert 'Fabio Scarparo' in (root / 'dist/dwb-physical-sky.js').read_text()
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get('DWB_CHROMIUM', '/usr/bin/chromium'),
@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     page.route('**/*', serve)
     page.goto('http://package.test/weather-lab/cielo')
     page.wait_for_function("['dynamic-weather-background','dwb-lab-settings','dwb-cielo-lab','dwb-setup'].every(k=>customElements.get(k))")
-    assert len([r for r in requests if '.js' in r]) == 3, requests
+    assert len([r for r in requests if '.js' in r]) == 4, requests
     assert all('?v='+version in r for r in requests if '.js' in r)
     assert page.locator('#dwb-transition-log').count() == 0
     assert page.evaluate("customElements.get('dynamic-weather-background').getStubConfig({states:{'weather.example':{}}}).entity") == 'weather.example'
@@ -44,6 +44,7 @@ with sync_playwright() as pw:
       document.body.append(editor);
       return !editor.shadowRoot.querySelector('#weather-diagnostics');
     }""")
+    assert page.evaluate("typeof globalThis.DWBPhysicalPlants==='function'")
     assert not errors, errors
-    print('OK: jeden zasób HACS ładuje trzy lokalne moduły, rejestracja Classic/WebGL/ustawień, diagnostyka domyślnie wyłączona')
+    print('OK: jeden zasób HACS ładuje cztery lokalne moduły, rejestracja Classic/WebGL/ustawień, diagnostyka domyślnie wyłączona')
     browser.close()

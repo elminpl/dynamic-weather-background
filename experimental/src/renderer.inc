@@ -38,6 +38,9 @@ const SKY_BUDGETS=[
   {tier:'high',pixels:950000,fps:60}
 ];
 
+// Dotyk nie mierzy mocy GPU; Auto może wybrać High, zachowując 30 FPS.
+const TOUCH_BUDGETS=SKY_BUDGETS.map(b=>b.tier==='high'?{...b,fps:30}:b);
+
 // Na desktopie utrzymujemy czytelność obrazu także przy wolniejszym GPU.
 const DESKTOP_BUDGETS=[
   {tier:'low',pixels:720000,fps:15,cssScale:.72},
@@ -48,68 +51,85 @@ const DESKTOP_BUDGETS=[
 ];
 
 class SkyPacing {
-  constructor(mode,touch){
-    this.mode=mode;
-    this.desktop=mode==='auto'&&!touch;
-    this.ceiling=mode==='p30'?2:touch?3:4;
-    this.level=mode==='p30'?1:touch?2:3;
+  // ui: 0 — brak dowodu, 1 — zapas GPU i szybki submit, 2 — zadanie poza draw/nawigacja.
+  // Lokalne e/f/a/p/l/r/m: czas okna, FPS, odstępy, P95, spóźnienia, realizacja celu, busy.
+  constructor(q,v){
+    this.mode=q;
+    this.desktop=q==='auto'&&!v;
+    this.ceiling=q==='p30'?2:4;
+    this.level=q==='p30'?1:3;
     this.hold=0;
+    this.retry=[];
     this.reset();
   }
   reset(){
     this.next=0;
     this.start=null;
-    this.stats='';this.bad=0;
+    this.stats='';this.bad=this.gpuBad=0;this.ui=0;this.cause='';
     this.stable=0;
   }
-  get budget(){return (this.desktop?DESKTOP_BUDGETS:SKY_BUDGETS)[this.level]}
+  get budgets(){return this.desktop?DESKTOP_BUDGETS:this.mode==='auto'?TOUCH_BUDGETS:SKY_BUDGETS}
+  get budget(){return this.budgets[this.level]}
   get period(){return 1000/(this.mode==='p30'?15:this.budget.fps)}
   // Zachowaj fazę zegara na ekranach 60/90/120 Hz, bez nadrabiania zaległych klatek.
-  due(now){
-    if(now+.5<this.next)return false;
-    this.next=this.next && now-this.next<this.period ? this.next+this.period : now+this.period;
+  due(t){
+    if(t+.5<this.next)return false;
+    this.next=this.next && t-this.next<this.period ? this.next+this.period : t+this.period;
     return true;
   }
-  sample(now,busy){
-    if(this.start===null || now-this.previous>5000){
-      this.bad=0;this.start=this.previous=now;this.drawn=busy?null:now;
+  sample(t,b,g=null,ui=0){
+    if(this.start===null || t-this.previous>5000){
+      this.bad=this.gpuBad=0;this.ui=0;this.previous=t;this.start=t+4000;this.drawn=null;
       this.frames=this.blocked=0;this.gaps=[];
       this.stable=0;
       return;
     }
 
-    this.previous=now;
-    if(busy)this.blocked++;
+    this.previous=t;
+    if(t<this.start){this.drawn=b?null:t;return}
+    this.ui=Math.max(this.ui,ui);
+    if(b)this.blocked++;
     else {
       this.frames++;
-      if(this.drawn!=null)this.gaps.push(now-this.drawn);
-      this.drawn=now;
+      if(this.drawn!=null)this.gaps.push(t-this.drawn);
+      this.drawn=t;
     }
-    const elapsed=now-this.start;
-    if(elapsed<2000)return;
-    const fps=this.frames*1000/elapsed;
-    const gaps=this.gaps.sort((a,b)=>a-b);
-    const p95=gaps[Math.ceil(gaps.length*.95)-1]||0;
-    const late=gaps.filter(ms=>ms>this.period*1.5+.5).length;
-    this.stats=this.frames?fps.toFixed(1)+' kl./s · '+Math.round(elapsed/this.frames)+' ms'+(p95?' · P95 '+Math.round(p95)+' ms':''):'GPU zajęte';
-    const ratio=fps*this.period/1000;
-    const misses=this.blocked/Math.max(1,this.frames+this.blocked);
-    const overloaded=ratio<.82 || misses>.18 || (late>=3 && late>gaps.length*.12);
-    this.bad=overloaded?this.bad+1:0;
-    const smooth=ratio>.94 && misses<.05 && late<=1 && p95<=this.period*1.5+.5;
-    this.stable=smooth?this.stable+1:0;
-    if(this.bad>=(ratio<.6||misses>.4?1:2) && this.level>0){
-      this.bad=0;
-      this.level--;this.next=now+this.period;this.drawn=null;
-      this.hold=now+30000;
+    const e=t-this.start;
+    if(e<2000)return;
+    const f=this.frames*1000/e;
+    const a=this.gaps.sort((a,b)=>a-b);
+    const p=a[Math.ceil(a.length*.95)-1]||0;
+    const l=a.filter(ms=>ms>this.period*1.5+.5).length;
+    this.stats=this.frames?f.toFixed(1)+' kl./s · '+Math.round(e/this.frames)+' ms'+(p?' · P95 '+Math.round(p)+' ms':''):'GPU zajęte';
+    const r=f*this.period/1000;
+    const m=this.blocked/Math.max(1,this.frames+this.blocked);
+    const F=r<.82||m>.18||(l>=3&&l>a.length*.12),G=g>this.period*1.15;
+    const U=this.ui===2||F&&(this.ui===1||g>0&&g<this.period*.8);
+    const o=G||F&&!U;
+    this.cause=G?'GPU':U?'UI':F?'klatki':'OK';
+    this.stats+=' · '+this.cause;
+    this.bad=o?this.bad+1:0;this.gpuBad=G?this.gpuBad+1:0;
+    const A=this.mode==='auto';
+    const s=!U&&!o&&(A?r>.94&&m<.08&&l<=Math.max(1,a.length*.08)&&p<=this.period*2+.5:r>.97&&m<.02&&l<=1&&p<=this.period*1.5+.5);
+    const n=this.budgets[this.level+1];
+    const h=!g||!n||g*n.pixels/this.budget.pixels*(n.tier===this.budget.tier?1:2.2)<800/(this.mode==='p30'?15:n.fps);
+    this.headroom=h;
+    this.stable=A&&this.level>=this.ceiling?0:s&&h?this.stable+1:A&&!o&&h?Math.max(0,this.stable-.25):0;
+    // Bez timera wymagamy 12 s dowodów; pojedynczy wolny start nie uruchamia kaskady.
+    if((this.gpuBad>=3||this.bad>=6) && t>=(this.downAt||0) && this.level>0){
+      this.bad=this.gpuBad=0;
+      this.retry[this.level]=t+300000;
+      this.level--;this.next=t+this.period;this.drawn=null;
+      this.downAt=t+20000;this.hold=t+60000;this.start=t+4000;
       this.stable=0;
-    }else if(this.stable>=6 && now>=this.hold && this.level<this.ceiling){
-      this.level++;this.next=now+this.period;this.drawn=null;
+    }else if(s&&h&&this.stable>=(g?15:30) && t>=this.hold && t>=(this.retry[this.level+1]||0) && this.level<this.ceiling){
+      this.level++;this.next=t+this.period;this.drawn=null;
       this.stable=0;
+      this.downAt=t+10000;this.hold=t+30000;this.start=t+4000;
     }
 
-    this.start=now;
-    this.frames=this.blocked=0;this.gaps=[];
+    this.start=Math.max(this.start,t);
+    this.frames=this.blocked=0;this.gaps=[];this.ui=0;
   }
 }
 
@@ -186,8 +206,8 @@ class SkyRenderer {
     const opts = {
       alpha: true,
       premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
+      antialias: true,
+      depth: true,
       stencil: false,
       preserveDrawingBuffer: this.retainFrame,
       powerPreference: "low-power",
@@ -223,6 +243,7 @@ class SkyRenderer {
     this.gl2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
     // Cinema renders its history in RGBA16F, which needs a float/half-float color buffer extension.
     this.cinemaOK = this.gl2 && !this.software && !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
+    this.plants = null;
     this.program = null;
     this.cloud = null;
     this.shapeTex = this.detailTex = null;
@@ -236,6 +257,8 @@ class SkyRenderer {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     this.texture = this._noiseTexture(gl);
     this.stars = starTexture(gl);
+    this.ground = globalThis.DWBPhysicalGround?.(this);
+    this.cloudShadow=globalThis.DWBPhysicalCloudShadow?.(this,SKY_PRECISION+SKY_COMMON,SKY_FRAG,CLOUD_PASS);
   }
 
   // Packs two z-shifted copies of deterministic 256x256 noise into R and G so the
@@ -245,6 +268,7 @@ class SkyRenderer {
     const rnd = mulberry32(20261215);
     const r = new Uint8Array(size * size);
     for (let i = 0; i < r.length; i++) r[i] = (rnd() * 256) | 0;
+    this.landNoise=r;
     const data = new Uint8Array(size * size * 4);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
@@ -283,7 +307,8 @@ class SkyRenderer {
     const q = QUALITY[name] || QUALITY.medium;
     let defines = `#define STEPS ${q.steps}\n#define LSTEPS ${q.light}\n`;
     if (q.cloud) defines += "#define CLOUD_TEX\n#define SHAFT_STEPS 16\n";
-    const main = this._program(SKY_VERT, defines + SKY_FRAG);
+    const frag=this.cloudShadow?.extend(SKY_FRAG)||SKY_FRAG;
+    const main = this._program(SKY_VERT, defines + (this.ground?.shader(frag)||frag));
     let cloud = null;
     if (main && q.cloud) {
       cloud = this._program(SKY_VERT3, `#version 300 es\n${defines}${CLOUD_HEAD}${SKY_COMMON}${CLOUD_PASS}`);
@@ -306,6 +331,7 @@ class SkyRenderer {
     this.program = main.prog;
     this.u = main.u;
     this.cloud = cloud;
+    this.cloudShadow?.configure(q);
     this._reset = true;
     if (!cloud) this._dropHistory();
   }
@@ -488,9 +514,16 @@ class SkyRenderer {
 
   _uniforms(u, s, v, w, h) {
     const gl = this.gl;
-    const f1 = (name, x) => u[name] && gl.uniform1f(u[name], x);
-    const f2 = (name, x, y) => u[name] && gl.uniform2f(u[name], x, y);
-    const f3 = (name, a) => u[name] && gl.uniform3f(u[name], a[0], a[1], a[2]);
+    // Cache należy do konkretnego programu, także po odtworzeniu kontekstu.
+    const cache=u.values??={};
+    const changed=(n,x,y,z)=>{
+      const a=cache[n]??=[];
+      if(a.length&&Object.is(a[0],x)&&Object.is(a[1],y)&&Object.is(a[2],z))return false;
+      a[0]=x;a[1]=y;a[2]=z;return true;
+    };
+    const f1 = (n, x) => u[n] && !Object.is(cache[n],x) && (cache[n]=x,gl.uniform1f(u[n], x));
+    const f2 = (n, x, y) => u[n] && changed(n,x,y) && gl.uniform2f(u[n], x, y);
+    const f3 = (n, a) => u[n] && changed(n,a[0],a[1],a[2]) && gl.uniform3f(u[n], a[0], a[1], a[2]);
     f2("uRes", w, h);
     f1("uCssHeight",this.cssH||h);
     f1("uTime", v.time);
@@ -512,6 +545,7 @@ class SkyRenderer {
     f1("uFront", v.front);
     f2("uPar", v.par[0], v.par[1]);
     f1("uScenery", v.scenery);
+    this.cloudShadow?.bind(u);
   }
 
   // Cinema cloud pass. Static snapshots (v.snap) average eight Halton-jittered passes for
@@ -571,6 +605,7 @@ class SkyRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, cw, ch);
     const passes = v.snap ? 8 : 1;
+    v.gpu?.begin('clouds');
     for (let i = 0; i < passes; i++) {
       const src = this.hist[this.histIdx];
       const dst = this.hist[1 - this.histIdx];
@@ -591,6 +626,7 @@ class SkyRenderer {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       this.histIdx = 1 - this.histIdx;
     }
+    v.gpu?.end();
     this._reset = false;
     this._prevPar = [v.par[0], v.par[1]];
     this._prevWind = [v.wind[0], v.wind[1]];
@@ -607,6 +643,9 @@ class SkyRenderer {
     if (this.cloud && this._drawClouds(s, v, w, h) === false) {
       if (this.failed || !this.program) return;
     }
+    if(s.physical>.5&&v.scenery>.5)this.plants??=globalThis.DWBPhysicalPlants?.(this,this.cloudShadow?.extend(SKY_PRECISION+SKY_COMMON)||(SKY_PRECISION+SKY_COMMON),SKY_FRAG);
+    v.gpu?.begin('sky');
+    if(s.physical>.5&&v.scenery>.5)this.cloudShadow?.update(s,v);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
     gl.useProgram(this.program);
@@ -626,14 +665,22 @@ class SkyRenderer {
       gl.uniform1i(u.uClouds, 3);
     }
     this._uniforms(u, s, v, w, h);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    this.ground?.bind(u,s,v);
+    // Pełnoekranowy trójkąt zapisuje każde RGBA; blending/depth/scissor są wyłączone.
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if(s.physical>.5&&v.scenery>.5&&v.plants!==false){
+      this.plants?.draw(s,v);
+    }
+    v.gpu?.end();
     this.clearFence();
     if(v.trackGPU && this.gl2)this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
   }
 
   dispose() {
+    this.plants?.dispose();
+    this.ground?.dispose();
+    this.cloudShadow?.dispose();
+    this.autoGpu?.dispose();
     this.canvas.removeEventListener("webglcontextlost", this._onLost);
     this.canvas.removeEventListener("webglcontextrestored", this._onRestored);
     const gl = this.gl;
@@ -654,6 +701,6 @@ class SkyRenderer {
   }
 }
 
-export { SkyRenderer, buildSkyTarget, QUALITY };
+export { SkyRenderer, SkyPacing, buildSkyTarget, QUALITY, landState, skyClock, stormPulse };
 
 

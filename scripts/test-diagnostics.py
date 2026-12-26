@@ -38,8 +38,9 @@ with sync_playwright() as pw:
         }""",[sources,goal])
         page.wait_for_function("!lab.$('benchTarget').disabled",timeout=45000)
         result=page.evaluate("lab.$('benchResult').textContent")
-        print(label,result,flush=True)
+        print(label+' (symulowany ekran, SwiftShader)',result,flush=True)
         assert f'/ {goal} FPS' in result and 'P95' in result and not errors,(result,errors)
+        assert 'GPU' in result,result
         if goal==60:
             page.evaluate("async()=>{const el=lab.$('engine');el.value='classic';el.dispatchEvent(new Event('change'));await new Promise(requestAnimationFrame);lab.$('benchStart').click();}")
             page.wait_for_function("!lab.$('benchTarget').disabled",timeout=45000)

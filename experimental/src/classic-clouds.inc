@@ -1,9 +1,11 @@
 // Dwie bezszwowe warstwy szumu. Koszt generowania ponosimy tylko przy
 // zmianie pory lub pogody. Klatki animacji przesuwają gotowe tekstury.
 let cloudCache;
-function cloudTile(layer,cover,night,storm,low){
-  const tile=document.createElement('canvas'),w=tile.width=512,h=tile.height=192;
-  const ctx=tile.getContext('2d'),img=ctx.createImageData(w,h);
+// Stałe pola obu warstw są niezależne od zachmurzenia i oświetlenia.
+const cloudFields=[];
+function classicCloudField(layer){
+  if(cloudFields[layer])return cloudFields[layer];
+  const w=512,h=192;
   let seed=2179+layer*371;
   const grid=Float32Array.from({length:65536},()=>{
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -16,8 +18,6 @@ function cloudTile(layer,cover,night,storm,low){
     const p=(j&255)*256,q=((j+1)&255)*256,l=i%n,r=(i+1)%n;
     return (grid[p+l]*(1-a)+grid[p+r]*a)*(1-b)+(grid[q+l]*(1-a)+grid[q+r]*a)*b;
   }
-  const shade=night?[28,39,62]:storm?[47,60,78]:low?[96,82,104]:[103,127,154];
-  const lit=night?[107,124,151]:storm?[153,165,179]:low?[255,192,145]:[255,253,248];
   const field=new Float32Array(w*h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const u=x/w,v=y/h;
@@ -27,6 +27,15 @@ function cloudTile(layer,cover,night,storm,low){
       f+=k*noise(u+warp,v*(layer?1.05:1.75)+warp,n);
     field[y*w+x]=f;
   }
+  cloudFields[layer]=field;
+  return field;
+}
+function cloudTile(layer,cover,night,storm,low){
+  const tile=document.createElement('canvas'),w=tile.width=512,h=tile.height=192;
+  const ctx=tile.getContext('2d'),img=ctx.createImageData(w,h);
+  const field=classicCloudField(layer),smooth=x=>x*x*(3-2*x);
+  const shade=night?[28,39,62]:storm?[47,60,78]:low?[96,82,104]:[103,127,154];
+  const lit=night?[107,124,151]:storm?[153,165,179]:low?[255,192,145]:[255,253,248];
   for(let i=0;i<field.length;i++){
     const y=Math.floor(i/w),v=y/h,f=field[i];
     const density=smooth(Math.max(0,Math.min(1,(f-.69+cover*.54-v*v*.12)*5)));
