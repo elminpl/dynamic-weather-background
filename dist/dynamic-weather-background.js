@@ -1,5 +1,5 @@
-/* Dynamic Weather Background v2.2.0 | MIT | No runtime dependencies. */
-export const VERSION = "2.2.0";
+/* Dynamic Weather Background v2.2.1 | MIT | No runtime dependencies. */
+export const VERSION = "2.2.1";
 export const CONDITIONS = ["sunny", "clear-night", "partlycloudy", "cloudy", "rainy", "pouring", "snowy", "snowy-rainy", "fog", "lightning", "lightning-rainy", "windy", "windy-variant", "hail", "exceptional"];
 const TRANSLATIONS = {
   "en": {

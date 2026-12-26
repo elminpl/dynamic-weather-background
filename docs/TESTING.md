@@ -403,3 +403,8 @@ Testy lab-regression i Auto wyłączają losowy pokaz, aby kontrolowane scenariu
 `node scripts/test-preview-transition.mjs` sprawdza sześciusekundowe easing, monotoniczne stany pośrednie, dokładny cel, niezmienność wejścia, kierunki jednostkowe również dla przeciwnych wektorów, krótkie kąty, przerwanie nowym celem, pauzę i reset.
 
 `python3 scripts/test-preview-transition.py` porównuje rzeczywiste piksele Canvas 2D na początku, w połowie, na końcu i przy przerwaniu przenikania Classic. Sprawdza też zwolnienie kopii i pauzę. Następnie ładuje rzeczywistą stronę, przechwytując draw WebGL: pogoda/godzina oraz kolejne losowanie muszą przejść przez stan pośredni, dojść do celu i zachować renderer/zegar. Część WebGL ma kontrolowane draw i nie jest pomiarem GPU. Regresje storm-preview, preview-demo, preview-timing i lab-regression nadal obowiązują.
+
+
+### Responsywne ustawienia
+
+`python3 scripts/test-settings-layout.py` sprawdza rzeczywisty zbudowany moduł ustawień w Chromium, z syntetycznym HA. Obejmuje manager i edytor karty, PL/EN, szerokości 320, 390, 430, 768 i 1280 px oraz tekst 140% i 200% przy 390 px: łącznie 28 kombinacji. Długie nazwy encji, rozwinięte wybory dashboardów i aktywne suwaki Frosted nie mogą wychodzić poza host ani ekran. Pola ukrywane zależnie od konfiguracji nie mogą zajmować miejsca, również po wyłączeniu silnika. `--capture /tmp/settings-mobile.png` zapisuje syntetyczny widok mobilny PL. Test nie łączy się z prywatną instancją HA.

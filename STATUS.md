@@ -798,3 +798,19 @@ Końcowa regresja lab-regression przeszła (rzeczywiste renderowanie, brak resta
 Na prośbę użytkownika podniesiono wersję źródłową z 2.1.0 do 2.2.0 na feature/cielo-renderer. Uporządkowano dwujęzyczny changelog wokół końcowej implementacji, dodano RELEASE-NOTES-2.2.md i instrukcję aktualizacji czterech modułów. Usunięto z aktualnej instrukcji instalacji nieaktualne odniesienia do trzech plików i v2.1.0. Dane profili i migracja mountains→hills pozostają zgodne. Samodzielny pokaz jest wyraźnie oddzielony od funkcji dashboardów HA.
 
 Przeszedł test-release-package: jeden zasób wejściowy ładuje cztery lokalne moduły i rejestruje Classic/WebGL/ustawienia. Build deterministyczny: Physical 121218 B, ustawienia/Classic 120396 B, roślinność 120836 B. Silniki i shadery pozostają jak przed podbiciem; zmieniła się wersja wejścia i ustawień. Wcześniejsze testy funkcjonalne odnotowano wyżej; nie są pomiarami urządzeń HA. Main bez zmian, brak tagu, GitHub Release i wdrożenia do HA. Scalenie dist/CHANGELOG do main uruchomi workflow publikujący v2.2.0; wymaga osobnej zgody zgodnie z AGENTS.md. Wycofanie: revert commitu przygotowania wersji.
+
+
+## Publikacja i aktualizacja 2.2.0 — 26.12.2026
+
+Po wyraźnej zgodzie użytkownika scalono [PR #4](https://github.com/elminpl/dynamic-weather-background/pull/4) do main. Commit scalenia: 73ff4c86932773905e4dc54189197a72e5532c63. Obie kontrole pakietu GitHub przeszły, podobnie workflow publikacji. [v2.2.0](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.0) jest publicznym stabilnym wydaniem, z czterema plikami JS i opisem PL/EN. Pobrane załączniki porównano bajtowo z przygotowanym dist — wszystkie zgodne. Feature zsynchronizowano z opublikowanym main.
+
+Marketplace odświeżył dane i zainstalował v2.2.0. Odczyt po zapisie potwierdził installed_version=latest_version=v2.2.0, in_progress=false i brak oczekującej aktualizacji. Pozostał jeden zasób wejściowy z zapytaniem wersji v2.2.0; pozostałe zasoby oraz konfiguracje dashboardów są niezmienione. Nie restartowano HA i nie zmieniano profili konta. Przed zmianą zachowano poprzednie pliki wydania 2.1.0 i odczyt konfiguracji poza repozytorium. Cofnięcie polega na pobraniu v2.1.0 tego samego repozytorium przez Marketplace i odświeżeniu przeglądarki; nie wymaga przywracania całego HA.
+
+Weryfikacja obrazu pozostaje do potwierdzenia na urządzeniu użytkownika: funkcja zrzutów dashboardu HA jest wyłączona, a adres LAN jest nieosiągalny z chmury (ERR_TUNNEL_CONNECTION_FAILED). Nie deklarujemy sprawdzenia obrazu ani FPS na HA. Poproszono użytkownika o pełne odświeżenie i sprawdzenie Podglądu po aktualizacji.
+
+
+## Układ ustawień na telefonie — 2.2.1
+
+Użytkownik potwierdził, że błąd dotyczy wyłącznie formularza. Odtworzono przepełnienie: przy szerokości 320 px dokument miał 446 px. Przyczyną były minimalne szerokości siatki i natywnych list wyboru oraz szerokość uwzględniająca dodatkowy padding. Wprowadzono border-box, kolumny minmax(0,1fr) i osobny układ list wyboru, checkboxów oraz suwaków. Poniżej 600 px listy są pod etykietami. Zachowano ukrywanie nieaktywnych pól. Nie zmieniano renderowania, profili ani konfiguracji dashboardów.
+
+Nowy test-settings-layout przeszedł 28 kombinacji: manager i edytor, PL/EN, 320–1280 px oraz tekst do 200%, długie encje, aktywne suwaki Frosted i ukrywanie pól po wyłączeniu silnika. Test wykrywał przepełnienie przed poprawką. Sprawdzono lokalny syntetyczny zrzut mobilny, bez prywatnych danych HA. Testy editor, sync i pakietu przeszły. To walidacja układu w Chromium, nie pomiar FPS ani weryfikacja obrazu na urządzeniu użytkownika. Przygotowano wersję naprawczą 2.2.1. Wycofanie: revert poprawki; po publikacji pobranie v2.2.0 przez Marketplace i odświeżenie przeglądarki.

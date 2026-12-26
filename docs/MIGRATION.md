@@ -22,7 +22,7 @@ Zachowano dotychczasowe karty Classic i klucze profilu. Przed przejściem z inli
 Poniższa szczegółowa dokumentacja dotyczy zgodnej karty Classic `custom:dynamic-weather-background`. Model Physical Sky i jego ograniczenia opisuje [PHYSICAL-SKY](PHYSICAL-SKY.md).
 
 
-**Documented version:** 2.2.0
+**Documented version:** 2.2.1
 
 The project originated from an inline Lovelace module.
 
@@ -41,7 +41,7 @@ Publishing files on GitHub leaves your existing Home Assistant installation unch
 
 # Migracja z modułu inline
 
-**Wersja opisana w dokumencie:** 2.2.0
+**Wersja opisana w dokumencie:** 2.2.1
 
 Projekt powstał na podstawie modułu inline w zasobach Lovelace.
 
