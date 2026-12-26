@@ -814,3 +814,10 @@ Weryfikacja obrazu pozostaje do potwierdzenia na urządzeniu użytkownika: funkc
 Użytkownik potwierdził, że błąd dotyczy wyłącznie formularza. Odtworzono przepełnienie: przy szerokości 320 px dokument miał 446 px. Przyczyną były minimalne szerokości siatki i natywnych list wyboru oraz szerokość uwzględniająca dodatkowy padding. Wprowadzono border-box, kolumny minmax(0,1fr) i osobny układ list wyboru, checkboxów oraz suwaków. Poniżej 600 px listy są pod etykietami. Zachowano ukrywanie nieaktywnych pól. Nie zmieniano renderowania, profili ani konfiguracji dashboardów.
 
 Nowy test-settings-layout przeszedł 28 kombinacji: manager i edytor, PL/EN, 320–1280 px oraz tekst do 200%, długie encje, aktywne suwaki Frosted i ukrywanie pól po wyłączeniu silnika. Test wykrywał przepełnienie przed poprawką. Sprawdzono lokalny syntetyczny zrzut mobilny, bez prywatnych danych HA. Testy editor, sync i pakietu przeszły. To walidacja układu w Chromium, nie pomiar FPS ani weryfikacja obrazu na urządzeniu użytkownika. Przygotowano wersję naprawczą 2.2.1. Wycofanie: revert poprawki; po publikacji pobranie v2.2.0 przez Marketplace i odświeżenie przeglądarki.
+
+
+## Publikacja poprawki 2.2.1
+
+[PR #5](https://github.com/elminpl/dynamic-weather-background/pull/5) przeszedł obie kontrole pakietu, w tym nowy test układu w CI, i został scalony do main (0642d4c9e19fe3ca373d33d3096232ddaa12d102). Workflow 51963874818 opublikował stabilne [v2.2.1](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.1). Wszystkie cztery pobrane załączniki JS są bajtowo zgodne z przygotowanym dist. Feature zsynchronizowano z main.
+
+Marketplace zainstalował v2.2.1, a odczyt potwierdził installed_version=available_version=v2.2.1 i pending_upgrade=false. Zapytanie wersji zasobu wejściowego zostało automatycznie podniesione do v2.2.1. Pozostałe 18 zasobów oraz skróty konfiguracji obu dashboardów pozostały niezmienione. Bez restartu HA i bez zapisu profili. Wygląd na telefonie po pełnym odświeżeniu pozostaje do potwierdzenia przez użytkownika; sprawdzony obraz lokalny jest syntetyczny.
