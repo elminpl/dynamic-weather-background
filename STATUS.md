@@ -791,3 +791,10 @@ Podgląd Classic przenika ostatni kadr z nowym przez ten sam okres. Kopia Canvas
 Testy interpolacji Node, rzeczywistych pikseli Classic oraz podłączenia przejścia do strony WebGL przeszły. Przeszedł również test burzy, losowania i formatowania FPS. Zastosowano kontrolowany draw/zegar w testach podłączenia; nie jest to pomiar sprzętowej płynności. Wszystkie cztery pliki dist pozostają niezmienione; main i HA bez zmian. Wycofanie: revert tej poprawki podglądu.
 
 Końcowa regresja lab-regression przeszła (rzeczywiste renderowanie, brak restartu i fallback). Po ponownym użyciu kopii Canvas 2D powtórzono test przenikania: początek, środek, koniec i przerwanie nadal poprawne. Build --check, składnia Python/JS i diff --check poprawne; lokalny HTTP podglądu serwuje aktualne pliki.
+
+
+## Kandydat wydania 2.2.0
+
+Na prośbę użytkownika podniesiono wersję źródłową z 2.1.0 do 2.2.0 na feature/cielo-renderer. Uporządkowano dwujęzyczny changelog wokół końcowej implementacji, dodano RELEASE-NOTES-2.2.md i instrukcję aktualizacji czterech modułów. Usunięto z aktualnej instrukcji instalacji nieaktualne odniesienia do trzech plików i v2.1.0. Dane profili i migracja mountains→hills pozostają zgodne. Samodzielny pokaz jest wyraźnie oddzielony od funkcji dashboardów HA.
+
+Przeszedł test-release-package: jeden zasób wejściowy ładuje cztery lokalne moduły i rejestruje Classic/WebGL/ustawienia. Build deterministyczny: Physical 121218 B, ustawienia/Classic 120396 B, roślinność 120836 B. Silniki i shadery pozostają jak przed podbiciem; zmieniła się wersja wejścia i ustawień. Wcześniejsze testy funkcjonalne odnotowano wyżej; nie są pomiarami urządzeń HA. Main bez zmian, brak tagu, GitHub Release i wdrożenia do HA. Scalenie dist/CHANGELOG do main uruchomi workflow publikujący v2.2.0; wymaga osobnej zgody zgodnie z AGENTS.md. Wycofanie: revert commitu przygotowania wersji.

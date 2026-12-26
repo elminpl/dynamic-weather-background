@@ -2,69 +2,17 @@
 
 ## Unreleased
 
-- Podgląd: sześciusekundowe, łagodne przejścia pogody i pory dnia, także przy kolejnym losowaniu w trakcie zmiany. Physical Sky interpoluje stan na tym samym płótnie; kierunki światła pozostają jednostkowe, a kąty korzystają z krótszej drogi. Classic przenika poprzedni kadr z nowym. Pauza animacji i ograniczenie ruchu pomijają przejście. Bez zmian modułów HA.
+## 2.2.0 (2026-12-26)
 
-- Strona pokazowa: domyślnie jakość Auto i losowa zmiana pogody/godziny co 45 s, wybór odstępu 30/45/90 s, zatrzymanie i przycisk pojedynczego losowania. Ręczna zmiana pogody/daty/godziny zatrzymuje pokaz, a powrót z ukrytej karty nie nadrabia zmian. Losowanie zachowuje zegar animacji i stan Auto. Zaokrąglono wyłącznie etykietę limitu klatek, bez zmiany pomiarów i budżetów. Bez zmian modułów HA.
-
-- Physical Sky: roślinność delikatnie ciemnieje po zwilżeniu deszczem, spójnie z reakcją gruntu; kora reaguje mocniej od liści i trawy. Dodano pełne kadry sezonu/pogody z materiałami fotograficznymi i modelami oraz testy materiału dla lata, jesieni i śniegu na WebGL1/2. Bez zmian geometrii, rozmieszczenia, chmur, Auto i Classic.
-
-- Physical Sky: mokry grunt uwzględnia rzeczywisty kierunek do obserwatora nad zboczem oraz cień koron. Transmisja koron jest liczona raz i współdzielona ze światłem bezpośrednim. Dodano porównanie z niezależnym obliczeniem połysku oraz audyt pełnego obrotu w pionie/poziomie, przy świetle dnia, świtu i nocy. Bez zmian geometrii, populacji roślin, chmur, Auto i Classic.
-
-- Wycofano całkowicie krajobraz górski. Physical Sky i Classic pozostawiają wzgórza i łąki; starsze ustawienie `mountains` przechodzi na `hills`. Usunięto wybór z edytora/podglądu, dane DEM, górskie shadery, modele siedlisk i testy wycofanego wariantu. Zachowano roślinność, materiały, cienie i azymut wzgórz.
-
-
-
-- Build: bezstratne pakowanie statycznego GLSL roślinności z kontrolą odtworzenia źródła i zachowaniem licencji.
-
-- Physical Sky: konserwatywna selekcja całych roślin zasłoniętych przez wzgórza przed wysłaniem ich do GPU. Zachowano pełną populację, geometrię, widoczne rośliny i mapę cieni koron. Obwiednie uwzględniają całą koronę, skalę i pochylenie; brak wystarczającej precyzji wyłącza skrót. Bez zmian shaderów, chmur, Auto i Classic. Dodano testy granic, wierzchołków i ścisłe A/B WebGL1/2.
-
-- Auto: po osiągnięciu maksymalnego poziomu nie nalicza dalszych punktów awansu. Diagnostyka auto-trace-4 pokazuje „osiągnięto limit”, pomija nieistniejącą prognozę i blokady kolejnego awansu, zachowując kontrolę przeciążenia oraz spadku. Po obniżeniu profilu wraca zwykły licznik. Bez zmian progów, budżetów, P30, shaderów i Classic.
-
-- Physical Sky / Auto: drobne zakłócenia około docelowych 30 FPS nie zerują już całego postępu awansu. Dodano łagodny spadek punktacji, zachowując reset przy przeciążeniu, prognozę GPU i blokady. Awans wymaga dobrego bieżącego okna. Diagnostyka auto-trace-3 pokazuje postęp i prognozę; regresja agregatów raportu sprawdza awans Medium → High/30. P30 i shadery bez zmian.
-
-- Physical Sky / Auto na urządzeniach dotykowych: start Medium zamiast Low oraz możliwość awansu do High przy limicie 30 FPS. Poprawiono również budżet używany do prognozy awansu. Dotychczasowy P30 i budżety desktopu pozostają bez zmian. Diagnostyka auto-trace-2 pokazuje nowe poziomy; testy obejmują awans bez timera i rzeczywiste przeciążenie.
-
-- Podgląd Physical Sky: lokalna „Diagnostyka Auto” z kopiowaniem historii decyzji, rozróżnieniem startowego Low i późniejszego spadku, rodzajem wejścia, limitem profilu, odczytem GPU, FPS/P95, busy i blokadami. Diagnostyka nie zmienia progów ani decyzji Auto; bez telemetrii, zmian Classic i pakietów HA.
-
-- Physical Sky / Auto: ochrona jakości przy szybkim GPU i wolnym interfejsie również bez hintu UI, 4 s rozgrzewki, osobne potwierdzenie trwałego przeciążenia GPU i 20 s między kolejnymi obniżeniami. Usunięto możliwość szybkiej kaskady do niskich profili. Podgląd zbiera odczyty potrzebne Auto także przy odznaczonym pomiarze diagnostycznym. Rozszerzono regresje Cinema → Auto, braku timera, skoków obciążenia i redukcji 60 → 30 FPS z zachowaniem High. Bez zmian shaderów, roślinności i Classic.
-
-- Physical Sky: pamięć niezmiennych kątów i odległości roślin ogranicza koszt CPU podczas obrotu kamery. Bez zmiany selekcji, geometrii, shaderów i jakości chmur. Dodano porównania instancji dla 123 ustawień kamery oraz benchmark etapów High/Cinema, oddzielający pomiary programowego WebGL od sprzętowych. Classic bez zmian.
-
-- Physical Sky: dodano ruchome cienie chmur na wzgórza, góry oraz roślinność. Transmisja pochodzi z tych samych funkcji gęstości i warstw co niebo; Cinema używa własnych istniejących tekstur chmur 3D. Cienie uwzględniają kierunek dominującego światła, wiatr, rozwój chmur i wysokość powierzchni. Przygaszają światło bezpośrednie i przeświecanie liści, zachowując rozproszone światło nieba.
-- Mapa cieni jest wspólna dla terenu i roślin, niezależna od kamery, zachowywana między zakładkami i odtwarzana po utracie WebGL. Pauza przy niezmienionych danych pomija jej ponowne liczenie; bezchmurne niebo wyłącza efekt. Zachowano algorytmy i szczegółowość chmur na niebie, cztery moduły pakietu oraz Classic. Bez wdrożenia do HA i zmian main.
-
-- Physical Sky: poprawiono zgłoszony widok 203° — niższe i pełniejsze korony, cieńsze ciemniejsze pnie oraz gałęzie kończące się wewnątrz skupisk liści, także w modelu dalszym. Zawężono skrajne wysokości drzew na granicy lasu.
-- Przywrócono widoczne dalsze wzgórza: łagodne podniesienie terenu dopiero poza 1,7 km, z płynnym przejściem do 4,8 km, oraz dokładniejsze próbkowanie do około 18 km. Pierwszy plan, wysokość oka i stanowiska roślin pozostają bez podnoszenia. Sprawdzanie zasłaniania roślin korzysta z tego samego współczynnika kroku co teren. Bez zmian Classic, gór, main ani HA.
-
-- Physical Sky: korony z drobniejszych skupisk listowia i większą liczbą gałęzi, prześwity i przybliżone rozpraszanie światła przez liście; niższa roślinność na skraju lasu. Kępa trawy ma 24 cieńsze, wygięte źdźbła o różnych wysokościach. Zniknęło progowe przełączanie materiałów trawy i runa.
-- Dodano kierunkowe, miękkie cienie koron na podłożu, korzystające z lokalnej mapy obwiedni roślin. Mapa powstaje przed pierwszym rysowaniem gruntu, jest niezależna od kamery i zachowywana między zakładkami. Cień obejmuje bezpośrednią składową światła; nie zastępuje otoczenia czernią. Włączono żądanie wygładzania krawędzi MSAA dla WebGL. Priorytet realizmu; zwiększono koszt geometrii i pamięci, bez zmian Classic i HA.
-
-- Physical Sky / wzgórza i łąki: lokalne materiały CC0 trawy, runa, ziemi i ściółki (ambientCG / Poly Haven), normalne i szorstkość, dwie skale detalu, reakcja na sezon, śnieg i deszcz. Jedno pole pokrycia terenu steruje materiałem lasu i rozmieszczeniem roślin. Obserwator około 2,2 m nad gruntem; roślinność zajmuje ciągłe obszary zamiast 14 osobnych wysp. Priorytet realizmu; zwiększono populację, bez gwarancji wydajności telefonu. Bez zmian Classic, main i HA. Atrybucja i odtwarzanie atlasów: experimental/assets/ground/README.md.
-
-- Physical Sky: zagęszczono wnętrza istniejących zagajników do 280 dużych drzew (wcześniej 196) oraz dodano 84 młode drzewa i 168 krzewów na obrzeżach. Zachowano otwarte polany, dotychczasowe drzewa i trawę na tych samych miejscach. Układ zagajników jest niezależny od liczby roślin.
-- Podszyt korzysta ze wspólnego materiału i instancingu: krzew ma 72 trójkąty, młode drzewa używają uproszczonego modelu. Najwyżej cztery wywołania instancingu dla roślinności. Krzewy zbyt małe na ekranie lub dalej niż 850 m są pomijane. Bez zmian Classic, głównego renderera i shaderów chmur.
-
-- Physical Sky: szersze, nieregularne korony z sześciu skupisk, rozwidlenia pni, różne proporcje, pochylenia i odcienie drzew. Zagajniki mają niesymetryczne granice i niższe drzewa na obrzeżach. Drobne prześwity listowia wygasają z odległością/śladem piksela; instancing i dotychczasowe przycinanie pozostają zachowane.
-- Budżet siatek zmniejszono do 324 trójkątów blisko i 118 daleko (poprzednio 334/122), bez zwiększania liczby instancji i próbek szumu. Testy obejmują winding, normalne, limity geometrii oraz pionowe kadry z wybranym azymutem. To nadal prototyp roślinności wyłącznie Physical Sky.
-
-- Physical Sky: naprawiono ukośne pasy geometrii nad krajobrazem przy obrocie kamery, m.in. w pionowym widoku 137°. Trójkąty roślinności są teraz przycinane przez GPU bez przenoszenia pojedynczych wierzchołków poza kadr. Dodano regresję dla krawędzi kadru i azymutu 0/360 w WebGL1/2. Modele nadal pozostają prototypem do dalszego dopracowania.
-
-- Physical Sky: prototyp rzeczywistej roślinności 3D na wzgórzach i łąkach. Wspólne modele koron, pni i kęp trawy, instancing, zagajniki, LOD według odległości, zasłanianie przez teren i selekcja poza kadrem. Wspólne światło, sezon, śnieg, mgła i efekty opadów. Bez zmian Classic i chmur.
-- Dodano lokalny moduł `dwb-plants.js` oraz porównanie włącz/wyłącz w podglądzie. Pakiet rozwojowy zawiera cztery pliki JS; nadal rejestruje się tylko jeden zasób wejściowy. Rozwiązanie inspirowane ProceduralTerrains (ZyFou, MIT), bez Three.js i bez CDN. Katalog gwiazd jest pakowany bezstratnie.
-
-- Wzgórza i łąki w Physical Sky i Classic: drobna faktura trawy, nieregularne zagajniki, polany i zróżnicowane korony. Granica lasu wykorzystuje kilka skal istniejących pól terenu, a szczegóły zanikają wraz z odległością i rozmiarem piksela. Zachowano sezonowość, śnieg, azymut i buforowanie Classic; bez nowych modeli, tekstur i próbek szumu.
-
-- Auto odróżnia potwierdzony koszt GPU od opóźnień poza rendererem. Przy rozpoznanym obciążeniu UI chroni jakość chmur i wstrzymuje awans; rzeczywiste przeciążenie GPU nadal ma pierwszeństwo. Wykorzystuje Long Tasks z odjęciem własnego draw/submit, krótką ochronę nawigacji i dostępny zapas GPU.
-- Przywrócono błyski i kanały piorunów w burzy samodzielnego podglądu Physical Sky oraz błyskawice Classic. Pauza animacji i reduced motion je wyłączają; dodatkowego przełącznika piorunów nie dodano.
-
-- Auto wymaga teraz dłuższego potwierdzenia płynności i zapasu wydajności, ignoruje rozgrzewkę oraz pojedyncze skoki. Nieudany poziom jest blokowany na pięć minut; obniżenie jakości ma osobny czas stabilizacji. Bez rozszerzenia GPU pozostają rzeczywiste odstępy klatek i sygnał zajętości WebGL2.
-- Auto wykorzystuje świeże próbki GPU i współdzieli timer z diagnostyką. Dodano ten sam kontroler do samodzielnego podglądu; ręczne high/Cinema pozostają ręczne. Bezstratne pakowanie tablic efemeryd i wspólny dekoder pozwalają zachować limit modułu bez zmiany danych ani shaderów.
-
-- Dodano asynchroniczny pomiar czasu GPU przez EXT_disjoint_timer_query (WebGL1/2), osobno dla nieba/kompozycji i chmur Cinema. Podgląd ma przełącznik pomiaru, a diagnostyka PL/EN pokazuje medianę, P95, liczbę próbek i brak wsparcia. Wyniki disjoint są odrzucane; software WebGL jest oznaczony.
-- Usunięto zbędne czyszczenie bufora przed pełnoekranowym rysowaniem. Zachowano inicjalizację historii Cinema oraz wszystkie shadery, szczegóły chmur i budżety jakości. Build pomija puste linie wybranych sekcji JS, mieszcząc pomiar w trzech modułach HA.
-
-- Physical Sky: ograniczono wysyłanie niezmienionych parametrów shaderów, również w high i obu przebiegach Cinema. Osobny cache programu uwzględnia zmiany składowych wektorów i odtworzenie kontekstu; chmury i budżety jakości pozostają bez zmian.
-- Podgląd: poprawiono harmonogram klatek, aby nie gubił tempa na granicy odświeżania. Licznik pokazuje tempo zleceń, limit i P95, a tryb zastępczy Classic jest jawny. Wynik nie jest pomiarem czasu GPU ani prezentacji ekranu.
+- Physical Sky: hills and meadows with local CC0 photographic ground materials, 3D trees, groves, clearings, shrubs and grass. Classic remains available.
+- Materials respond to season, hemisphere, measured ground snow and rain. Added approximate plant wetting and corrected wet-ground reflections.
+- Moving cloud shadows share the sky's density fields; canopy shadows connect plants to the ground. High/Cinema cloud detail is preserved.
+- Auto uses GPU timing when available and frame/fence measurements otherwise, distinguishing GPU overload from UI disruption. Added warm-up, steadier promotion and downgrade cooldowns. Touch devices start at Medium and may reach High/30; P30 remains a separate profile.
+- Conservative plant selection and cached calculations avoid invisible work while retaining visible populations. Lossless GLSL packing keeps all four modules within HA's size limit.
+- Removed mountains. Existing mountains settings use hills. Azimuth, dashboard selection, account profiles, PL/EN onboarding and separate card-appearance settings remain available.
+- Installation now includes four JavaScript files in one directory. Register only dynamic-weather-background.js; manual upgrades must replace all four files.
+- Standalone showcase: Auto by default, random weather/time, six-second transitions and readable FPS labels. These showcase controls are not automatically enabled on HA dashboards.
+- Validation covers package installation, season/snow state, WebGL1/2, shadows, geometry, occlusion, 360-degree views, interrupted transitions and controlled Auto scenarios. Software WebGL does not replace smoothness and thermal testing on the target device.
 
 ## 2.1.0 (2026-12-20)
 
@@ -160,31 +108,17 @@ Earlier versions, including the internal 1.7.1, were development builds.
 
 ## Niewydane
 
-- Zoptymalizowano pustą przestrzeń dolnej warstwy chmur Physical Sky: w wysokiej precyzji shader pomija pozostałe odczyty szumu, gdy górna granica gęstości gwarantuje wynik zero. Zachowano wszystkie oktawy, szczegóły i budżety jakości dla próbek mogących zawierać chmurę.
-- Dodano porównanie obrazów i kosztu dla wszystkich profili WebGL1/2 oraz Cinema i test surowej gęstości, również przy granicy filtra i dla różnych przesunięć wiatru. Cinema pozostaje na dotychczasowym algorytmie.
+## 2.2.0 (2026-12-26)
 
-- Classic ponownie wykorzystuje stałe pola dwóch warstw chmur przy zmianie pogody i oświetlenia. Kolory i alfa pozostają identyczne; dodatkowy cache ma ograniczone 768 KiB.
-- Cieniowanie gór kończy dalsze sprawdzanie przesłonięcia po osiągnięciu dokładnie zerowego światła, bez przybliżeń i zmiany obrazu.
-- Bezstratnie spakowano słownik PL/EN używany przez Classic. Moduł ustawień jest o około 5,7 kB mniejszy niż w poprzednim etapie optymalizacji, z zachowaniem wszystkich tekstów.
-
-- Zoptymalizowano obliczenia terenu bez zmiany rozdzielczości, geometrii, map i liczby próbek: ponowne użycie stałych i kierunków w Classic oraz stałych odczytów i warunkowych obliczeń cieni w WebGL. Dodano porównanie obrazów RGBA i czasu wykonania.
-
-- Przebudowano góry na podstawie lokalnego wyciągu SRTM Gór Białych: wspólne doliny i nieregularne grzbiety w obu silnikach, z zachowaniem łagodnego pierwszego planu. Dodano źródło, atrybucję i skrypt odtworzenia danych.
-- Classic próbkuje każdy wiersz zbocza osobno, ograniczając pionowe pasy i sztuczne cieniowanie. Cache obejmuje tło i podgląd edytora. Pole wysokości wzgórz Physical Sky pozostaje bez zmian.
-- Dodano uproszczone cienie grzbietów na powierzchni gór i odsłonięte skaliste partie. Zachowano sezon, pomiary śniegu, mgłę i obrót. Teren jest przykładowym krajobrazem, nie mapą okolicy HA.
-
-- Dodano naturalniejsze, sezonowe kolory łąk i lasów w obu nowych silnikach, z datą sceny, uwzględnieniem półkuli i mniejszą sezonowością w tropikach.
-- Pokrywa śnieżna jest osobna od opadu. Obsługiwane atrybuty weather i opcjonalny czujnik pokrywy dostarczają grubość lub procent; poprawne zero usuwa śnieg. Sam mróz lub stan snowy nie bieli już powierzchni. Brak pomiaru oznacza sezonowy grunt bez dodatkowej pokrywy.
-- Dodano wybór czujnika w edytorze PL/EN i profilu HA oraz datę i symulowaną grubość śniegu w podglądzie bez HA. Zachowano buforowanie krajobrazu Classic.
-
-- Delikatnie spłaszczono wzgórza w obu silnikach. W krajobrazie górskim obniżono pierwszy plan i odsunięto większe pasma w dal, z płynnym przejściem od doliny i zachowaniem zamglenia.
-
-- Podgląd bez HA ma suwak azymutu 0–360° z kierunkami świata: obrót nieba i terenu Physical Sky oraz terenu Classic, bez restartu renderera WebGL.
-
-- Dodano wybór krajobrazu „Wzgórza i łąki” / „Góry” w edytorze PL/EN, profilu HA i podglądzie bez HA; domyślnie wzgórza. Wybór synchronizuje się razem z pozostałymi ustawieniami.
-- Physical Sky: ciągła powierzchnia bliskiego terenu, światło zależne od zboczy, zalesienie i łąki związane z podłożem oraz zamglenie zależne od odległości i widoczności. Dalekie pasma pozostają przybliżeniem.
-- Classic w nowym panelu: buforowane pole wysokości, cieniowanie i perspektywa powietrzna zamiast płaskich wycinanych sylwetek. Usunięto sztuczne punkty osad; zachowano poświatę miejską nieba.
-- Krajobraz pozostaje proceduralny. Zmiany oczekują oceny wizualnej na feature, bez publikacji kolejnego wydania i bez zmian prywatnego HA.
+- Physical Sky: wzgórza i łąki z lokalnymi materiałami fotograficznymi CC0, drzewami, zagajnikami, polanami, podszytem i trawą 3D. Zachowano porównanie z silnikiem Classic.
+- Materiały uwzględniają sezon, półkulę, zmierzoną pokrywę śnieżną i deszcz. Uproszczone zwilżenie kory/liści i poprawiony połysk mokrego gruntu.
+- Ruchome cienie chmur korzystają z tych samych pól co niebo; cienie koron łączą roślinność z gruntem. Zachowano jakość chmur high/Cinema.
+- Auto korzysta z czasu GPU, gdy jest dostępny, oraz klatek/fence; rozróżnia przeciążenie GPU i zakłócenia UI. Dodano rozgrzewkę, stabilniejszy awans i blokady szybkiego obniżania. Na dotyku startuje Medium i może awansować do High/30; profil P30 pozostaje osobny.
+- Optymalizacja selekcji i obliczeń roślin ogranicza niewidoczną pracę bez usuwania widocznej populacji. Bezstratne pakowanie GLSL utrzymuje wszystkie cztery moduły w limicie HA.
+- Wycofano wariant górski. Stare ustawienie mountains działa jak hills. Azymut, wybór dashboardów, profile konta, kreator PL/EN i ustawienia wyglądu kart pozostają dostępne.
+- Pakiet instalacyjny obejmuje cztery pliki JS w jednym katalogu; rejestruje się wyłącznie dynamic-weather-background.js. Przy aktualizacji ręcznej trzeba zastąpić wszystkie cztery pliki.
+- Samodzielna strona pokazowa: domyślne Auto, losowanie pogody/godziny, przejścia 6 s i czytelne etykiety FPS. Te kontrolki nie są automatycznie włączane w dashboardach HA.
+- Testy obejmują instalację pakietu, stan sezonu/pokrywy, WebGL1/2, cienie, geometrię, zasłanianie, obrót 360°, przerwane przejścia i kontrolowane scenariusze Auto. Programowy WebGL nie zastępuje testu płynności/nagrzewania na docelowym urządzeniu.
 
 ## 2.1.0 (2026-12-20)
 
