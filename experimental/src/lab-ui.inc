@@ -100,15 +100,24 @@ class LabEditor extends HTMLElement {
     if(c.engine==='cielo')c.engine='physical';
     const root=this.shadowRoot;
     root.innerHTML=`<style>
-      :host{display:block;color:var(--primary-text-color,#213547);font:inherit}
-      article{display:grid;gap:14px;padding:16px;background:var(--card-background-color,#fff);border-radius:18px}
-      fieldset{margin:0;min-width:0;padding:14px;border:1px solid var(--divider-color,#8294ab55);border-radius:14px;display:grid;gap:12px}
+      :host{display:block;min-width:0;max-width:100%;box-sizing:border-box;color:var(--primary-text-color,#213547);font:inherit}
+      *,*::before,*::after{box-sizing:border-box}
+      article{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;width:100%;gap:14px;padding:16px;background:var(--card-background-color,#fff);border-radius:18px}
+      fieldset{margin:0;min-width:0;padding:14px;border:1px solid var(--divider-color,#8294ab55);border-radius:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
       legend{font-weight:600;padding:0 6px;color:var(--primary-color,#126791)}
-      label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
-      select,button{font:inherit;padding:9px;max-width:100%;border-radius:9px;color:inherit;background:var(--secondary-background-color,#eef4fa);border:1px solid #8798ae70}
-      input{accent-color:var(--primary-color,#126791)} input[type=checkbox]{width:19px;height:19px}
+      label{min-width:0;max-width:100%;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+      select,button{min-width:0;box-sizing:border-box;font:inherit;padding:9px;max-width:100%;border-radius:9px;color:inherit;background:var(--secondary-background-color,#eef4fa);border:1px solid #8798ae70}
+      label.choice,label.toggle,label.range{display:grid}
+      label.choice{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+      label.choice select{width:100%}
+      label.toggle{grid-template-columns:minmax(0,1fr) auto}
+      label.range{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+      label.range input{min-width:0;width:100%;margin:0}
+      label.range output{text-align:right}
+      @media(max-width:600px){label.choice{grid-template-columns:minmax(0,1fr)}label.range{grid-template-columns:minmax(0,1fr) auto}label.range span{grid-column:1/-1}}
+      input{accent-color:var(--primary-color,#126791)} input[type=checkbox]{width:19px;height:19px;margin:0;justify-self:end}
       button{cursor:pointer}button.save{background:var(--primary-color,#126791);color:var(--text-primary-color,#fff)}
-      [hidden]{display:none}output{min-width:3em}summary{cursor:pointer}details label{margin:9px 0}
+      [hidden]{display:none!important}output{min-width:3em}summary{cursor:pointer}details label{margin:9px 0}
       .sample{padding:18px;border-radius:12px;background:linear-gradient(125deg,#203952,#608fae 46%,#eca676 48%,#69483c)}
       .sample div{padding:12px;color:white;border-radius:10px}
     </style><article></article>`;
@@ -121,7 +130,7 @@ class LabEditor extends HTMLElement {
     const sky=group(t('Tło pogodowe','Weather background'));
     const controls={};
     const field=(parent,key,label,def,values)=>{
-      const row=add(parent,'label',label);
+      const row=add(parent,'label');row.className=values?'choice':typeof def==='boolean'?'toggle':'range';add(row,'span',label);
       const input=add(row,values?'select':'input');controls[key]=row;input.id=key;
       const val=c[key]??def;
       if(values){

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.2.1 (2026-12-26)
+
+- Fixed overflowing Settings controls on phones. Selectors stack below labels on narrow screens; checkboxes and appearance sliders fit inside the card, including long entity names and enlarged text.
+- Preserved conditional field visibility and existing configuration values. Added 28 PL/EN layout checks for Settings and the card editor at 320–1280 px and text up to 200%.
+
 ## 2.2.0 (2026-12-26)
 
 - Physical Sky: hills and meadows with local CC0 photographic ground materials, 3D trees, groves, clearings, shrubs and grass. Classic remains available.
@@ -107,6 +112,11 @@ Earlier versions, including the internal 1.7.1, were development builds.
 # Historia zmian
 
 ## Niewydane
+
+## 2.2.1 (2026-12-26)
+
+- Naprawiono wychodzenie kontrolek Ustawień poza kartę na telefonach. Na wąskim ekranie listy wyboru są pod etykietami, a checkboxy i suwaki wyglądu mieszczą się w karcie, także przy długich nazwach encji i powiększonym tekście.
+- Zachowano warunkowe ukrywanie pól i istniejące wartości konfiguracji. Dodano 28 testów układu PL/EN dla Ustawień i edytora karty: 320–1280 px oraz tekst do 200%.
 
 ## 2.2.0 (2026-12-26)
 

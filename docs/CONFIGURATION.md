@@ -23,7 +23,7 @@ Zachowano dotychczasowe karty Classic i klucze profilu. Przed przejściem z inli
 Poniższa szczegółowa dokumentacja dotyczy zgodnej karty Classic `custom:dynamic-weather-background`. Model Physical Sky i jego ograniczenia opisuje [PHYSICAL-SKY](PHYSICAL-SKY.md).
 
 
-**Documented version:** 2.2.0
+**Documented version:** 2.2.1
 
 The tables list the defaults. You can also use the visual card editor in Home Assistant.
 
@@ -95,7 +95,7 @@ Configuration normalization removes the obsolete `target_path`, `target_paths`, 
 
 # Konfiguracja — Dynamic Weather Background
 
-**Wersja opisana w dokumencie:** 2.2.0
+**Wersja opisana w dokumencie:** 2.2.1
 
 Poniżej opisano wartości domyślne. Kartę można skonfigurować również wizualnie w interfejsie Home Assistant.
 

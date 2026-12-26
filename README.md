@@ -5,7 +5,7 @@ Animated weather backgrounds for Home Assistant dashboards. Choose **Physical Sk
 [![Latest release](https://img.shields.io/github/v/release/elminpl/dynamic-weather-background)](https://github.com/elminpl/dynamic-weather-background/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**Source version:** 2.2.0 · **Interface languages:** English and Polish · **License:** MIT.
+**Source version:** 2.2.1 · **Interface languages:** English and Polish · **License:** MIT.
 
 Version 2.2 adds detailed hills and meadows, 3D vegetation, ground and canopy shadows, and more stable Auto quality. PL/EN setup, Classic and synchronized dashboard profiles remain available. See [2.2 release notes](docs/RELEASE-NOTES-2.2.md).
 
@@ -26,7 +26,7 @@ For manual installation, copy **all files** from `dist` or the release assets in
 
 **Package 2.2:** copy all four local modules from `dist/`. The plant module loads through the entry module; do not register it as another entry resource.
 
-Add `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.2.0` as a JavaScript module resource. Companion modules load from that same directory. Remove previous inline copies before installing the file package, following [migration](docs/MIGRATION.md).
+Add `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.2.1` as a JavaScript module resource. Companion modules load from that same directory. Remove previous inline copies before installing the file package, following [migration](docs/MIGRATION.md).
 
 ## First-run setup
 
@@ -100,7 +100,7 @@ Build using `python3 scripts/build-sky.py`, verify using `python3 scripts/build-
 
 Animowane tło pogody dla dashboardów Home Assistant. Do wyboru **Physical Sky WebGL** i **Classic**, oddzielne efekty wyglądu kart oraz synchronizacja ustawień przez konto HA.
 
-**Wersja źródłowa:** 2.2.0 · **Języki interfejsu:** polski i angielski · **Licencja:** MIT.
+**Wersja źródłowa:** 2.2.1 · **Języki interfejsu:** polski i angielski · **Licencja:** MIT.
 
 Wersja 2.2 dodaje szczegółowe wzgórza i łąki, roślinność 3D, cienie i stabilniejsze Auto. Kreator PL/EN, Classic i synchronizowane profile pozostają dostępne. Szczegóły: [opis wydania 2.2](docs/RELEASE-NOTES-2.2.md).
 
@@ -112,7 +112,7 @@ Punktem wyjścia do prac nad wersją WebGL był [Cielo Weather Card](https://git
 
 W HACS / Marketplace dodaj `https://github.com/elminpl/dynamic-weather-background` jako własne repozytorium kategorii **Dashboard**. Pobierz Dynamic Weather Background i odśwież przeglądarkę. HACS pobiera cztery pliki JS z wydania. Jedynym rejestrowanym zasobem jest `dynamic-weather-background.js`.
 
-Przy instalacji ręcznej skopiuj **wszystkie cztery pliki** z `dist` lub załączników wydania do `/config/www/dynamic-weather-background/`. Zarejestruj moduł `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.2.0`. Trzy moduły towarzyszące są ładowane z tego samego katalogu. Poprzednie zasoby inline usuń zgodnie z [instrukcją migracji](docs/MIGRATION.md).
+Przy instalacji ręcznej skopiuj **wszystkie cztery pliki** z `dist` lub załączników wydania do `/config/www/dynamic-weather-background/`. Zarejestruj moduł `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.2.1`. Trzy moduły towarzyszące są ładowane z tego samego katalogu. Poprzednie zasoby inline usuń zgodnie z [instrukcją migracji](docs/MIGRATION.md).
 
 Po instalacji **otwórz dowolny dashboard HA i odśwież przeglądarkę** jako administrator. Przy pierwszym uruchomieniu pojawi się kreator.
 

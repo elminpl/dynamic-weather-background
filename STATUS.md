@@ -807,3 +807,10 @@ Po wyraźnej zgodzie użytkownika scalono [PR #4](https://github.com/elminpl/dyn
 Marketplace odświeżył dane i zainstalował v2.2.0. Odczyt po zapisie potwierdził installed_version=latest_version=v2.2.0, in_progress=false i brak oczekującej aktualizacji. Pozostał jeden zasób wejściowy z zapytaniem wersji v2.2.0; pozostałe zasoby oraz konfiguracje dashboardów są niezmienione. Nie restartowano HA i nie zmieniano profili konta. Przed zmianą zachowano poprzednie pliki wydania 2.1.0 i odczyt konfiguracji poza repozytorium. Cofnięcie polega na pobraniu v2.1.0 tego samego repozytorium przez Marketplace i odświeżeniu przeglądarki; nie wymaga przywracania całego HA.
 
 Weryfikacja obrazu pozostaje do potwierdzenia na urządzeniu użytkownika: funkcja zrzutów dashboardu HA jest wyłączona, a adres LAN jest nieosiągalny z chmury (ERR_TUNNEL_CONNECTION_FAILED). Nie deklarujemy sprawdzenia obrazu ani FPS na HA. Poproszono użytkownika o pełne odświeżenie i sprawdzenie Podglądu po aktualizacji.
+
+
+## Układ ustawień na telefonie — 2.2.1
+
+Użytkownik potwierdził, że błąd dotyczy wyłącznie formularza. Odtworzono przepełnienie: przy szerokości 320 px dokument miał 446 px. Przyczyną były minimalne szerokości siatki i natywnych list wyboru oraz szerokość uwzględniająca dodatkowy padding. Wprowadzono border-box, kolumny minmax(0,1fr) i osobny układ list wyboru, checkboxów oraz suwaków. Poniżej 600 px listy są pod etykietami. Zachowano ukrywanie nieaktywnych pól. Nie zmieniano renderowania, profili ani konfiguracji dashboardów.
+
+Nowy test-settings-layout przeszedł 28 kombinacji: manager i edytor, PL/EN, 320–1280 px oraz tekst do 200%, długie encje, aktywne suwaki Frosted i ukrywanie pól po wyłączeniu silnika. Test wykrywał przepełnienie przed poprawką. Sprawdzono lokalny syntetyczny zrzut mobilny, bez prywatnych danych HA. Testy editor, sync i pakietu przeszły. To walidacja układu w Chromium, nie pomiar FPS ani weryfikacja obrazu na urządzeniu użytkownika. Przygotowano wersję naprawczą 2.2.1. Wycofanie: revert poprawki; po publikacji pobranie v2.2.0 przez Marketplace i odświeżenie przeglądarki.
