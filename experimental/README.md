@@ -15,6 +15,8 @@ Otwórz `http://localhost:8787/experimental/`. Serwer zatrzymasz przez Ctrl+C. D
 
 ## Scena i pokaz
 
+Przycisk „Ukryj ustawienia” zwija panel i przykładowe karty, odsłaniając całe tło. „Ustawienia” otwiera je ponownie, zachowując wybrane wartości i stan opcji „Karty”. Animacja i losowy pokaz działają także przy schowanym panelu. Przycisk obsługuje kliknięcie, dotyk oraz Enter/Spację.
+
 Domyślnie działają Auto, animacja, roślinność 3D i pokaz losowy. Pokaz co 45 s zmienia pogodę i godzinę; dostępne są też 30 i 90 s oraz „Losuj teraz”. Ręczna zmiana pogody, daty lub godziny zatrzymuje pokaz. Zmiana sceny trwa 6 s: Physical Sky interpoluje parametry, Classic przenika obrazy. Pauza i systemowe ograniczenie ruchu pomijają animowane przejście. To wizualne przejście między scenariuszami, nie przyspieszony przebieg rzeczywistej pogody.
 
 Jedynym krajobrazem są wzgórza i łąki. Physical Sky ma materiały fotograficzne CC0, drzewa, zagajniki, krzewy i trawę 3D oraz cienie chmur/koron. Classic korzysta z osobnego krajobrazu Canvas 2D. Azymut obraca widok, data wpływa na sezon, a pole śniegu symuluje zmierzoną pokrywę na gruncie. Nie jest to mapa okolicy.

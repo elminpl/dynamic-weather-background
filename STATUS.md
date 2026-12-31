@@ -841,3 +841,10 @@ Ujednolicono README PL/EN, konfigurację, migrację i samodzielny podgląd z wyd
 Zrzuty obejrzano po wygenerowaniu; skrypt nie zgłosił błędów strony ani GL. Sprawdzono lokalne odnośniki dokumentacji, poprawność dziewięciu PNG, składnię skryptu i deterministyczny build. Dystrybucja JS pozostała bajtowo niezmieniona. Aktualizacja krótkiego opisu About przez GitHub API została odrzucona kodem 403 (brak uprawnienia integracji); README nie ma tego ograniczenia.
 
 Ponowiono także pełny test onboardingu, zapisując aktualne kadry kreatora PL/EN. Test pierwszej instalacji, ponownego użycia dashboardu, błędów i wznowienia przeszedł na syntetycznym HA.
+
+
+## Zwijany panel samodzielnego podglądu
+
+Na stronie demo dodano natywny panel details/summary. „Ukryj ustawienia” chowa kontrolki i przykładowe karty; pozostaje mały przycisk „Ustawienia”. Otwarcie przywraca formularz i wcześniejszy wybór opcji Karty. Elementy nie są usuwane, płótna nie są przenoszone, nie wywołujemy resetu renderera ani zmiany rozmiaru. Pokaz losowy i animacja działają przy zwinięciu.
+
+Sprawdzono stronę z serwera podglądu w Chromium: szerokości 390/1440 px, 12 zwinięć, kliknięcia i Enter/Spacja, zachowanie jakości/azymutu/wyboru kart, tożsamość i rozmiary płócien oraz aktywne rysowanie Classic podczas zwinięcia. Obejrzano mobilny kadr. Test preview-demo i deterministyczny build przeszły; pliki dist są niezmienione. To test interfejsu, nie pomiar sprzętowej płynności WebGL. Podgląd HTTP serwuje aktualny plik. Main i HA bez zmian. Wycofanie: revert tej poprawki demo.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Standalone showcase: collapse Settings and sample cards to view the full background; reopen without changing controls or restarting the animation.
+
 - Updated the PL/EN project overview, installation and showcase descriptions for 2.2.1; separated historical work from the current scope and remaining validation. Replaced homepage screenshots with nine current renderer, setup and PL/EN desktop/mobile Settings captures. No runtime changes.
 
 ## 2.2.1 (2026-12-26)
@@ -114,6 +116,8 @@ Earlier versions, including the internal 1.7.1, were development builds.
 # Historia zmian
 
 ## Niewydane
+
+- Samodzielny podgląd: zwijanie Ustawień i przykładowych kart odsłania całe tło; ponowne otwarcie zachowuje kontrolki i ciągłość animacji.
 
 - Uaktualniono opisy projektu PL/EN, instalacji i podglądu do 2.2.1; oddzielono historię prac od obecnego zakresu i dalszej walidacji. Zastąpiono zrzuty głównej strony dziewięcioma aktualnymi kadrami rendererów, kreatora i Ustawień PL/EN na komputerze/telefonie. Bez zmian działania programu.
 
