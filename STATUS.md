@@ -1,6 +1,6 @@
-# Aktualny stan — 2.2.1
+# Aktualny stan — 2.2.2
 
-Stabilne [v2.2.1](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.1) opublikowano i zainstalowano przez Marketplace. Pakiet zawiera cztery lokalne moduły JS, rejestrowane przez jeden zasób wejściowy. Rozwój trwa na `feature/cielo-renderer`.
+Stabilne [v2.2.2](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.2) opublikowano i zainstalowano przez Marketplace. Pakiet zawiera cztery lokalne moduły JS, rejestrowane przez jeden zasób wejściowy. Rozwój trwa na `feature/cielo-renderer`.
 
 Dostępne są Physical Sky i Classic. Physical Sky obejmuje astronomię, warstwy chmur, opady i optykę oraz wzgórza i łąki z materiałami CC0, roślinnością 3D, sezonem, śniegiem i cieniami chmur/koron. Góry wycofano. Kreator PL/EN, profile konta, całe dashboardy wraz z nowymi zakładkami i osobny wygląd kart są wdrożone. W 2.2.1 naprawiono układ ustawień na telefonie.
 
@@ -855,3 +855,10 @@ Sprawdzono stronę z serwera podglądu w Chromium: szerokości 390/1440 px, 12 z
 Użytkownik doprecyzował, że chodzi o zakładkę Podgląd Home Assistant, nie samodzielny pokaz. Dodano native details/summary do rzeczywistej karty `custom:dwb-cielo-lab`: „Ukryj ustawienia” chowa kontrolki, kamerę, diagnostykę i status, zostawiając mały przycisk „Ustawienia”. Etykiety PL/EN są ustawiane według języka HA. Płótno leży poza zwijanym panelem, więc nie jest przenoszone ani usuwane. Nie wywołujemy resetu sceny i nie zapisujemy profilu. `hide_controls` nadal ukrywa cały panel na dashboardach.
 
 Przeszedł test rzeczywistego pakietu na syntetycznym HA: Classic i Physical Sky, PL/EN, 390/1000 px, 16 zwinięć, Enter/Spacja, zachowane kontrolki oraz ciągłość zegara, renderera, kontekstu, programu, płótna i jego wymiarów. WebGL był programowy; ochronę przed animacją na software GPU wyłączono wyłącznie w teście. To nie pomiar sprzętowej płynności ani zrzut z prywatnego HA. Obejrzano mobilny kadr po zwinięciu. Testy editor i pakietu, składnia i deterministyczny build przeszły. Shadery i roślinność bez zmian; wzrósł wyłącznie kod panelu. Wszystkie cztery moduły mieszczą się w 128000 B. Przygotowano wersję 2.2.2 do instalacji przez Marketplace. Wycofanie: pobranie v2.2.1 tego samego repozytorium i pełne odświeżenie przeglądarki.
+
+
+## Publikacja i instalacja 2.2.2
+
+[PR #7](https://github.com/elminpl/dynamic-weather-background/pull/7) przeszedł obie kontrole pakietu i został scalony do main (3998641ffd3acfeeaa60c6b6db9d0f39b62073a9). Workflow 53052186068 opublikował stabilne [v2.2.2](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.2). Wszystkie cztery pobrane załączniki JS porównano bajtowo z przygotowanym dist — zgodne. Dodatkowy test camera także przeszedł.
+
+Marketplace zainstalował v2.2.2; odczyt potwierdził installed_version=available_version=v2.2.2 i pending_upgrade=false. Automatycznie zmieniło się zapytanie wersji jednego zasobu wejściowego. Pozostałe 20 zasobów oraz skróty konfiguracji obu dashboardów są identyczne z odczytem bezpośrednio przed aktualizacją. Nie zapisano konfiguracji dashboardów ani profili i nie restartowano HA. Ocenę obrazu bezpośrednio na telefonie po pełnym odświeżeniu wykonuje użytkownik; lokalna walidacja odbyła się na syntetycznym HA. Feature zsynchronizowano z main.

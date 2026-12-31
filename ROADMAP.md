@@ -1,4 +1,4 @@
-# Plan rozwoju — stan po 2.2.1
+# Plan rozwoju — stan po 2.2.2
 
 ## Zrealizowane i wydane
 
@@ -6,7 +6,7 @@
 - Efemerydy, refrakcja i orientacja Księżyca, lokalne mapy powierzchni, katalog gwiazd, warstwy chmur, wiatr, opady, mgła, pioruny i optyka atmosferyczna.
 - Wyłącznie wzgórza i łąki; w Physical Sky materiały CC0 i roślinność 3D, sezony, pokrywa śnieżna, zwilżenie oraz cienie chmur i koron. Wcześniejszy wariant górski wycofano.
 - Auto z timerem GPU lub klatkami/fence, ochrona przed zakłóceniami UI, rozgrzewka i blokady zmian; zachowana jakość chmur high/Cinema.
-- Kreator PL/EN, synchronizacja profili konta, wybór całych dashboardów i przyszłych zakładek, przejścia i swipe, oddzielne efekty kart. Poprawka mobilnych Ustawień w 2.2.1.
+- Kreator PL/EN, synchronizacja profili konta, wybór całych dashboardów i przyszłych zakładek, przejścia i swipe, oddzielne efekty kart. Poprawka mobilnych Ustawień w 2.2.1 i zwijany panel Podglądu HA w 2.2.2.
 - Cztery moduły lokalne przez jeden zasób, stabilne wydanie GitHub i instalacja przez własne repozytorium HACS / Marketplace.
 
 ## Kolejne kroki
@@ -14,7 +14,7 @@
 1. Potwierdzić formularz 2.2.1 na telefonie użytkownika i synchronizację profilu w rzeczywistym HA na dwóch urządzeniach.
 2. Zmierzyć długotrwałą płynność, koszt GPU i nagrzewanie na telefonie/P30/PC, szczególnie High/Cinema i Auto; oddzielić czas zleceń od GPU i prezentacji.
 3. Dalsze optymalizacje uzależnić od tych pomiarów, zachowując zaakceptowany wygląd wzgórz, roślin i chmur. Kontynuować walidację atmosfery oraz ograniczeń optyki/cieni.
-4. Przygotować aktualne zrzuty 2.2 i osobne zgłoszenie do domyślnego katalogu HACS. Obecna instalacja jako własne repozytorium nie oznacza akceptacji w katalogu.
+4. Aktualne zrzuty 2.2 są w README; pozostaje osobne zgłoszenie do domyślnego katalogu HACS. Obecna instalacja jako własne repozytorium nie oznacza akceptacji w katalogu.
 
 ## Historia planu i wykonania
 
