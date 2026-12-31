@@ -1,5 +1,10 @@
-# Założenia Physical Sky
-Obliczenia lokalne, bez obowiązkowych API. Oddziel dokładność efemeryd od kosztu grafiki. Dane HA: weather, sun, latitude/longitude/elevation/time_zone, dostępne atrybuty meteorologiczne wraz z jednostkami i walidacją. Brak danych oznacza jawny domyślny parametr, nie pomiar. Nie podwajaj korekty ciśnienia i wysokości. Model atmosfery powinien mieć spójne jednostki, dodatnią energię, rozdzielone rozpraszanie/absorpcję i ciągłość świtu/nocy. Porównaj analityczny model z referencyjnym całkowaniem optycznej głębokości; LUT dopiero po pomiarach. Chmury muszą korzystać z tego samego oświetlenia co niebo. Ciała niebieskie mają poprawną projekcję i proporcje, fazę, orientację względem obserwatora; ewentualne powiększenie tarcz jawnie konfigurowalne. Zanieczyszczenie światłem i aerozole konfigurowalne, bez udawania rzeczywistych lokalnych pomiarów. Gwiazdy i tekstura Księżyca lokalne, źródło i licencja w repo. Tryb Eco/Balanced/High/Cinema/Auto: budżety jakości niezależne od astronomii. Symulacja przybliżona, nie prognoza dokładnego wyglądu chmur.
+# Physical Sky — model w wersji 2.2.1
+
+Dostępny renderer WebGL korzysta lokalnie z danych HA. Krajobraz obejmuje wyłącznie wzgórza i łąki z materiałami CC0, roślinnością 3D, sezonem, zmierzoną pokrywą śnieżną, zwilżeniem oraz cieniami chmur i koron. Model jest przybliżony i nie odwzorowuje rzeczywistego otoczenia. Classic jest osobnym rendererem, bez tego toru 3D. Opisy etapów górskich/SRTM poniżej pozostają historią wycofanego wariantu.
+
+## Założenia
+
+Obliczenia lokalne, bez obowiązkowych API. Oddziel dokładność efemeryd od kosztu grafiki. Dane HA: weather, sun, latitude/longitude/elevation/time_zone, dostępne atrybuty meteorologiczne wraz z jednostkami i walidacją. Brak danych oznacza jawny domyślny parametr, nie pomiar. Nie podwajaj korekty ciśnienia i wysokości. Model atmosfery powinien mieć spójne jednostki, dodatnią energię, rozdzielone rozpraszanie/absorpcję i ciągłość świtu/nocy. Porównaj analityczny model z referencyjnym całkowaniem optycznej głębokości; LUT dopiero po pomiarach. Chmury muszą korzystać z tego samego oświetlenia co niebo. Ciała niebieskie mają poprawną projekcję i proporcje, fazę, orientację względem obserwatora; ewentualne powiększenie tarcz jawnie konfigurowalne. Zanieczyszczenie światłem i aerozole konfigurowalne, bez udawania rzeczywistych lokalnych pomiarów. Gwiazdy i tekstura Księżyca lokalne, źródło i licencja w repo. Profile Auto/P30/Lite/Low/Medium/High/Cinema: budżety jakości niezależne od astronomii. Symulacja przybliżona, nie prognoza dokładnego wyglądu chmur.
 
 ## Masa optyczna nad obserwatorem
 
@@ -37,7 +42,7 @@ Orientacja pasa i kierunek centrum wynikają z osi galaktycznych ICRS. Rozkład 
 
 ## Kamera i oznaczenia Dynamic Weather Background
 
-Auto kieruje widok ku równikowi. Wybór N, NE, E, SE, S, SW, W, NW lub ruch suwaka ustala azymut od północy zgodnie z ruchem wskazówek zegara. FOV zależy od proporcji ekranu (66–129°). Pionowa współrzędna tan(wysokość/2) mieści sylwetki gór i większość nieba. Teren jest proceduralny, bez danych o okolicy. Podpisy 25 gwiazd są opcjonalne i mogą wskazywać obiekty przesłonięte przez chmury.
+Auto kieruje widok ku równikowi. Wybór N, NE, E, SE, S, SW, W, NW lub ruch suwaka ustala azymut od północy zgodnie z ruchem wskazówek zegara. FOV zależy od proporcji ekranu (66–129°). Pionowa współrzędna tan(wysokość/2) mieści wzgórza i większość nieba. Teren jest proceduralny, bez danych o okolicy. Podpisy 25 gwiazd są opcjonalne i mogą wskazywać obiekty przesłonięte przez chmury.
 
 Obrót do wybranego kierunku trwa od 0,8 do ok. 1,59 s i wybiera krótszy łuk. Suwak śledzi zmiany z wygładzeniem wykładniczym. Skala 1×, 3×, 6× lub 12× zmienia się przez 0,8 s przy nieruchomej kamerze. Wyłączenie pogody animowanej zachowuje krótkie przejścia, preferencja ograniczenia ruchu w systemie je wyłącza.
 
@@ -47,7 +52,7 @@ Chmury i teren obracają się wraz z kierunkiem obserwacji. Rozkład światła n
 
 W Physical Sky za niską warstwą wolumetryczną (1–2,6 km w skali modelu) znajdują się dwie cienkie powłoki. Warstwa średnia na 4,6 km tworzy ławice altocumulus, a wysoka na 9 km rozciągnięte włókna cirrus. Odległość do powłoki uwzględnia przybliżoną krzywiznę Ziemi. Shader nakłada je od najdalszej, tłumiąc światło tła i tarcz wykładniczo. Przy horyzoncie zmniejsza kontrast. Rozproszone światło i blask przy zmierzchu korzystają z parametrów nieba. Od medium dodatkowe próbki kształtują krawędzie oraz cieniowanie ławic po stronie źródła światła.
 
-Wysokości, udział pięter i ścinanie wiatru są założeniami wizualnymi. HA nie dostarcza tu pionowego profilu atmosfery. Dwa wyższe piętra używają wspólnego zachmurzenia i odmiennych przekształceń wektora wiatru. Nie są pełnymi objętościami 3D i nie rzucają geometrycznych cieni na teren.
+Wysokości, udział pięter i ścinanie wiatru są założeniami wizualnymi. HA nie dostarcza tu pionowego profilu atmosfery. Dwa wyższe piętra używają wspólnego zachmurzenia i odmiennych przekształceń wektora wiatru. Nie są pełnymi objętościami 3D. Ich transmisja jest uwzględniana we wspólnej mapie cieni chmur, opisanej w sekcji „Ruchome cienie chmur”.
 
 ## Wiatr, panorama i burze
 

@@ -1,8 +1,10 @@
 # Testy i kryteria akceptacji
 
-## Wersja 2.0
+## Bieżący pakiet 2.2.1
 
-Test instalacji z jednego zasobu to `python3 scripts/test-release-package.py`. Sprawdza lokalne importy trzech plików z `dist`, zachowanie rejestracji kart i domyślne wyłączenie panelu diagnostycznego.
+Test instalacji z jednego zasobu to `python3 scripts/test-release-package.py`. Sprawdza cztery lokalne moduły z `dist`, rejestrację kart i domyślne wyłączenie panelu diagnostycznego. `python3 scripts/test-settings-layout.py` sprawdza responsywny formularz PL/EN (28 wariantów); build kontroluje `python3 scripts/build-sky.py --check`.
+
+Dalsze sekcje zawierają również historyczne procedury prototypu Weather Lab. Nie są instrukcją wdrożenia do obecnego HA. Aktualna instalacja i migracja są opisane w [README](../README.md) i [MIGRATION](MIGRATION.md).
 
 Diagnostyka przejść, panel pomiaru wydajności i techniczny status renderera wymagają teraz otwarcia strony z `?dwb_debug=1` i pełnego przeładowania. Dotychczasowe instrukcje Weather Lab poniżej odnoszą się do dashboardu o nowej nazwie Dynamic Weather Background, pod zachowanym adresem `/weather-lab`. Trzy tymczasowe zakładki próbne usunięto z HA, fixture w `examples/weather-lab-transitions.json` pozostaje do odtworzenia testów.
 
