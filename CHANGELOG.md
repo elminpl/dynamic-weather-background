@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Updated the PL/EN project overview, installation and showcase descriptions for 2.2.1; separated historical work from the current scope and remaining validation. Replaced homepage screenshots with seven current renderer and PL/EN desktop/mobile Settings captures. No runtime changes.
+- Updated the PL/EN project overview, installation and showcase descriptions for 2.2.1; separated historical work from the current scope and remaining validation. Replaced homepage screenshots with nine current renderer, setup and PL/EN desktop/mobile Settings captures. No runtime changes.
 
 ## 2.2.1 (2026-12-26)
 
@@ -115,7 +115,7 @@ Earlier versions, including the internal 1.7.1, were development builds.
 
 ## Niewydane
 
-- Uaktualniono opisy projektu PL/EN, instalacji i podglądu do 2.2.1; oddzielono historię prac od obecnego zakresu i dalszej walidacji. Zastąpiono zrzuty głównej strony siedmioma aktualnymi kadrami rendererów i Ustawień PL/EN na komputerze/telefonie. Bez zmian działania programu.
+- Uaktualniono opisy projektu PL/EN, instalacji i podglądu do 2.2.1; oddzielono historię prac od obecnego zakresu i dalszej walidacji. Zastąpiono zrzuty głównej strony dziewięcioma aktualnymi kadrami rendererów, kreatora i Ustawień PL/EN na komputerze/telefonie. Bez zmian działania programu.
 
 ## 2.2.1 (2026-12-26)
 

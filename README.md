@@ -55,7 +55,7 @@ An existing settings dashboard is reused on reinstallation. The wizard can also 
 
 | Setup in English | Kreator po polsku |
 | --- | --- |
-| ![Setup wizard EN](docs/screenshots/v2-setup-en.png) | ![Kreator instalacji PL](docs/screenshots/v2-setup-pl.png) |
+| ![Setup wizard EN](docs/screenshots/v22-setup-en.png) | ![Kreator instalacji PL](docs/screenshots/v22-setup-pl.png) |
 
 ### Manual configuration (optional)
 
