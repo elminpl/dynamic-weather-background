@@ -1,4 +1,14 @@
-> Aktualny zakres: wyłącznie wzgórza i łąki. Góry wycofano; wcześniejsze sekcje o górach są historią prac. Szczegóły w końcowej aktualizacji.
+# Aktualny stan — 2.2.1
+
+Stabilne [v2.2.1](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.1) opublikowano i zainstalowano przez Marketplace. Pakiet zawiera cztery lokalne moduły JS, rejestrowane przez jeden zasób wejściowy. Rozwój trwa na `feature/cielo-renderer`.
+
+Dostępne są Physical Sky i Classic. Physical Sky obejmuje astronomię, warstwy chmur, opady i optykę oraz wzgórza i łąki z materiałami CC0, roślinnością 3D, sezonem, śniegiem i cieniami chmur/koron. Góry wycofano. Kreator PL/EN, profile konta, całe dashboardy wraz z nowymi zakładkami i osobny wygląd kart są wdrożone. W 2.2.1 naprawiono układ ustawień na telefonie.
+
+Testy instalacji, renderowania i kontrolowanych scenariuszy Auto są udokumentowane w [TESTING](docs/TESTING.md). Walidacja programowego WebGL nie jest pomiarem fizycznego telefonu/P30. Ocena mobilnego formularza po aktualizacji oraz długotrwałej płynności/nagrzewania pozostaje po stronie urządzenia użytkownika. Samodzielny pokaz jest oddzielony od konfiguracji HA.
+
+## Historia prac
+
+Poniższe wpisy są zapisem kolejnych etapów. Wzmianki o brakujących funkcjach, górach, dawnych wersjach inline i ograniczeniach wdrożenia opisują stan w chwili wpisu, nie aktualny zakres. Aktualny plan znajduje się na początku [ROADMAP](ROADMAP.md).
 
 # Stan przekazania — 17.12.2026
 Aktualny zakres naprawy przejść. Użytkownik zezwolił na poprawkę globalnego modułu Classic i wdrożenie jej również w DOM. Zgoda obejmuje naprawę przejść i ciągłości tła. Treść widoków i gałąź main pozostają bez zmian.
@@ -814,3 +824,20 @@ Weryfikacja obrazu pozostaje do potwierdzenia na urządzeniu użytkownika: funkc
 Użytkownik potwierdził, że błąd dotyczy wyłącznie formularza. Odtworzono przepełnienie: przy szerokości 320 px dokument miał 446 px. Przyczyną były minimalne szerokości siatki i natywnych list wyboru oraz szerokość uwzględniająca dodatkowy padding. Wprowadzono border-box, kolumny minmax(0,1fr) i osobny układ list wyboru, checkboxów oraz suwaków. Poniżej 600 px listy są pod etykietami. Zachowano ukrywanie nieaktywnych pól. Nie zmieniano renderowania, profili ani konfiguracji dashboardów.
 
 Nowy test-settings-layout przeszedł 28 kombinacji: manager i edytor, PL/EN, 320–1280 px oraz tekst do 200%, długie encje, aktywne suwaki Frosted i ukrywanie pól po wyłączeniu silnika. Test wykrywał przepełnienie przed poprawką. Sprawdzono lokalny syntetyczny zrzut mobilny, bez prywatnych danych HA. Testy editor, sync i pakietu przeszły. To walidacja układu w Chromium, nie pomiar FPS ani weryfikacja obrazu na urządzeniu użytkownika. Przygotowano wersję naprawczą 2.2.1. Wycofanie: revert poprawki; po publikacji pobranie v2.2.0 przez Marketplace i odświeżenie przeglądarki.
+
+
+## Publikacja poprawki 2.2.1
+
+[PR #5](https://github.com/elminpl/dynamic-weather-background/pull/5) przeszedł obie kontrole pakietu, w tym nowy test układu w CI, i został scalony do main (0642d4c9e19fe3ca373d33d3096232ddaa12d102). Workflow 51963874818 opublikował stabilne [v2.2.1](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.1). Wszystkie cztery pobrane załączniki JS są bajtowo zgodne z przygotowanym dist. Feature zsynchronizowano z main.
+
+Marketplace zainstalował v2.2.1, a odczyt potwierdził installed_version=available_version=v2.2.1 i pending_upgrade=false. Zapytanie wersji zasobu wejściowego zostało automatycznie podniesione do v2.2.1. Pozostałe 18 zasobów oraz skróty konfiguracji obu dashboardów pozostały niezmienione. Bez restartu HA i bez zapisu profili. Wygląd na telefonie po pełnym odświeżeniu pozostaje do potwierdzenia przez użytkownika; sprawdzony obraz lokalny jest syntetyczny.
+
+
+## Aktualizacja opisów repozytorium
+
+Ujednolicono README PL/EN, konfigurację, migrację i samodzielny podgląd z wydanym 2.2.1. Na początku STATUS i ROADMAP umieszczono bieżący stan i pozostałe zadania; zachowano historyczne wpisy z jawnym oznaczeniem. Doprecyzowano cztery moduły, wycofanie gór, różnice Classic/Physical Sky, aktualne Auto i ograniczenia pomiarów. Na głównej stronie zastąpiono zrzuty 2.0 dziewięcioma aktualnymi kadrami 2.2.1: dzień/noc Physical Sky, Classic, Ustawienia PL/EN na komputerze/telefonie i kreator PL/EN. Zrzuty pochodzą z rzeczywistych modułów dist w Chromium/SwiftShaderze na danych demonstracyjnych, bez obróbki obrazu. Opis pochodzenia Cielo i licencje zachowano. Jest to zmiana dokumentacji, bez nowej wersji, wdrożenia HA i modyfikacji kodu.
+
+
+Zrzuty obejrzano po wygenerowaniu; skrypt nie zgłosił błędów strony ani GL. Sprawdzono lokalne odnośniki dokumentacji, poprawność dziewięciu PNG, składnię skryptu i deterministyczny build. Dystrybucja JS pozostała bajtowo niezmieniona. Aktualizacja krótkiego opisu About przez GitHub API została odrzucona kodem 403 (brak uprawnienia integracji); README nie ma tego ograniczenia.
+
+Ponowiono także pełny test onboardingu, zapisując aktualne kadry kreatora PL/EN. Test pierwszej instalacji, ponownego użycia dashboardu, błędów i wznowienia przeszedł na syntetycznym HA.

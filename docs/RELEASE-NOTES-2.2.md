@@ -1,5 +1,13 @@
 # Dynamic Weather Background 2.2
 
+Aktualne stabilne wydanie / Current stable release: [v2.2.1](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.1).
+
+## Poprawka 2.2.1 / Patch 2.2.1
+
+Naprawiono mobilny układ Ustawień: listy wyboru są pod etykietami na wąskim ekranie, a checkboxy i suwaki mieszczą się w karcie. Sprawdzono 28 wariantów PL/EN, 320–1280 px i tekst do 200%.
+
+Fixed the mobile Settings layout: selectors stack below labels on narrow screens, and checkboxes/sliders fit inside the card. Checked 28 PL/EN variants, 320–1280 px and text up to 200%.
+
 ## Polski
 
 - Physical Sky: wzgórza i łąki z lokalnymi materiałami fotograficznymi CC0, drzewami, zagajnikami, polanami, podszytem i trawą 3D. Zachowano porównanie z silnikiem Classic.

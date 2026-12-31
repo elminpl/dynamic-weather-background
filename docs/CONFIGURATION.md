@@ -12,9 +12,9 @@ Po instalacji przez Marketplace / HACS otwórz dowolny dashboard HA i odśwież 
 Przycisk „Później” odkłada kreator w bieżącej sesji przeglądarki. Wrócisz do niego przez „Kreator instalacji” w Ustawieniach albo kartę „Dynamic Weather Background · Setup / Instalacja” w selektorze kart. Nie musisz pisać YAML. Bez encji weather.* kreator poprosi najpierw o integrację pogody. Konto bez praw administratora nie tworzy dashboardów.
 
 
-## Konfiguracja 2.0
+## Karty w bieżącym pakiecie
 
-Wersja 2.0 zawiera trzy lokalne moduły JS. Rejestruj tylko `dynamic-weather-background.js`, a dwa pliki towarzyszące pozostaw w tym samym katalogu. Szczegóły instalacji i przykłady kart są w [README](../README.md).
+Pakiet 2.2.1 zawiera cztery lokalne moduły JS. Rejestruj tylko `dynamic-weather-background.js`, a trzy moduły towarzyszące pozostaw w tym samym katalogu. Szczegóły instalacji i przykłady kart są w [README](../README.md).
 
 Karta `custom:dwb-cielo-lab` obsługuje `engine: physical` lub `classic`, `entity: weather.*`, `background: true`, `hide_controls: true`, `quality: auto/p30/lite/low/medium/high/cinema` i `motion: true/false`. Edytor oddziela wygląd kart od tła. `custom:dwb-lab-settings` zapisuje wybór dashboardów i zakładek w profilu konta HA. Cały dashboard zapisuje regułę `/<dashboard>/*`, która obejmuje nowe zakładki. Nie wyłącza jawnych kart tła w istniejących widokach.
 

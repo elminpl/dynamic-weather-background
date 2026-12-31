@@ -1,35 +1,42 @@
-# Weather Lab · Physical Sky i Classic
+# Dynamic Weather Background · samodzielny podgląd
 
-Standalone browser comparison, not a Home Assistant release. No live HA data is read. The simulated location is Warsaw and the date is 21 June 2026 (summer time). Thunderstorm lightning is enabled while animation is running; reduced motion disables it.
+Lokalna strona porównuje **Physical Sky** i **Classic**, bez połączenia z HA. Nie jest instalatorem ani dashboardem produkcyjnym. Wykorzystuje przykładowe dane dla Warszawy, domyślnie 21 czerwca 2026 r. Zmiany kontrolek nie zapisują profilu HA. Bieżące wydanie i instalację opisuje [README projektu](../README.md).
 
 ## Uruchomienie
 
 ```bash
 git clone --branch feature/cielo-renderer --single-branch https://github.com/elminpl/dynamic-weather-background.git
 cd dynamic-weather-background
-python3 -m http.server 8787
+python3 scripts/build-sky.py --check
+python3 -m http.server 8787 --bind 127.0.0.1
 ```
 
-Open http://localhost:8787/experimental/ in a browser. For LAN testing use the test host IP, on a trusted network only. Stop the server with Ctrl+C. Do not expose it to the Internet.
+Otwórz `http://localhost:8787/experimental/`. Serwer zatrzymasz przez Ctrl+C. Do testów w zaufanej sieci lokalnej można jawnie wybrać adres nasłuchu hosta; nie publikuj serwera deweloperskiego bez kontroli dostępu.
 
-Compare both engines at identical settings, with cards visible and hidden, and on mobile devices. FPS counts draw calls, not GPU completion. Check browser console, WebGL context loss, reduced motion and CPU/GPU usage. The classic renderer is the fallback. No live dashboard changes are included.
+## Scena i pokaz
 
-Cielo rendering modules: Fabio Scarparo, 2026, MIT. Licencja i identyfikatory źródeł są w ha-cielo-lab.js. Osobny silnik Cielo został usunięty. Source: https://github.com/fabioscarparo/cielo-weather-card
+Domyślnie działają Auto, animacja, roślinność 3D i pokaz losowy. Pokaz co 45 s zmienia pogodę i godzinę; dostępne są też 30 i 90 s oraz „Losuj teraz”. Ręczna zmiana pogody, daty lub godziny zatrzymuje pokaz. Zmiana sceny trwa 6 s: Physical Sky interpoluje parametry, Classic przenika obrazy. Pauza i systemowe ograniczenie ruchu pomijają animowane przejście. To wizualne przejście między scenariuszami, nie przyspieszony przebieg rzeczywistej pogody.
 
-## Odczytywanie wydajności
+Jedynym krajobrazem są wzgórza i łąki. Physical Sky ma materiały fotograficzne CC0, drzewa, zagajniki, krzewy i trawę 3D oraz cienie chmur/koron. Classic korzysta z osobnego krajobrazu Canvas 2D. Azymut obraca widok, data wpływa na sezon, a pole śniegu symuluje zmierzoną pokrywę na gruncie. Nie jest to mapa okolicy.
 
-„kl./s zleceń” oznacza tempo wywoływania renderera, nie liczbę potwierdzonych prezentacji ani czas GPU. Obok widnieją P95 odstępu i limit aktywnego silnika. Harmonogram zachowuje fazę na ekranach 60/90/120 Hz. Przy programowym WebGL i animacji status jawnie wskazuje zastępczy Classic — zmiana wybranego profilu WebGL nie jest wtedy porównaniem jego sprzętowej wydajności. Wyłączenie animacji umożliwia statyczny podgląd WebGL. Porównanie kosztu zakończonych klatek wykonuje osobny test, z odczytem bufora i opisanymi ograniczeniami SwiftShadera.
+## Odczyty wydajności
 
-## Pomiar GPU
+„kl./s zleceń” oznacza tempo wywoływania renderera, nie potwierdzone prezentacje ekranu. P95 jest odstępem między zleceniami, a limit to cel harmonogramu. Porównuj te same ustawienia, pogodę, rozmiar i tryb animacji. Zrzut statyczny Cinema wykonuje osiem przebiegów chmur, animacja jeden.
 
-Zaznacz „Pomiar GPU”, wybierz Physical Sky i high albo Cinema. Obok licznika zleceń zobaczysz medianę/P95 czasu GPU oraz liczbę próbek. Cinema rozdziela chmury i kompozycję. Pomiar raz na sekundę jest asynchroniczny; wyniki przychodzą z opóźnieniem. Zmiana ustawień zeruje zestaw. Brak rozszerzenia i zaburzone wyniki mają jawny opis. Przy aktywnym Classic lub fallback nie pokazujemy czasu GPU. Timer WebGL programowego jest oznaczony i nie zastępuje testu na telefonie/komputerze. Snapshot Cinema wykonuje osiem przebiegów chmur, animacja jeden — porównuj ten sam tryb. Czas GPU nie jest czasem prezentacji ekranu.
+„Pomiar GPU” pokazuje medianę/P95 asynchronicznych próbek oraz ich liczbę; Cinema rozdziela chmury i kompozycję. Brak rozszerzenia i odrzucenie zaburzonych wyników są opisane jawnie. Brak odczytu nie oznacza 0 ms. Classic nie ma tego pomiaru. Czas GPU nie obejmuje prezentacji ekranu. W Auto timer działa także przy ukrytym odczycie diagnostycznym.
 
-## Stabilne Auto
+Przy programowym WebGL i aktywnej animacji strona przechodzi na Classic i wskazuje przyczynę w statusie. Ręczna zmiana profilu WebGL nie staje się wtedy pomiarem tego profilu. Wyłączenie animacji umożliwia statyczny podgląd WebGL. SwiftShader nie zastępuje testu na fizycznym telefonie lub komputerze.
 
-Wybierz Auto w polu Jakość. Kontroler potrzebuje około 30 sekund płynnej pracy i potwierdzonego zapasu GPU, a bez rozszerzenia pomiarowego około minuty, zanim spróbuje wyższego poziomu. Krótkie skoki są ignorowane. Po nieudanej próbie wraca niżej i blokuje ten poziom na pięć minut. Podgląd pokazuje „GPU + klatki/fence” albo „klatki/fence”. Wyłączenie „Pomiar GPU” pozostawia wariant oparty na klatkach. Ręczne high/Cinema nie są zmieniane przez Auto.
+## Auto
 
-## UI i burza
+Auto korzysta z czasu GPU, gdy jest dostępny, albo z sygnałów klatek/fence, z ochroną przed rozpoznanymi zakłóceniami UI. Rozgrzewka trwa 4 s; awans wymaga dłuższej obserwacji, zwykle około 30 s z timerem lub około minuty bez niego, a zakłócenia mogą ten czas wydłużyć. Nieudana próba blokuje wyższy poziom na 5 min. Ręczne profile pozostają ręczne.
 
-Auto zachowuje szczegóły chmur przy rozpoznanych opóźnieniach UI. Powód ostatniego okna widać jako UI, GPU, klatki lub OK. Bez rozszerzenia GPU może korzystać z Long Tasks i sygnałów nawigacji; brak wszystkich tych sygnałów nie daje pewnej diagnozy przyczyny.
+Na urządzeniach dotykowych Auto startuje Medium i może osiągnąć High/30; P30 ma osobne budżety. Auto nie wybiera Cinema. „Diagnostyka Auto” pozwala skopiować lokalny raport startu, limitu, kolejnych decyzji i metryk. Brak timera nie pozwala niezawodnie rozpoznać każdego przeciążenia GPU.
 
-Wybierz Burza i pozostaw Animację włączoną. Physical Sky pokazuje pierwszy impuls po około 1,2 s czasu animacji, a następne nieregularnie. Classic korzysta z dotychczasowych odstępów i zasad profilu. Pauza oraz systemowe ograniczenie ruchu wyłączają błyskawice. Dodatkowego przełącznika nie ma.
+## Burza
+
+Wybierz „Burza” i pozostaw animację włączoną. Physical Sky ma pierwszy impuls po około 1,2 s czasu animacji, potem nieregularne odstępy. Classic zachowuje zasady swojego profilu. Pauza i systemowe ograniczenie ruchu wyłączają błyski. Osobnego przełącznika piorunów nie ma.
+
+## Źródła i ograniczenia
+
+WebGL wywodzi się z [Cielo Weather Card](https://github.com/fabioscarparo/cielo-weather-card) Fabio Scarparo (MIT); oryginalny silnik Cielo nie jest już osobną opcją. Zachowano copyright i licencję. Pochodzenie lokalnych atlasów, map i katalogu gwiazd opisano w [atrybucji zasobów](assets/README.md). Podgląd nie pobiera danych ani materiałów z zewnętrznych usług w runtime. Model i procedury testów: [Physical Sky](../docs/PHYSICAL-SKY.md), [TESTING](../docs/TESTING.md).

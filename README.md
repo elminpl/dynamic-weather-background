@@ -1,13 +1,28 @@
 # Dynamic Weather Background
 
+[English](#available-now) · [Polski](#polski)
+
 Animated weather backgrounds for Home Assistant dashboards. Choose **Physical Sky WebGL** or **Classic**, configure card appearance separately, and synchronize settings through your HA account.
 
 [![Latest release](https://img.shields.io/github/v/release/elminpl/dynamic-weather-background)](https://github.com/elminpl/dynamic-weather-background/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
+![Physical Sky 2.2.1 — hills and meadows / wzgórza i łąki](docs/screenshots/v22-physical-day.png)
+
 **Source version:** 2.2.1 · **Interface languages:** English and Polish · **License:** MIT.
 
-Version 2.2 adds detailed hills and meadows, 3D vegetation, ground and canopy shadows, and more stable Auto quality. PL/EN setup, Classic and synchronized dashboard profiles remain available. See [2.2 release notes](docs/RELEASE-NOTES-2.2.md).
+**Current stable release: [2.2.1](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.1).** Version 2.2 adds hills and meadows with photographic ground materials, 3D vegetation, moving cloud shadows and canopy shadows. Version 2.2.1 fixes the mobile Settings layout, including enlarged text. See [2.2 release notes](docs/RELEASE-NOTES-2.2.md) and the [changelog](CHANGELOG.md).
+
+### Available now
+
+- **Physical Sky:** observer-based Sun and Moon, lunar surface relief, stars and Milky Way, layered clouds, wind, precipitation, fog, lightning, rainbows and halos.
+- **Hills and meadows:** local CC0 ground materials, 3D trees, groves, clearings, shrubs and grass; seasonal colours, measured ground snow and rain-driven wetting. Mountains are no longer selectable.
+- **Classic:** a separate Canvas 2D option and fallback. It does not include Physical Sky’s 3D vegetation or photographic ground materials.
+- **HA integration:** PL/EN setup wizard, Settings and Preview dashboard, per-user synchronization, whole-dashboard selection including future views, swipe and animated view transitions.
+- **Independent card appearance:** Glass/Frosted effects, transparency, blur, shine, borders and shadows.
+- **Auto quality:** GPU timing when supported, otherwise frame/fence signals; warm-up and cooldowns reduce profile oscillation. Touch devices start at Medium and may reach High/30; Auto does not select Cinema. P30 targets 15 FPS.
+
+Weather entities provide conditions and supported measurements. Cloud shapes, terrain and city lights are simulated; the landscape is not a map of your surroundings. Hardware performance depends on the device.
 
 ## Origins of the WebGL renderer
 
@@ -40,7 +55,7 @@ An existing settings dashboard is reused on reinstallation. The wizard can also 
 
 | Setup in English | Kreator po polsku |
 | --- | --- |
-| ![Setup wizard EN](docs/screenshots/v2-setup-en.png) | ![Kreator instalacji PL](docs/screenshots/v2-setup-pl.png) |
+| ![Setup wizard EN](docs/screenshots/v22-setup-en.png) | ![Kreator instalacji PL](docs/screenshots/v22-setup-pl.png) |
 
 ### Manual configuration (optional)
 
@@ -63,28 +78,39 @@ entity: weather.your_weather
 
 Select **Entire dashboard — including future views** to enable the background on existing and new views, or select individual views. Save to Home Assistant. The profile follows the signed-in HA user across devices. A settings view is excluded from automatic background injection. Existing `custom:dynamic-weather-background` cards retain their Classic behavior.
 
-Physical Sky offers observer-based Sun/Moon positions, lunar relief, stars, layered clouds, precipitation, fog and atmospheric optics. Terrain and city light are procedural approximations. Auto adapts quality to measured frame timing, P30 targets 15 FPS. Hardware performance requires testing on the target device. Glass/Frosted effects are configured independently of the weather renderer.
+Physical Sky uses HA location, time zone and weather data locally. Missing measurements use documented visual defaults; this is an approximate visualization, not a forecast of the exact appearance of the sky. See the [model and limitations](docs/PHYSICAL-SKY.md).
 
 Transition and performance diagnostics, including the technical renderer status, are disabled by default. Open a dashboard with `?dwb_debug=1` and reload to enable local diagnostics. Reports are never sent automatically. [Testing instructions](docs/TESTING.md) distinguish browser emulation from hardware results.
 
-## Screenshots / Zrzuty ekranu
+## Screenshots / Zrzuty ekranu — 2.2.1
 
-Actual 2.0 rendering and settings captured locally with sample data in Chromium (SwiftShader). The demonstration header and weather card are example page content, not a screenshot of a private HA instance.
+Current code from `dist`, rendered locally with sample data in Chromium (SwiftShader). Physical Sky uses High and a static frame so the software-rendering animation fallback does not substitute Classic. The header and weather card are example page content; these are not private HA screenshots or hardware benchmarks.
 
-Rzeczywisty renderer i ustawienia 2.0, lokalny podgląd z przykładowymi danymi w Chromium (SwiftShader). Nagłówek i karta pogody są treścią strony demonstracyjnej. Zrzuty nie pochodzą z prywatnej instancji HA.
+Bieżący kod `dist`, lokalne dane demonstracyjne i Chromium (SwiftShader). Physical Sky pokazano w High, w statycznej klatce, aby zastępczy Classic nie ukrył właściwego renderera. Nagłówek i karta pogody są treścią demonstracyjną. Zrzuty nie pochodzą z prywatnego HA i nie są benchmarkiem urządzenia.
 
 | Physical Sky — day / dzień | Physical Sky — night / noc |
 | --- | --- |
-| ![Physical Sky day](docs/screenshots/v2-physical-day.png) | ![Physical Sky night](docs/screenshots/v2-physical-night.png) |
+| ![Physical Sky 2.2.1: hills, meadows and 3D vegetation by day](docs/screenshots/v22-physical-day.png) | ![Physical Sky 2.2.1 at night](docs/screenshots/v22-physical-night.png) |
 
-![Classic day / dzień](docs/screenshots/v2-classic-day.png)
+![Classic 2.2.1 — separate Canvas 2D landscape / osobny krajobraz Canvas 2D](docs/screenshots/v22-classic-day.png)
 
-| English settings | Ustawienia po polsku |
+| Settings — English | Ustawienia — polski |
 | --- | --- |
-| ![English settings](docs/screenshots/v2-settings-en.png) | ![Ustawienia PL](docs/screenshots/v2-settings-pl.png) |
+| ![Current Settings in English](docs/screenshots/v22-settings-en.png) | ![Aktualne Ustawienia po polsku](docs/screenshots/v22-settings-pl.png) |
+
+<details>
+<summary>Mobile Settings / Ustawienia na telefonie — 390 px</summary>
+
+| English | Polski |
+| --- | --- |
+| ![Mobile Settings in English](docs/screenshots/v22-settings-en-mobile.png) | ![Mobilne Ustawienia po polsku](docs/screenshots/v22-settings-pl-mobile.png) |
+
+</details>
 
 ## Documentation and development
 
+- [Current 2.2 features and 2.2.1 mobile fix](docs/RELEASE-NOTES-2.2.md)
+- [Standalone showcase](experimental/README.md)
 - [Setup wizard in 2.1](docs/RELEASE-NOTES-2.1.md)
 - [Detailed 2.0 release notes](docs/RELEASE-NOTES-2.0.md)
 - [2.0 release preparation and verification](docs/RELEASE-2.0.md)
@@ -96,13 +122,26 @@ Build using `python3 scripts/build-sky.py`, verify using `python3 scripts/build-
 
 ---
 
+<a id="polski"></a>
+
 # Dynamic Weather Background — po polsku
 
 Animowane tło pogody dla dashboardów Home Assistant. Do wyboru **Physical Sky WebGL** i **Classic**, oddzielne efekty wyglądu kart oraz synchronizacja ustawień przez konto HA.
 
 **Wersja źródłowa:** 2.2.1 · **Języki interfejsu:** polski i angielski · **Licencja:** MIT.
 
-Wersja 2.2 dodaje szczegółowe wzgórza i łąki, roślinność 3D, cienie i stabilniejsze Auto. Kreator PL/EN, Classic i synchronizowane profile pozostają dostępne. Szczegóły: [opis wydania 2.2](docs/RELEASE-NOTES-2.2.md).
+**Aktualne stabilne wydanie: [2.2.1](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.1).** Wersja 2.2 wprowadza wzgórza i łąki z materiałami fotograficznymi, roślinnością 3D oraz ruchomymi cieniami chmur i koron. Poprawka 2.2.1 naprawia mobilny układ Ustawień, również przy powiększonym tekście. Szczegóły: [opis 2.2](docs/RELEASE-NOTES-2.2.md) i [historia zmian](CHANGELOG.md).
+
+### Dostępne funkcje
+
+- **Physical Sky:** Słońce i Księżyc zależne od obserwatora, rzeźba powierzchni Księżyca, gwiazdy i Droga Mleczna, warstwy chmur, wiatr, opady, mgła, pioruny, tęcza i halo.
+- **Wzgórza i łąki:** lokalne materiały CC0, drzewa 3D, zagajniki, polany, krzewy i trawa; sezonowa kolorystyka, zmierzona pokrywa śnieżna i zwilżenie od deszczu. Góry wycofano.
+- **Classic:** osobny wariant Canvas 2D i renderer zastępczy. Nie obejmuje roślinności 3D ani fotograficznych materiałów gruntu Physical Sky.
+- **Integracja HA:** kreator PL/EN, dashboard Ustawień i Podglądu, synchronizacja profilu konta, wybór całych dashboardów wraz z przyszłymi zakładkami, swipe i animowane przejścia.
+- **Osobny wygląd kart:** Glass/Frosted, przezroczystość, rozmycie, połysk, obramowania i cienie.
+- **Auto:** czas GPU, gdy jest dostępny, albo sygnały klatek/fence; rozgrzewka i blokady ograniczają częste zmiany profilu. Urządzenia dotykowe startują od Medium i mogą osiągnąć High/30. Auto nie wybiera Cinema. P30 celuje w 15 kl./s.
+
+Encje pogody dostarczają stan i obsługiwane pomiary. Kształty chmur, teren i światła miast są symulowane; krajobraz nie jest mapą otoczenia. Wydajność zależy od urządzenia.
 
 ## Początki wersji WebGL
 
@@ -128,6 +167,6 @@ Dodaj kartę **Dynamic Weather Background · Classic / WebGL**. Przykład YAML p
 
 Opcja **Cały dashboard — także nowe zakładki** obejmuje obecne i przyszłe zakładki. Można też wskazać pojedyncze zakładki. Zapisz profil w Home Assistant. Ustawienia są przypisane do konta HA i synchronizowane między urządzeniami. Zakładka ustawień nie otrzymuje automatycznie wstrzykiwanej karty tła. Dotychczasowe karty `custom:dynamic-weather-background` zachowują działanie Classic.
 
-Physical Sky uwzględnia położenie obserwatora, Słońce, Księżyc, gwiazdy, warstwy chmur, opady, mgłę i optykę atmosferyczną. Krajobraz i światła miast są przybliżeniami proceduralnymi. Auto dostosowuje jakość do czasu klatek, a P30 celuje w 15 kl./s. Ocena wydajności wymaga pomiaru na docelowym urządzeniu. Efekty Glass/Frosted mają osobne ustawienia.
+Physical Sky korzysta lokalnie z położenia, strefy czasowej i danych pogody HA. Brak pomiaru oznacza udokumentowane założenie wizualne. To przybliżona wizualizacja, nie prognoza dokładnego wyglądu nieba. Szczegóły opisuje [model i jego ograniczenia](docs/PHYSICAL-SKY.md).
 
 Diagnostyka przejść, panel pomiaru wydajności i techniczny pasek renderera są domyślnie wyłączone. Dodaj do adresu `?dwb_debug=1` i przeładuj stronę, aby ją uruchomić. Raport pozostaje lokalny. [Instrukcja testów](docs/TESTING.md) oddziela emulację od wyników sprzętowych. Licencje i pochodzenie map oraz katalogu gwiazd opisano w [atrybucji zasobów](experimental/assets/README.md).
