@@ -5,6 +5,10 @@
 W katalogu instalacji pozostaw cztery pliki JS, rejestrując wyłącznie `dynamic-weather-background.js`. Przy aktualizacji ręcznej zastąp cały komplet. Ustawienia konta i dashboardy pozostają zachowane; jedynym krajobrazem są wzgórza i łąki. Patrz [opis 2.2](RELEASE-NOTES-2.2.md).
 
 
+## Panel Podglądu HA w 2.2.2
+
+Przycisk „Ukryj ustawienia” zwija kontrolki karty `custom:dwb-cielo-lab`. Pozostaje mały przycisk „Ustawienia”, który przywraca panel z zachowanymi wartościami. Animacja działa dalej. Przyciski obsługują kliknięcie, dotyk i klawiaturę, z etykietami PL/EN. Nie trzeba zmieniać konfiguracji dashboardu. `hide_controls: true` nadal wyłącza cały panel w tle dashboardu.
+
 ## Kreator 2.1
 
 Po instalacji przez Marketplace / HACS otwórz dowolny dashboard HA i odśwież stronę jako administrator. Wybierz encję pogody, silnik i „Utwórz i otwórz”. Powstaną Ustawienia i Podgląd w dashboardzie z własną pozycją w menu. Istniejący dashboard ustawień jest wykorzystywany ponownie, bez nadpisywania zawartości. Zapis następuje dopiero po kliknięciu. Kreator nie zmienia profilu tła na innych dashboardach. W Ustawieniach wskaż te, na których tło ma działać.
@@ -14,7 +18,7 @@ Przycisk „Później” odkłada kreator w bieżącej sesji przeglądarki. Wró
 
 ## Karty w bieżącym pakiecie
 
-Pakiet 2.2.1 zawiera cztery lokalne moduły JS. Rejestruj tylko `dynamic-weather-background.js`, a trzy moduły towarzyszące pozostaw w tym samym katalogu. Szczegóły instalacji i przykłady kart są w [README](../README.md).
+Pakiet 2.2.2 zawiera cztery lokalne moduły JS. Rejestruj tylko `dynamic-weather-background.js`, a trzy moduły towarzyszące pozostaw w tym samym katalogu. Szczegóły instalacji i przykłady kart są w [README](../README.md).
 
 Karta `custom:dwb-cielo-lab` obsługuje `engine: physical` lub `classic`, `entity: weather.*`, `background: true`, `hide_controls: true`, `quality: auto/p30/lite/low/medium/high/cinema` i `motion: true/false`. Edytor oddziela wygląd kart od tła. `custom:dwb-lab-settings` zapisuje wybór dashboardów i zakładek w profilu konta HA. Cały dashboard zapisuje regułę `/<dashboard>/*`, która obejmuje nowe zakładki. Nie wyłącza jawnych kart tła w istniejących widokach.
 
@@ -23,7 +27,7 @@ Zachowano dotychczasowe karty Classic i klucze profilu. Przed przejściem z inli
 Poniższa szczegółowa dokumentacja dotyczy zgodnej karty Classic `custom:dynamic-weather-background`. Model Physical Sky i jego ograniczenia opisuje [PHYSICAL-SKY](PHYSICAL-SKY.md).
 
 
-**Documented version:** 2.2.1
+**Documented version:** 2.2.2
 
 The tables list the defaults. You can also use the visual card editor in Home Assistant.
 
@@ -95,7 +99,7 @@ Configuration normalization removes the obsolete `target_path`, `target_paths`, 
 
 # Konfiguracja — Dynamic Weather Background
 
-**Wersja opisana w dokumencie:** 2.2.1
+**Wersja opisana w dokumencie:** 2.2.2
 
 Poniżej opisano wartości domyślne. Kartę można skonfigurować również wizualnie w interfejsie Home Assistant.
 

@@ -841,3 +841,17 @@ Ujednolicono README PL/EN, konfigurację, migrację i samodzielny podgląd z wyd
 Zrzuty obejrzano po wygenerowaniu; skrypt nie zgłosił błędów strony ani GL. Sprawdzono lokalne odnośniki dokumentacji, poprawność dziewięciu PNG, składnię skryptu i deterministyczny build. Dystrybucja JS pozostała bajtowo niezmieniona. Aktualizacja krótkiego opisu About przez GitHub API została odrzucona kodem 403 (brak uprawnienia integracji); README nie ma tego ograniczenia.
 
 Ponowiono także pełny test onboardingu, zapisując aktualne kadry kreatora PL/EN. Test pierwszej instalacji, ponownego użycia dashboardu, błędów i wznowienia przeszedł na syntetycznym HA.
+
+
+## Zwijany panel samodzielnego podglądu
+
+Na stronie demo dodano natywny panel details/summary. „Ukryj ustawienia” chowa kontrolki i przykładowe karty; pozostaje mały przycisk „Ustawienia”. Otwarcie przywraca formularz i wcześniejszy wybór opcji Karty. Elementy nie są usuwane, płótna nie są przenoszone, nie wywołujemy resetu renderera ani zmiany rozmiaru. Pokaz losowy i animacja działają przy zwinięciu.
+
+Sprawdzono stronę z serwera podglądu w Chromium: szerokości 390/1440 px, 12 zwinięć, kliknięcia i Enter/Spacja, zachowanie jakości/azymutu/wyboru kart, tożsamość i rozmiary płócien oraz aktywne rysowanie Classic podczas zwinięcia. Obejrzano mobilny kadr. Test preview-demo i deterministyczny build przeszły; pliki dist są niezmienione. To test interfejsu, nie pomiar sprzętowej płynności WebGL. Podgląd HTTP serwuje aktualny plik. Main i HA bez zmian. Wycofanie: revert tej poprawki demo.
+
+
+## Zwijany panel w Podglądzie HA — 2.2.2
+
+Użytkownik doprecyzował, że chodzi o zakładkę Podgląd Home Assistant, nie samodzielny pokaz. Dodano native details/summary do rzeczywistej karty `custom:dwb-cielo-lab`: „Ukryj ustawienia” chowa kontrolki, kamerę, diagnostykę i status, zostawiając mały przycisk „Ustawienia”. Etykiety PL/EN są ustawiane według języka HA. Płótno leży poza zwijanym panelem, więc nie jest przenoszone ani usuwane. Nie wywołujemy resetu sceny i nie zapisujemy profilu. `hide_controls` nadal ukrywa cały panel na dashboardach.
+
+Przeszedł test rzeczywistego pakietu na syntetycznym HA: Classic i Physical Sky, PL/EN, 390/1000 px, 16 zwinięć, Enter/Spacja, zachowane kontrolki oraz ciągłość zegara, renderera, kontekstu, programu, płótna i jego wymiarów. WebGL był programowy; ochronę przed animacją na software GPU wyłączono wyłącznie w teście. To nie pomiar sprzętowej płynności ani zrzut z prywatnego HA. Obejrzano mobilny kadr po zwinięciu. Testy editor i pakietu, składnia i deterministyczny build przeszły. Shadery i roślinność bez zmian; wzrósł wyłącznie kod panelu. Wszystkie cztery moduły mieszczą się w 128000 B. Przygotowano wersję 2.2.2 do instalacji przez Marketplace. Wycofanie: pobranie v2.2.1 tego samego repozytorium i pełne odświeżenie przeglądarki.

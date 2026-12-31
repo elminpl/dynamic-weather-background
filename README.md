@@ -9,9 +9,9 @@ Animated weather backgrounds for Home Assistant dashboards. Choose **Physical Sk
 
 ![Physical Sky 2.2.1 — hills and meadows / wzgórza i łąki](docs/screenshots/v22-physical-day.png)
 
-**Source version:** 2.2.1 · **Interface languages:** English and Polish · **License:** MIT.
+**Source version:** 2.2.2 · **Interface languages:** English and Polish · **License:** MIT.
 
-**Current stable release: [2.2.1](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.1).** Version 2.2 adds hills and meadows with photographic ground materials, 3D vegetation, moving cloud shadows and canopy shadows. Version 2.2.1 fixes the mobile Settings layout, including enlarged text. See [2.2 release notes](docs/RELEASE-NOTES-2.2.md) and the [changelog](CHANGELOG.md).
+**Current stable release: [2.2.2](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.2).** Version 2.2 adds hills and meadows with photographic ground materials, 3D vegetation, moving cloud shadows and canopy shadows. Version 2.2.1 fixes the mobile Settings layout, including enlarged text. Version 2.2.2 adds a collapsible control panel in Home Assistant Preview. See [2.2 release notes](docs/RELEASE-NOTES-2.2.md) and the [changelog](CHANGELOG.md).
 
 ### Available now
 
@@ -41,7 +41,7 @@ For manual installation, copy **all files** from `dist` or the release assets in
 
 **Package 2.2:** copy all four local modules from `dist/`. The plant module loads through the entry module; do not register it as another entry resource.
 
-Add `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.2.1` as a JavaScript module resource. Companion modules load from that same directory. Remove previous inline copies before installing the file package, following [migration](docs/MIGRATION.md).
+Add `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.2.2` as a JavaScript module resource. Companion modules load from that same directory. Remove previous inline copies before installing the file package, following [migration](docs/MIGRATION.md).
 
 ## First-run setup
 
@@ -128,9 +128,9 @@ Build using `python3 scripts/build-sky.py`, verify using `python3 scripts/build-
 
 Animowane tło pogody dla dashboardów Home Assistant. Do wyboru **Physical Sky WebGL** i **Classic**, oddzielne efekty wyglądu kart oraz synchronizacja ustawień przez konto HA.
 
-**Wersja źródłowa:** 2.2.1 · **Języki interfejsu:** polski i angielski · **Licencja:** MIT.
+**Wersja źródłowa:** 2.2.2 · **Języki interfejsu:** polski i angielski · **Licencja:** MIT.
 
-**Aktualne stabilne wydanie: [2.2.1](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.1).** Wersja 2.2 wprowadza wzgórza i łąki z materiałami fotograficznymi, roślinnością 3D oraz ruchomymi cieniami chmur i koron. Poprawka 2.2.1 naprawia mobilny układ Ustawień, również przy powiększonym tekście. Szczegóły: [opis 2.2](docs/RELEASE-NOTES-2.2.md) i [historia zmian](CHANGELOG.md).
+**Aktualne stabilne wydanie: [2.2.2](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.2).** Wersja 2.2 wprowadza wzgórza i łąki z materiałami fotograficznymi, roślinnością 3D oraz ruchomymi cieniami chmur i koron. Poprawka 2.2.1 naprawia mobilny układ Ustawień, również przy powiększonym tekście. W 2.2.2 panel sterowania w Podglądzie HA można zwinąć. Szczegóły: [opis 2.2](docs/RELEASE-NOTES-2.2.md) i [historia zmian](CHANGELOG.md).
 
 ### Dostępne funkcje
 
@@ -151,7 +151,7 @@ Punktem wyjścia do prac nad wersją WebGL był [Cielo Weather Card](https://git
 
 W HACS / Marketplace dodaj `https://github.com/elminpl/dynamic-weather-background` jako własne repozytorium kategorii **Dashboard**. Pobierz Dynamic Weather Background i odśwież przeglądarkę. HACS pobiera cztery pliki JS z wydania. Jedynym rejestrowanym zasobem jest `dynamic-weather-background.js`.
 
-Przy instalacji ręcznej skopiuj **wszystkie cztery pliki** z `dist` lub załączników wydania do `/config/www/dynamic-weather-background/`. Zarejestruj moduł `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.2.1`. Trzy moduły towarzyszące są ładowane z tego samego katalogu. Poprzednie zasoby inline usuń zgodnie z [instrukcją migracji](docs/MIGRATION.md).
+Przy instalacji ręcznej skopiuj **wszystkie cztery pliki** z `dist` lub załączników wydania do `/config/www/dynamic-weather-background/`. Zarejestruj moduł `/local/dynamic-weather-background/dynamic-weather-background.js?v=2.2.2`. Trzy moduły towarzyszące są ładowane z tego samego katalogu. Poprzednie zasoby inline usuń zgodnie z [instrukcją migracji](docs/MIGRATION.md).
 
 Po instalacji **otwórz dowolny dashboard HA i odśwież przeglądarkę** jako administrator. Przy pierwszym uruchomieniu pojawi się kreator.
 
