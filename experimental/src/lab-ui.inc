@@ -435,6 +435,8 @@ function diagnostics(card){
 }
 
 function connect(card){
+  card.$('panelExpandedLabel').textContent=english(card._hass)?'Hide settings':'Ukryj ustawienia';
+  card.$('panelCollapsedLabel').textContent=english(card._hass)?'Settings':'Ustawienia';
   card.$('status').hidden=!transitionDebug;
   card.labTrace=route().startsWith('/weather-lab/');
   if(card.labTrace){

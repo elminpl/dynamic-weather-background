@@ -1,6 +1,12 @@
 # Dynamic Weather Background 2.2
 
-Aktualne stabilne wydanie / Current stable release: [v2.2.1](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.1).
+Aktualne stabilne wydanie / Current stable release: [v2.2.2](https://github.com/elminpl/dynamic-weather-background/releases/tag/v2.2.2).
+
+## Poprawka 2.2.2 / Patch 2.2.2
+
+W zakładce Podgląd Home Assistant można schować panel sterowania przyciskiem „Ukryj ustawienia” i przywrócić go przez „Ustawienia”. Zwinięcie zachowuje kontrolki, płótno i animację. Obsługiwane są kliknięcia, dotyk oraz Enter/Spacja; przyciski mają etykiety PL/EN. Zmiana trafia do wtyczki HA, nie tylko samodzielnej strony demo.
+
+Home Assistant Preview now has “Hide settings” / “Settings” controls. Collapsing keeps the selected values, canvas and animation. Supports pointer, touch and Enter/Space with PL/EN labels. This changes the HA plugin, in addition to the standalone showcase.
 
 ## Poprawka 2.2.1 / Patch 2.2.1
 

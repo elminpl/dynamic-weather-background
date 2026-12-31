@@ -1,6 +1,6 @@
 # Testy i kryteria akceptacji
 
-## Bieżący pakiet 2.2.1
+## Bieżący pakiet 2.2.2
 
 Test instalacji z jednego zasobu to `python3 scripts/test-release-package.py`. Sprawdza cztery lokalne moduły z `dist`, rejestrację kart i domyślne wyłączenie panelu diagnostycznego. `python3 scripts/test-settings-layout.py` sprawdza responsywny formularz PL/EN (28 wariantów); build kontroluje `python3 scripts/build-sky.py --check`.
 
@@ -410,3 +410,8 @@ Testy lab-regression i Auto wyłączają losowy pokaz, aby kontrolowane scenariu
 ### Responsywne ustawienia
 
 `python3 scripts/test-settings-layout.py` sprawdza rzeczywisty zbudowany moduł ustawień w Chromium, z syntetycznym HA. Obejmuje manager i edytor karty, PL/EN, szerokości 320, 390, 430, 768 i 1280 px oraz tekst 140% i 200% przy 390 px: łącznie 28 kombinacji. Długie nazwy encji, rozwinięte wybory dashboardów i aktywne suwaki Frosted nie mogą wychodzić poza host ani ekran. Pola ukrywane zależnie od konfiguracji nie mogą zajmować miejsca, również po wyłączeniu silnika. `--capture /tmp/settings-mobile.png` zapisuje syntetyczny widok mobilny PL. Test nie łączy się z prywatną instancją HA.
+
+
+### Zwijanie panelu Podglądu HA
+
+W karcie `custom:dwb-cielo-lab` z widocznymi kontrolkami kliknij „Ukryj ustawienia”, a następnie „Ustawienia”. Zwinięte kontrolki nie mogą zatrzymać sceny ani zmienić jakości, pogody, azymutu, płótna lub kontekstu. Sprawdź Classic i Physical Sky, szerokość telefonu/komputera, etykiety PL/EN oraz Enter/Spację. Nie jest to opcja `hide_controls`: ta nadal ukrywa cały panel w automatycznie wstrzykiwanym tle dashboardu.

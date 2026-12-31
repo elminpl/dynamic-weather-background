@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 2.2.2 (2026-12-31)
+
+- Home Assistant Preview: collapse the control panel with “Hide settings” and reopen with “Settings”. The scene keeps running and selected values are retained. PL/EN labels and keyboard support.
+
 - Standalone showcase: collapse Settings and sample cards to view the full background; reopen without changing controls or restarting the animation.
 
 - Updated the PL/EN project overview, installation and showcase descriptions for 2.2.1; separated historical work from the current scope and remaining validation. Replaced homepage screenshots with nine current renderer, setup and PL/EN desktop/mobile Settings captures. No runtime changes.
@@ -116,6 +120,10 @@ Earlier versions, including the internal 1.7.1, were development builds.
 # Historia zmian
 
 ## Niewydane
+
+## 2.2.2 (2026-12-31)
+
+- Podgląd w Home Assistant: „Ukryj ustawienia” zwija panel, a „Ustawienia” otwiera go ponownie. Scena działa dalej i zachowuje wybrane wartości. Etykiety PL/EN i obsługa klawiaturą.
 
 - Samodzielny podgląd: zwijanie Ustawień i przykładowych kart odsłania całe tło; ponowne otwarcie zachowuje kontrolki i ciągłość animacji.
 

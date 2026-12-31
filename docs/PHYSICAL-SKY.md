@@ -1,4 +1,4 @@
-# Physical Sky — model w wersji 2.2.1
+# Physical Sky — model w wersji 2.2.2
 
 Dostępny renderer WebGL korzysta lokalnie z danych HA. Krajobraz obejmuje wyłącznie wzgórza i łąki z materiałami CC0, roślinnością 3D, sezonem, zmierzoną pokrywą śnieżną, zwilżeniem oraz cieniami chmur i koron. Model jest przybliżony i nie odwzorowuje rzeczywistego otoczenia. Classic jest osobnym rendererem, bez tego toru 3D. Opisy etapów górskich/SRTM poniżej pozostają historią wycofanego wariantu.
 

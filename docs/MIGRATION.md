@@ -13,7 +13,7 @@ Przycisk „Później” odkłada kreator w bieżącej sesji przeglądarki. Wró
 
 ## Przejście z prototypu inline do bieżącego pakietu
 
-Pakiet 2.2.1 zawiera cztery lokalne moduły JS. Rejestruj tylko `dynamic-weather-background.js`, a trzy moduły towarzyszące pozostaw w tym samym katalogu. Szczegóły instalacji i przykłady kart są w [README](../README.md).
+Pakiet 2.2.2 zawiera cztery lokalne moduły JS. Rejestruj tylko `dynamic-weather-background.js`, a trzy moduły towarzyszące pozostaw w tym samym katalogu. Szczegóły instalacji i przykłady kart są w [README](../README.md).
 
 Karta `custom:dwb-cielo-lab` obsługuje `engine: physical` lub `classic`, `entity: weather.*`, `background: true`, `hide_controls: true`, `quality: auto/p30/lite/low/medium/high/cinema` i `motion: true/false`. Edytor oddziela wygląd kart od tła. `custom:dwb-lab-settings` zapisuje wybór dashboardów i zakładek w profilu konta HA. Cały dashboard zapisuje regułę `/<dashboard>/*`, która obejmuje nowe zakładki. Nie wyłącza jawnych kart tła w istniejących widokach.
 
@@ -22,7 +22,7 @@ Zachowano dotychczasowe karty Classic i klucze profilu. Przed przejściem z inli
 Poniższa szczegółowa dokumentacja dotyczy zgodnej karty Classic `custom:dynamic-weather-background`. Model Physical Sky i jego ograniczenia opisuje [PHYSICAL-SKY](PHYSICAL-SKY.md).
 
 
-**Documented version:** 2.2.1
+**Documented version:** 2.2.2
 
 The project originated from an inline Lovelace module.
 
@@ -41,7 +41,7 @@ Publishing files on GitHub leaves your existing Home Assistant installation unch
 
 # Migracja z modułu inline
 
-**Wersja opisana w dokumencie:** 2.2.1
+**Wersja opisana w dokumencie:** 2.2.2
 
 Projekt powstał na podstawie modułu inline w zasobach Lovelace.
 
